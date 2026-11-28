@@ -62,6 +62,31 @@ The package has two parts that grow together: content (records, checked nightly)
 | Cross-condition page: same treatment or same mechanism across sections | planned | page lists shared links once a second section exists |
 | Hosted MCP connector plus a natural-language query tool (read-only, rate-limited, behind the keyed API); local mcp/server.py exists today | planned (moved next to the keyed API) | an AI tool connects with a URL and a key and answers with record links |
 
+## M4b Reader tools and AI access (envisaged 28 Nov; order after M4a and the keyed API)
+| Feature | Status | Done when |
+| --- | --- | --- |
+| Spec for evidence fields and field registry (#53) | in review | merged |
+| Filter-by-any-field tool in the AI connector (MCP) and in the API: kind, codes, any evidence field, any facts key, section | next with the hosted connector | an AI tool answers "which treatments helped subgroup X" with record links |
+| Reader's own question as a filter (instant: question turned into filters plus text search) | planned | a typed question returns matching records with quotes |
+| Reader's own question as a temporary column (per-record answer with quote; limited per key; cached; frequent questions offered as registry fields) | planned | one question answered across 20 records under the usage limit |
+| Map view of any filter or collection (records and their links as a graph, like a citation map; save and share) | planned | a saved filter opens as a map |
+| Support / contradict labels between studies (does a later study back or dispute an earlier finding) | later | label shown on paper records with the quote |
+| Evidence balance view for a yes/no question, weighted by study design, not a plain vote count | later | view shows counts by design tier |
+| Subscriptions: email or feed alert for any saved filter | planned (with the digest) | a subscriber gets a new matching record |
+| Grounded answer endpoint: answers only from records, every sentence linked to a record | later | answers carry record links; unanswerable questions say so |
+| Agent suggestions: AI tools can propose an edit through the API; it joins the normal review | later | a proposed edit appears in the review pull request |
+| Safety for AI access: read-only by default, rate limits per key, ingested text treated as data (no instructions followed from sources) | with the hosted connector | security check passes |
+
+## Extension points (define during the engine split; no plugin store before revenue)
+| Extension point | Today | Target |
+| --- | --- | --- |
+| Sources (feeds) | three built-in functions in kgkit/feeds.py (trials, papers, devices); queries set in the settings file | one adapter per source, registered by name in the settings file |
+| Evidence fields | none | field registry (M4a) |
+| Checks | fixed set in kgkit (freshness, DOI, regulatory, summary check) | checks registered in the settings file, each a small module |
+| Exports | Biolink KGX, JSON, CSV, RIS/BibTeX | exporter modules registered by name |
+| Views and pages | fixed in site/build_site.py | page kinds registered in the settings file |
+| On top, already open | API, OpenAPI, local MCP server (mcp/server.py), llms.txt, open files | others build apps and add-ons on these without touching the engine |
+
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
 | --- | --- | --- |
