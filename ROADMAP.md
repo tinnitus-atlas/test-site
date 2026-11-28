@@ -56,7 +56,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Feature | Status | Done when |
 | --- | --- | --- |
 | Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | in review (#54) | every condition record has a Mondo exact or close match; check fails the build on a missing code |
-| Evidence block on trial and paper records: population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | next | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
+| Evidence block on trial and paper records (field registry and extraction: #55; daily test on 10 records): population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | next | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
 | Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | next | owner adds one field in /admin/ and the next nightly fills it |
 | Collections: saved filters across hub sections (by mechanism, body system, audience, any field including facts keys) | planned | one collection page built from a saved filter |
 | Cross-condition page: same treatment or same mechanism across sections | planned | page lists shared links once a second section exists |
@@ -100,11 +100,25 @@ The package has two parts that grow together: content (records, checked nightly)
 | Source adapters (registries, papers, patents, company filings, project registries) | three medical sources built in | adapter per source, chosen in the settings file (see Extension points) |
 | Themes: look and page layout | one stylesheet (site/assets/style.css), pages written in site/build_site.py | a theme folder (styles plus page templates) chosen in the settings file |
 
+## Doors to keep open (cheap rules now; nothing built until validated)
+| Door | Rule kept from now on | What it later allows |
+| --- | --- | --- |
+| Everything named in settings, not code | kinds, fields, codes, sources, checks, wording, theme | any topic, any field, a redesign without a rewrite |
+| Stable, versioned record format and API (v1) | new fields are added, never renamed silently; breaking changes get v2 | others build on the data safely |
+| Add-on description file (name, version, which engine version it needs, what it may touch) | every add-on, theme or source adapter ships one | a catalogue or marketplace later, with install and review |
+| Events at key moments (record approved, nightly finished, field added) | the engine announces them; add-ons listen | webhooks, alerts, integrations without touching the core |
+| All page text in one place | no wording inside code | translations and per-audience wording |
+| One install, many sites | settings and records per site, shared engine | hosted service for paying customers |
+| Storage behind one interface | records read and written in one module | move from files to a database when volume needs it |
+| Accounts and roles kept separate from content | review rights decided in one place | contributor community (suggest, review, approve) |
+| Model provider set by environment | already true (DRAFTER_*, EXTRACTOR_*) | swap local or hosted models freely |
+
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
 | --- | --- | --- |
 | Specification (#44, docs/launcher.md) and clickable mockup | in review | owner approves the flow |
 | Template: engine separated from tinnitus content | planned | a new topic is one settings file plus empty records |
+| Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
 | Topic step: settings proposed from the topic name | planned | sections, sources and search terms proposed for review |
 | GitHub, hosting, approvals steps (Connect buttons, checks) | planned | a test account stands up a site without the command line |
 | First build and a health page per site | planned | nightly, backfill and review status visible per site |
