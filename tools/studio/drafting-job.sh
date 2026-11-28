@@ -79,6 +79,27 @@ if [ -n "${CHECKER_MODEL:-}" ]; then
     log "summary check skipped: could not update the clone"
   fi
 fi
+# Evidence extraction test: the field registry's draft fields on a fixed test set (settings: extraction.test_trials,
+# extraction.test_cap). Report only; the report reaches main through its own pull request, so nobody relays it.
+if git checkout -q main >/dev/null 2>&1 && git pull -q --ff-only origin main >/dev/null 2>&1; then
+  TRIALS="$(python3 -c "import yaml;c=yaml.safe_load(open('kit.tinnitus.yaml'));print(' '.join('--trial '+t for t in (c.get('extraction') or {}).get('test_trials') or []))" 2>/dev/null)"
+  CAP="$(python3 -c "import yaml;c=yaml.safe_load(open('kit.tinnitus.yaml'));print((c.get('extraction') or {}).get('test_cap',10))" 2>/dev/null || echo 10)"
+  if [ -n "$TRIALS" ]; then
+    mkdir -p reports/extraction
+    # shellcheck disable=SC2086
+    if python3 -m kgkit.extract --config kit.tinnitus.yaml --records records/tinnitus.records.json \
+         --reports reports/extraction --cap "$CAP" --test $TRIALS >/dev/null 2>&1; then
+      log "extraction test: $(sed -n 3,4p reports/extraction/extract_run.md | tr '\n' ' ')"
+      tools/publish_via_pr.sh "studio/extraction-test-$(date -u +%Y-%m-%d)" "Extraction test $(date -u +%Y-%m-%d)" \
+        reports/extraction/extract_run.md reports/extraction/extract_run.json >/dev/null 2>&1 \
+        && log "extraction test report sent for merging" || log "could not publish the extraction test report"
+    else
+      log "extraction test failed to run"
+    fi
+  fi
+else
+  log "extraction test skipped: could not update the clone"
+fi
 # Publish a privacy-safe readiness report (no paths, names or model ids) so nobody has to relay it by hand.
 bash "$REPO_DIR/tools/studio/doctor.sh" --publish --last-exit "$code" >/dev/null 2>&1 || true
 exit $code
