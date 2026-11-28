@@ -52,6 +52,16 @@ The package has two parts that grow together: content (records, checked nightly)
 | Dated, citable data releases (DOI via Zenodo) | planned | first release has a DOI |
 | Search across all topic sites | later | |
 
+## M4a Evidence model (owner, 28 Nov: settle before the keyed API)
+| Feature | Status | Done when |
+| --- | --- | --- |
+| Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | next | every condition record has a Mondo exact or close match; check fails the build on a missing code |
+| Evidence block on trial and paper records: population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | next | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
+| Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | next | owner adds one field in /admin/ and the next nightly fills it |
+| Collections: saved filters across hub sections (by mechanism, body system, audience, any field including facts keys) | planned | one collection page built from a saved filter |
+| Cross-condition page: same treatment or same mechanism across sections | planned | page lists shared links once a second section exists |
+| Hosted MCP connector plus a natural-language query tool (read-only, rate-limited, behind the keyed API); local mcp/server.py exists today | planned (moved next to the keyed API) | an AI tool connects with a URL and a key and answers with record links |
+
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
 | --- | --- | --- |

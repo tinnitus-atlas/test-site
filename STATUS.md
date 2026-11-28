@@ -4,7 +4,7 @@ New chat: read this file first, then ROADMAP.md (same branch). It overrides the 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (28 Nov 2026, 16:15)
+## Now (28 Nov 2026, 22:15)
 - Site (test mode, https://tinnitus-atlas-test.pages.dev): new logo, launcher look, phone layout, API files and guide (/api/), feed (/feed.xml). Launch blockers: corrections address and test mode.
 - Content: 10 records live. Waiting on the owner's review: #30 (45 proposals) and #49 (backfill, 64). Merging #49 starts the 12-month backfill, then 24 months.
 - Local drafting on the Studio runs daily (works; drafts 0 until reviews merge). Summary checker waits for the Gemma model download.
@@ -14,6 +14,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 ## Next (in order)
 1. Owner: review #30 and #49; Ship it on #50; make the GitHub fine-grained key and do one test edit at /admin/ (steps in the chat of 28 Nov). Claude: open the edits pull request after his first save and check that unknown fields (facts) survive; add a facts form if not.
 2. Owner: next topic for the hub. Claude: separate the engine from the tinnitus content (one settings file plus empty records per topic), turn the site into a hub with a section per condition, then run the launcher flow on the new topic.
+2a. Claude: evidence model before the API (ROADMAP M4a): Mondo codes, evidence block with quotes, field registry in the editor. Spec first, owner approves fields.
 3. Claude: keyed API (Cloudflare Worker, self-serve key page, usage limits, Stripe test mode).
 4. Claude: onco.cc-style pages (data dictionary, data sources, recent changes, re-check dates, suggest an edit, what's missing), then the email digest.
 5. Claude: opportunity report on layer 3 (Sly, VibeNest, Vibe Starter, CreateOS, VibeRaven: price, reviews, gaps) before building beyond layer 2.
@@ -26,6 +27,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Ship it on #50 (editor); key and first test edit | owner | 28 Nov |
 | Summary-check pull requests #42, #47 (nightly bot) | owner review or close | 26-27 Nov |
 | Next topic for the hub | owner | 28 Nov |
+| Grouping: collections (saved filters) instead of separate hubs; sensory-overload collection yes or no | owner | 28 Nov |
 | Gemma 4 26B A4B download, then CHECKER_MODEL on the Studio | owner, then Claude Code | 25 Nov |
 | Studio name, domain, corrections@ | owner | 25 Nov |
 | Readiness check not published from the Studio (output discarded) | Claude (code fix) | 25 Nov |
@@ -34,6 +36,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 28 Nov 22:15: owner chose Mondo within Biolink and evidence fields before the API (M4a added). Checked in code: HP/MAXO/CHEBI codes and Biolink mapping already exist; local MCP server exists; launcher is spec only. Eight product seeds added to the Registry.
 - 28 Nov 16:15: handoff to a new chat. STATUS rewritten from verified state (main at 2ac6506; open PRs #30, #42, #47, #49, #50).
 - 28 Nov 16:10: owner chose hub first (one Atlas hub, a section per condition, spin out winners). App layers 1-3 added to ROADMAP.md; layer-3 market research done (competitors found: Sly, VibeNest, Vibe Starter, CreateOS, VibeRaven). Owner picking the next topic.
 - 28 Nov 15:35: #45 (API), #48 (Ship it fix), #51 (launcher look) merged. #50 conflict in tests/test_site.py resolved (kept both tests; 60/60 site and Ship it tests). Owner reviewing #30 and #49. Open decision: one Atlas hub with a section per condition vs separate sites (recommended: hub, spin out a condition to its own domain once it takes off).
