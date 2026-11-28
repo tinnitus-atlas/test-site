@@ -27,7 +27,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Ship it on #50 (editor); key and first test edit | owner | 28 Nov |
 | Summary-check pull requests #42, #47 (nightly bot) | owner review or close | 26-27 Nov |
 | Next topic for the hub | owner | 28 Nov |
-| Review and Ship it on #53 (evidence fields spec) | owner | 28 Nov |
+| Ship it on #54 (Mondo codes and shared-code check) | owner | 28 Nov |
 | Grouping: collections (saved filters) instead of separate hubs; sensory-overload collection yes or no | owner | 28 Nov |
 | Gemma 4 26B A4B download, then CHECKER_MODEL on the Studio | owner, then Claude Code | 25 Nov |
 | Studio name, domain, corrections@ | owner | 25 Nov |
@@ -37,6 +37,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 28 Nov 23:40: #53 merged. #54 opened: Mondo code for tinnitus (exact), hearing impairment close match only, nightly shared-code check (458 tests pass). Roadmap M4c added: topic-neutral engine, themes, add-ons. Next for Claude: field registry and extraction on 10 records, then engine split with extension points.
 - 28 Nov 22:40: spec pull request #53 (evidence fields, field registry, reader questions) opened for review. Roadmap M4b added: filter-by-any-field AI tool, map view, reader questions, AI access items, extension points. Next for Claude after #53: Mondo codes and the shared-code check.
 - 28 Nov 22:15: owner chose Mondo within Biolink and evidence fields before the API (M4a added). Checked in code: HP/MAXO/CHEBI codes and Biolink mapping already exist; local MCP server exists; launcher is spec only. Eight product seeds added to the Registry.
 - 28 Nov 16:15: handoff to a new chat. STATUS rewritten from verified state (main at 2ac6506; open PRs #30, #42, #47, #49, #50).

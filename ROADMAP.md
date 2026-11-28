@@ -55,7 +55,7 @@ The package has two parts that grow together: content (records, checked nightly)
 ## M4a Evidence model (owner, 28 Nov: settle before the keyed API)
 | Feature | Status | Done when |
 | --- | --- | --- |
-| Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | next | every condition record has a Mondo exact or close match; check fails the build on a missing code |
+| Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | in review (#54) | every condition record has a Mondo exact or close match; check fails the build on a missing code |
 | Evidence block on trial and paper records: population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | next | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
 | Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | next | owner adds one field in /admin/ and the next nightly fills it |
 | Collections: saved filters across hub sections (by mechanism, body system, audience, any field including facts keys) | planned | one collection page built from a saved filter |
@@ -65,7 +65,7 @@ The package has two parts that grow together: content (records, checked nightly)
 ## M4b Reader tools and AI access (envisaged 28 Nov; order after M4a and the keyed API)
 | Feature | Status | Done when |
 | --- | --- | --- |
-| Spec for evidence fields and field registry (#53) | in review | merged |
+| Spec for evidence fields and field registry (#53) | done | |
 | Filter-by-any-field tool in the AI connector (MCP) and in the API: kind, codes, any evidence field, any facts key, section | next with the hosted connector | an AI tool answers "which treatments helped subgroup X" with record links |
 | Reader's own question as a filter (instant: question turned into filters plus text search) | planned | a typed question returns matching records with quotes |
 | Reader's own question as a temporary column (per-record answer with quote; limited per key; cached; frequent questions offered as registry fields) | planned | one question answered across 20 records under the usage limit |
@@ -85,7 +85,20 @@ The package has two parts that grow together: content (records, checked nightly)
 | Checks | fixed set in kgkit (freshness, DOI, regulatory, summary check) | checks registered in the settings file, each a small module |
 | Exports | Biolink KGX, JSON, CSV, RIS/BibTeX | exporter modules registered by name |
 | Views and pages | fixed in site/build_site.py | page kinds registered in the settings file |
+| Themes | one stylesheet | theme folders (styles plus page templates), like skins in wiki software |
+| Add-ons | none | an add-on folder with a small manifest (name, version, which extension points it uses), loaded from the settings file; the core never edits add-ons and add-ons never edit the core |
 | On top, already open | API, OpenAPI, local MCP server (mcp/server.py), llms.txt, open files | others build apps and add-ons on these without touching the engine |
+
+## M4c Topic-neutral engine (owner, 28 Nov: nothing hardcoded; fields, kinds and add-ons replaceable per topic)
+| Feature | Today | Done when |
+| --- | --- | --- |
+| Record kinds and relationships per topic | already in the settings file (kinds, predicates) | a non-medical test topic (for example carbon removal) builds with its own kinds |
+| Evidence fields per topic (presets: medical, longevity, climate, AI; or empty) | medical preset specified (#53); registry planned (M4a) | a topic replaces the whole field list from the editor |
+| Standard codes per topic | settings-driven check (#54): Mondo/HP for medicine, any vocabulary (for example Wikidata) elsewhere | the test topic passes with its own vocabulary |
+| Graph export per topic | Biolink only (biomedical) | Biolink optional; general export (schema.org JSON-LD and RDF) for any topic |
+| Medical wording moved out of code (proposal texts, screener terms, regulatory rule) | written in kgkit | read from the topic preset |
+| Source adapters (registries, papers, patents, company filings, project registries) | three medical sources built in | adapter per source, chosen in the settings file (see Extension points) |
+| Themes: look and page layout | one stylesheet (site/assets/style.css), pages written in site/build_site.py | a theme folder (styles plus page templates) chosen in the settings file |
 
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
