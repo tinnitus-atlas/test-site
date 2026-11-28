@@ -58,6 +58,16 @@ predicates:
 
 # ---- Used by the quality checks, not by the exporter ----
 
+codes:                           # read by kgkit/codes.py: standard identifiers so topics join one graph
+  required:                      # kind -> vocabularies; a record needs at least one exact code from the list
+    condition: [MONDO, HP]
+    related_condition: [MONDO, HP]
+  preferred:                     # kind -> vocabulary other topics link through; warning when missing
+    condition: MONDO
+    related_condition: MONDO
+  other_records: []              # other hub sections' records files; same name must share a code
+  blocking: true                 # errors stop the build
+
 freshness:                       # maximum age of asOf, in days
   - { kinds: [trial], status: [recruiting, active, not_yet_recruiting], days: 120, critical: true }
   - { kinds: [drug, intervention, device, app], days: 180, critical: true }

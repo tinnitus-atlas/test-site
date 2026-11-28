@@ -25,7 +25,14 @@ Value shape (one entry):
 { "value": "...", "quote": "exact words from the source", "source": "https://...", "checked": "2026-11-28" }
 ```
 
-## Fields (trial and paper records)
+## Fields are a preset, not fixed
+
+The list below is the starting preset for medical topics. Each topic's settings file holds its own field list,
+so a topic can change, remove or replace every field. A topic outside medicine (for example carbon removal or AI
+models) starts from its own preset or from an empty list. The engine reads whatever fields the settings file names;
+no field name is written into the code.
+
+## Medical preset (trial and paper records)
 
 | Key | What it holds | Type |
 | --- | --- | --- |
