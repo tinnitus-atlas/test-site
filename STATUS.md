@@ -29,7 +29,8 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Next topic for the hub | owner | 28 Nov |
 | Ship it on #55 (field registry and extraction; then the Studio runs the 10-record test daily) | owner | 28 Nov |
 | Ship it on #56 (data dictionary, sources, re-check dates, gaps pages) | owner | 29 Nov |
-| Next topic under the working scope (neglected, understudied, rare or misunderstood conditions, plus owner picks as showcases) | owner | 29 Nov |
+| Ship it on #57 (recent changes, suggest an edit, weekly digest) and #58 (visceral fat draft settings) | owner | 29 Nov |
+| Email service for the digest: pick and vet (tool-scan) | Claude proposes, owner approves | 29 Nov |
 | Grouping: collections (saved filters) instead of separate hubs; sensory-overload collection yes or no | owner | 28 Nov |
 | Gemma 4 26B A4B download, then CHECKER_MODEL on the Studio | owner, then Claude Code | 25 Nov |
 | Studio name, domain, corrections@ | owner | 25 Nov |
@@ -39,6 +40,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 29 Nov 05:00: owner chose visceral fat as the second section (outcome-led). #57 opened (recent changes, suggest-an-edit page, weekly digest). #58 opened (visceral fat draft settings; codes check passes). Roadmap: serendipity runs by design added.
 - 29 Nov 04:00: owner set the working scope: neglected, understudied, rare or misunderstood conditions first, plus owner-picked showcases such as tinnitus, aimed at surprising cross-condition connections; missions A/B/C on hold. #56 opened (onco.cc-style reference pages). Roadmap: connection finder (literature-based discovery) added to M4b.
 - 29 Nov 00:30: #54 merged. #30 and #49 checked: only trials, devices and paper reviews, no condition records, both still merge cleanly; no redo needed. #55 opened (field registry, extraction step, record-page evidence table, daily 10-record test on the Studio). Roadmap: doors to keep open, topic fit score in the launcher. Next for Claude: read the first extraction test report after the Studio run, then the editor screen for fields (after #50), then the engine split.
 - 28 Nov 23:40: #53 merged. #54 opened: Mondo code for tinnitus (exact), hearing impairment close match only, nightly shared-code check (458 tests pass). Roadmap M4c added: topic-neutral engine, themes, add-ons. Next for Claude: field registry and extraction on 10 records, then engine split with extension points.
