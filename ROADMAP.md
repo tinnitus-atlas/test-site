@@ -31,12 +31,12 @@ The package has two parts that grow together: content (records, checked nightly)
 | Editor (Sveltia CMS, option B): edits collect on an edits branch, one pull request, Ship it to publish | next | owner edits a record and a section in the browser and publishes with one tick |
 | Edit sections, labels and record types from the editor | next | adding a new section needs no code |
 | Summary editing in the editor | next | a summary edit reaches the site through Ship it |
-| Data dictionary page (/schema/) | planned | every field explained |
-| Data sources page (/data-sources/) | planned | every feed listed with its licence and schedule |
+| Data dictionary page (/schema/) | in review (#56) | every field explained |
+| Data sources page (/data-sources/) | in review (#56); licences not yet listed | every feed listed with its licence and schedule |
 | Recent changes and changelog pages | planned | human pages built from the changes feed |
-| Re-check dates page (/freshness/) | planned | every record's last and next check |
+| Re-check dates page (/freshness/) | in review (#56) | every record's last and next check |
 | Suggest-an-edit form | planned | a visitor's suggestion arrives as an issue or review item |
-| What's missing page (/gaps/) | planned | lists empty sections and thin evidence |
+| What's missing page (/gaps/) | in review (#56) | lists empty sections and thin evidence |
 | Email digest (newsletter) | planned | weekly email built from the changes feed |
 | Compare, query builder, timeline views | later | |
 | New content sections like onco.cc (technologies, people, institutions, glossary, roadmaps, bottlenecks, ideas, key papers) | later | added as kinds in the settings file once records exist |
@@ -69,6 +69,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Filter-by-any-field tool in the AI connector (MCP) and in the API: kind, codes, any evidence field, any facts key, section | next with the hosted connector | an AI tool answers "which treatments helped subgroup X" with record links |
 | Reader's own question as a filter (instant: question turned into filters plus text search) | planned | a typed question returns matching records with quotes |
 | Reader's own question as a temporary column (per-record answer with quote; limited per key; cached; frequent questions offered as registry fields) | planned | one question answered across 20 records under the usage limit |
+| Connection finder ("A links to B, B links to C, so A may relate to C"): ranked, never-published links across sections and topics, each with its chain of quoted records; weekly digest of the most surprising ones; works for any topic | planned (needs 2+ sections) | first digest lists 10 candidate links, each with its evidence chain |
 | Map view of any filter or collection (records and their links as a graph, like a citation map; save and share) | planned | a saved filter opens as a map |
 | Support / contradict labels between studies (does a later study back or dispute an earlier finding) | later | label shown on paper records with the quote |
 | Evidence balance view for a yes/no question, weighted by study design, not a plain vote count | later | view shows counts by design tier |
