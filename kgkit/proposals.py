@@ -42,7 +42,7 @@ def from_factcheck(fc: dict, records_by_id: dict) -> list[dict]:
     return out
 
 
-def from_feeds(feeds: dict) -> list[dict]:
+def from_feeds(feeds: dict, subject: str = "this topic") -> list[dict]:
     out = []
     for t in ((feeds or {}).get("trials") or {}).get("candidates") or []:
         out.append({
@@ -62,10 +62,10 @@ def from_feeds(feeds: dict) -> list[dict]:
         out.append({
             "type": "new_record", "record": None,
             "claim": f"Add device {d['number']}: {d.get('device_name')} ({d.get('applicant')})",
-            "why": "An FDA device decision under a tinnitus-related product code is not in the knowledge graph yet",
+            "why": f"An FDA device decision under a product code related to {subject} is not in the knowledge graph yet",
             "evidence": f"FDA decision '{d.get('decision')}' on {date}, product code {d.get('product_code')}",
             "source": d["url"],
-            "wrong_if": "the device only lists tinnitus among many uses, or the record duplicates an existing device under another name",
+            "wrong_if": f"the device only lists {subject} among many uses, or the record duplicates an existing device under another name",
             "confidence": "medium",
             "apply": {"new_record": {
                 "kind": "device", "name": d.get("device_name"), "key": d["number"], "key_fact": "fda_submission_number",
@@ -188,7 +188,7 @@ def run(records: list[dict], cfg: dict, reports_dir, seen: set[str] | None = Non
     from .decisions import due_parked
     from .screener import screen
     by_id = {r["id"]: r for r in records if r.get("id")}
-    props = from_factcheck(read_report(reports_dir, "factcheck"), by_id) + from_feeds(read_report(reports_dir, "feeds"))
+    props = from_factcheck(read_report(reports_dir, "factcheck"), by_id) + from_feeds(read_report(reports_dir, "feeds"), (cfg.get("site") or {}).get("subject") or "this topic")
     due, waiting = due_parked(parked or [], today or dt.date.today().isoformat())
     suppressed, parked_waiting = 0, 0
     kept, keys = [], set()

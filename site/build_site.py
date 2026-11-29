@@ -28,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from kgkit import hub as hub_load
 from kgkit import audit, freshness as freshness_rules  # noqa: E402
 from kgkit.common import KitError, load_config, load_records, summary_hash  # noqa: E402
 
@@ -185,7 +186,7 @@ class Site:
 {social}{canon}{'<meta name="robots" content="noindex, nofollow">' if self.test else ''}<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css">{ld}</head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="wrap"><a class="brand" href="/"><img src="/assets/logo.svg" alt="" width="28" height="28"><span>{e(t)}</span></a>
-<nav class="top" aria-label="Main"><a href="/treatments/">Treatments</a><a href="/trials/">Trials</a><a href="/graph/">Graph</a><a href="/about/">About</a></nav></div></header>
+<nav class="top" aria-label="Main">{self.nav()}</nav></div></header>
 <main id="main"><div class="wrap">{body}</div></main>
 <footer class="site"><div class="wrap">Not medical advice. Every statement links to its source; check anything that matters there.
 Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', ''))} · built {e(self.today)} ·
@@ -195,6 +196,13 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
 <a href="/schema/">Data dictionary</a> · <a href="/data-sources/">Data sources</a> · <a href="/freshness/">Re-check dates</a> · <a href="/gaps/">What's missing</a></div></footer>
 <script src="/assets/app.js" defer></script>{beacon}</body></html>
 """
+
+    def nav(self) -> str:
+        """Top menu: the record kinds named in site.nav (default treatments and trials) that have records, then Graph and About."""
+        present = {r["kind"] for r in self.records}
+        links = [f'<a href="/{e(self.kind_meta(k)["path"])}/">{e(self.kind_meta(k)["plural"])}</a>'
+                 for k in (self.s.get("nav") or ["intervention", "trial"]) if k in present]
+        return "".join(links) + '<a href="/graph/">Graph</a><a href="/about/">About</a>'
 
     def banner(self) -> str:
         what = ("This site gathers published research and writes short plain-English summaries of it. "
@@ -932,14 +940,156 @@ def held_records(records: list[dict], cfg: dict, held_file: Path | None) -> set[
     return held
 
 
+# ---- hub: one site, one section per topic -------------------------------------------------------------------
+
+LINK_ATTR = re.compile(r'((?:href|src|data-index)=")/(?!/|assets/)')
+MD_LINK = re.compile(r"\]\(/(?!/|assets/)")
+JSON_URL = re.compile(r'("url":\s*")/(?!/)')
+
+
+def prefix_section(folder: Path, sid: str) -> None:
+    """Point every site-relative link in a section's output at /<sid>/; shared assets stay at /assets/."""
+    for f in folder.rglob("*"):
+        if not f.is_file():
+            continue
+        if f.suffix in (".html", ".xml"):
+            f.write_text(LINK_ATTR.sub(rf"\1/{sid}/", f.read_text(encoding="utf-8")), encoding="utf-8")
+        elif f.suffix in (".md", ".txt"):
+            f.write_text(MD_LINK.sub(f"](/{sid}/", f.read_text(encoding="utf-8")), encoding="utf-8")
+        elif f.suffix == ".json":
+            f.write_text(JSON_URL.sub(rf"\1/{sid}/", f.read_text(encoding="utf-8")), encoding="utf-8")
+
+
+def load_section_data(cfg_path: Path, rec_path: Path) -> tuple[dict, list[dict], set[str], dict]:
+    cfg = load_config(cfg_path)
+    records = load_records(rec_path)
+    held = held_records(records, cfg, rec_path.parent / "held_records.json")
+    checks_file = rec_path.parent / "summary_checks.json"
+    checks = {}
+    if checks_file.exists():
+        try:
+            checks = json.loads(checks_file.read_text(encoding="utf-8")).get("records") or {}
+        except (ValueError, AttributeError):
+            checks = {}
+    return cfg, records, held, checks
+
+
+def build_hub(hub_data: dict, out: Path, exports: Path | None, today: str) -> dict:
+    """Build every enabled section into /<id>/ and a hub front page, shared assets and routing files at the root."""
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "assets").mkdir(parents=True)
+    for f in ASSETS.iterdir():
+        shutil.copy(f, out / "assets" / f.name)
+    base = hub_data["base_url"]
+    built, test_any, analytics = [], False, False
+    for sec in hub_load.enabled(hub_data):
+        cfg, records, held, checks = load_section_data(sec["config"], sec["records"])
+        cfg = {**cfg, "site": {**(cfg.get("site") or {}), **({"base_url": f"{base}/{sec['id']}"} if base else {})}}
+        site = Site(cfg, records, held, today, checks)
+        with tempfile.TemporaryDirectory() as tmp:
+            res = site.build(Path(tmp) / "s", exports if sec["id"] == hub_data["legacy_root"] else None)
+            target = out / sec["id"]
+            shutil.copytree(Path(tmp) / "s", target)
+        for name in ("assets", "_headers", "robots.txt"):
+            p = target / name
+            shutil.rmtree(p) if p.is_dir() else p.unlink(missing_ok=True)
+        prefix_section(target, sec["id"])
+        for f in target.rglob("*.html"):
+            f.write_text(f.read_text(encoding="utf-8").replace('<footer class="site"><div class="wrap">',
+                         f'<footer class="site"><div class="wrap"><a href="/">{e(hub_data["title"])}: all sections</a> · ', 1), encoding="utf-8")
+        test_any = test_any or site.test
+        analytics = analytics or bool(site.analytics)
+        built.append({"id": sec["id"], "title": site.s.get("title", sec["id"]), "tagline": site.s.get("tagline", ""),
+                      "records": len(site.records), "pages": res["pages"], "url": f"/{sec['id']}/",
+                      "api": f"/{sec['id']}/api/v1/index.json", "test": site.test, "withheld": res["withheld"]})
+    front_cfg = {"site": {"title": hub_data["title"], "tagline": hub_data["tagline"], "base_url": base, "test_site": test_any}}
+    front = Site(front_cfg, [], set(), today)
+    cards = "".join(f'<li><a href="{e(b["url"])}"><strong>{e(b["title"])}</strong></a><br>{e(b["tagline"])}'
+                    f'<br><span class="meta">{b["records"]} records · <a href="{e(b["api"])}">data</a></span></li>' for b in built)
+    nav = "".join(f'<a href="{e(b["url"])}">{e(b["title"])}</a>' for b in built)
+    body = (f'<h1>{e(hub_data["title"])}</h1><p class="lede">{e(hub_data["tagline"])}</p>' + front.banner()
+            + f'<h2>Sections</h2><ul class="plain">{cards}</ul>'
+            + '<p class="meta">Every section uses the same open engine, standard codes and nightly checks, so links '
+              'between topics can be found. Data for AI tools: <a href="/llms.txt">llms.txt</a> · '
+              '<a href="/hub/sections.json">sections as data</a>.</p>')
+    def chrome(page: str) -> str:
+        page = re.sub(r'<nav class="top" aria-label="Main">.*?</nav>', f'<nav class="top" aria-label="Main">{nav}</nav>', page, count=1, flags=re.S)
+        return re.sub(r'<footer class="site">.*?</footer>', '<footer class="site"><div class="wrap">Not medical advice. Every statement '
+                      'links to its source. Each section has its own disclaimer, privacy and corrections pages.</div></footer>',
+                      page, count=1, flags=re.S)
+    (out / "index.html").write_text(chrome(front.page(hub_data["title"], body, hub_data["tagline"], path="/")), encoding="utf-8")
+    (out / "404.html").write_text(chrome(front.page("Not found", '<h1>Page not found</h1><p><a href="/">Back to the start</a></p>')),
+                                  encoding="utf-8")
+    (out / "hub").mkdir()
+    (out / "hub" / "sections.json").write_text(json.dumps({"title": hub_data["title"], "built": today, "sections": built},
+                                                         ensure_ascii=False, indent=1), encoding="utf-8")
+    llms = [f"# {hub_data['title']}", "", f"> {hub_data['tagline']}", "", "Open, cited knowledge graphs, one per section. Not medical advice.", "",
+            "## Sections"] + [f"- [{b['title']}](/{b['id']}/llms.txt): {b['tagline']}" for b in built]
+    (out / "llms.txt").write_text("\n".join(llms) + "\n", encoding="utf-8")
+    cors = "".join(f"/{b['id']}/api/*\n  Access-Control-Allow-Origin: *\n/{b['id']}/context/*\n  Access-Control-Allow-Origin: *\n" for b in built)
+    cors += "/hub/*\n  Access-Control-Allow-Origin: *\n"
+    if test_any:
+        (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+        (out / "_headers").write_text(SECURITY_HEADERS.replace("/*\n", "/*\n  X-Robots-Tag: noindex, nofollow\n", 1) + cors, encoding="utf-8")
+    else:
+        sm = "".join(f"Sitemap: {base}/{b['id']}/sitemap.xml\n" for b in built) if base else ""
+        (out / "robots.txt").write_text("User-agent: *\nAllow: /\n" + sm, encoding="utf-8")
+        (out / "_headers").write_text(security_headers(analytics) + cors, encoding="utf-8")
+    legacy = hub_data["legacy_root"]
+    if legacy and (out / legacy).exists():
+        rules = []
+        for p in sorted((out / legacy).iterdir()):
+            if p.is_dir():
+                rules += [f"/{p.name} /{legacy}/{p.name}/ 301", f"/{p.name}/* /{legacy}/{p.name}/:splat 301"]
+            elif p.name in ("feed.xml", "sitemap.xml"):
+                rules.append(f"/{p.name} /{legacy}/{p.name} 301")
+        static = [r for r in rules if "*" not in r]
+        dynamic = [r for r in rules if "*" in r]
+        (out / "_redirects").write_text("\n".join(static + dynamic) + "\n", encoding="utf-8")
+    return {"sections": built, "pages": 2 + sum(b["pages"] for b in built), "records": sum(b["records"] for b in built)}
+
+
+def hub_mode(args) -> dict | None:
+    """The hub to build, or None for a single-topic build: --hub given, or hub.yaml at the repository root with two
+    or more enabled sections (unless --single)."""
+    if args.single:
+        return None
+    path = Path(args.hub) if args.hub else hub_load.HUB_FILE
+    if not path.exists():
+        return None
+    data = hub_load.load(path)
+    if args.hub or len(hub_load.enabled(data)) >= 2:
+        return data
+    return None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Build the website from the records")
-    ap.add_argument("--config", required=True)
-    ap.add_argument("--records", required=True)
+    ap.add_argument("--config", help="single topic: its settings file")
+    ap.add_argument("--records", help="single topic: its records file")
+    ap.add_argument("--hub", help="hub file (default: hub.yaml, used when it lists two or more enabled sections)")
+    ap.add_argument("--single", action="store_true", help="build only the topic given by --config and --records")
     ap.add_argument("--out", default="public")
     ap.add_argument("--held", help="held_records.json from the nightly checks (default: next to the records file)")
     ap.add_argument("--exports", default="exports", help="folder with Biolink KGX exports to publish, if present")
     args = ap.parse_args(argv)
+    try:
+        hub_data = hub_mode(args)
+    except KitError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if hub_data:
+        try:
+            res = build_hub(hub_data, Path(args.out), Path(args.exports) if args.exports else None, dt.date.today().isoformat())
+        except KitError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"Built hub with {len(res['sections'])} sections, {res['pages']} pages, {res['records']} records into {args.out}")
+        return 0
+    if not (args.config and args.records):
+        print("error: give --config and --records, or a hub with two or more enabled sections", file=sys.stderr)
+        return 2
     try:
         cfg = load_config(args.config)
         records = load_records(args.records)

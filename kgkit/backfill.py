@@ -203,7 +203,7 @@ def run(records: list[dict], cfg: dict, http: Http, reports_dir, since_days: int
                    "trials": trials(records, conf["trials"], http, start, end) if conf.get("trials") else {"candidates": []},
                    "papers": papers(records, conf["papers"], http, start, end, paper_cap) if conf.get("papers") else {"candidates": []},
                    "devices": feeds.devices(records, dict(conf["devices"], since_days=100000), http) if conf.get("devices") else {"candidates": []}}
-    props = proposals.from_feeds(feed_report)
+    props = proposals.from_feeds(feed_report, (cfg.get("site") or {}).get("subject") or "this topic")
     excluded = {"seen": 0, "open_pr": 0}
     kept = []
     for p in props:
