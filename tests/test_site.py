@@ -311,3 +311,29 @@ def test_changes_suggest_and_digest(tmp_path):
     assert recs[0]["name"] in (out / "digest" / "email.txt").read_text()
     assert (out / "digest" / "email.html").exists() and (out / "digest" / "index.html").exists()
     assert "Suggest an edit" in (out / "index.html").read_text()
+
+def test_reference_pages(tmp_path):
+    _, out = build(tmp_path)
+    for p in ["schema", "data-sources", "freshness", "gaps"]:
+        assert (out / p / "index.html").exists(), p
+    schema = (out / "schema" / "index.html").read_text()
+    assert "Record types" in schema and "biolink:ClinicalTrial" in schema and "Links between records" in schema
+    sources = (out / "data-sources" / "index.html").read_text()
+    assert "ClinicalTrials.gov" in sources and "Europe PMC" in sources
+    fresh = (out / "freshness" / "index.html").read_text()
+    assert fresh.count("<tr>") == len(REAL["records"]) + 1
+    gaps = (out / "gaps" / "index.html").read_text()
+    assert "Sections with no records yet" in gaps
+    home = (out / "index.html").read_text()
+    assert 'href="/gaps/"' in home and 'href="/schema/"' in home
+
+
+def test_gaps_lists_uncoded_condition(tmp_path):
+    recs = copy.deepcopy(REAL["records"])
+    for r in recs:
+        if r["kind"] == "condition":
+            r["xrefs"] = []
+    _, out = build(tmp_path, records=recs)
+    gaps = (out / "gaps" / "index.html").read_text()
+    section = gaps.split("Records without a standard code")[1].split("<h2>")[0]
+    assert "Tinnitus" in section
