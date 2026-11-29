@@ -23,7 +23,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 
 ## Next (in order)
 1. Owner: tick #61; tick and merge #62 (Merge pull request button; Ship it cannot merge workflow changes). Done: #60. Claude: before every new pull request run `python3 tools/pr_overlap.py` (after #60 merges) and stack or combine on conflict.
-2. Done in #62: engine split part 2. Owner, once on the Studio: three checks (which account runs the job, settings file present in that account, LM Studio server on) and a one-time update of the job's copy of the repository so the fixes in #62 reach it; Claude sends exact steps.
+2. Done in #62: engine split part 2. Owner, once on the Studio: three checks (which account runs the job, settings file present in that account, LM Studio server on); the fixes in #62 reach the Studio by themselves at its next run that gets past the model-server check (the job updates its copy of the repository then). Steps sent to the owner 29 Nov 19:15.
 3. Claude, 30 Nov 11:00 check-in: read the first extraction test report, judge each field (pass rate, faithful quotes), propose which fields go active.
 4. Claude: editor screen for the field registry and settings (site/admin/config.yml now on main), then check that the editor keeps unknown fields (facts, evidence).
 5. Claude: launcher first run = visceral fat (starter records with verified codes and sources, urgent-care wording from a verified public-health source, switch the section on). Then the site becomes the hub.
