@@ -212,6 +212,23 @@ def apply_selected(records: list[dict], proposals: list[dict], approved: dict[in
                 if a.get("provenance"):
                     rec["provenance"] = dict(a["provenance"], approved_on=today)
                 result["applied"].append({"number": number, "record": rec["id"], "drafted": True})
+        elif p["type"] == "evidence":
+            rec = by_id.get(a.get("record"))
+            if rec is None:
+                result["skipped"].append({"number": number, "reason": f"record {a.get('record')} no longer exists"})
+                continue
+            have = rec.setdefault("evidence", {})
+            clash = [k for k in (a.get("fields") or {}) if k in have and have[k] != a["fields"][k]]
+            if clash:
+                result["conflicts"].append({"number": number, "record": rec["id"], "field": "evidence." + ",".join(clash),
+                                            "expected": None, "found": {k: have[k] for k in clash}})
+                continue
+            for k, v in (a.get("fields") or {}).items():
+                have[k] = v
+            if a.get("provenance"):
+                rec.setdefault("provenance", {})["evidence"] = dict(a["provenance"], approved_on=today)
+            rec["asOf"] = today
+            result["applied"].append({"number": number, "record": rec["id"], "evidence": sorted(a.get("fields") or {})})
         else:
             result["skipped"].append({"number": number, "reason": f"unknown proposal type {p.get('type')}"})
     return result

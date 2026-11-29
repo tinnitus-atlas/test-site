@@ -224,6 +224,19 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
                 label = re.sub(r"\b(Fda|Ema|Mhra|Ce)\b", lambda m: m.group(1).upper(), k.replace("_", " ").capitalize())
                 rows.append(f"<tr><th scope=\"row\">{e(label)}</th><td>{e(val)}{link}</td></tr>")
             parts.append("<h2>Key facts</h2><div class=\"table-scroll\"><table>" + "".join(rows) + "</table></div>")
+        evidence = r.get("evidence") or {}
+        if evidence:
+            labels = {f.get("key"): f.get("label") or f.get("key") for f in self.cfg.get("fields") or []}
+            rows = []
+            for k, v in evidence.items():
+                v = v if isinstance(v, dict) else {"value": v}
+                val = v.get("value")
+                val = "; ".join(map(str, val)) if isinstance(val, list) else val
+                quote = f'<br><span class="meta">"{e(v["quote"])}"</span>' if v.get("quote") else ""
+                link = f' <a href="{ext(v["source"])}" rel="nofollow noopener">source</a>' if v.get("source") else ""
+                rows.append(f"<tr><th scope=\"row\">{e(labels.get(k, k.replace('_', ' ').capitalize()))}</th>"
+                            f"<td>{e(val)}{link}{quote}</td></tr>")
+            parts.append("<h2>What this study reports</h2><div class=\"table-scroll\"><table>" + "".join(rows) + "</table></div>")
         rels = [rel for rel in r.get("relations") or [] if rel.get("object") in self.by_id]
         if rels:
             parts.append("<h2>What the evidence says</h2>")

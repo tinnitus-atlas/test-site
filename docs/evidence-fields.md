@@ -1,7 +1,7 @@
 # Evidence fields: specification (draft for approval)
 
-Status: proposal, 28 Nov 2026. Nothing is built yet. Approving this pull request approves the field list and the
-rules below; the extraction step is built in a later pull request.
+Status: approved 28 Nov 2026. Field registry and extraction step built (kgkit/extract.py, settings `fields:`);
+all fields start as draft and run daily on a fixed test set of 10 records before any is made active.
 
 ## Why
 
