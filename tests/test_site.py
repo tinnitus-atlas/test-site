@@ -294,3 +294,20 @@ def test_api_extras(tmp_path):
     import xml.dom.minidom
     xml.dom.minidom.parseString((out / "feed.xml").read_text())
     assert (out / "api/v1/records.csv").read_text().count("\n") == len(REAL["records"]) + 1
+
+
+def test_changes_suggest_and_digest(tmp_path):
+    recs = copy.deepcopy(REAL["records"])
+    recs[0]["asOf"] = build_site.dt.date.today().isoformat()
+    _, out = build(tmp_path, records=recs)
+    changes = (out / "changes" / "index.html").read_text()
+    assert "Recent changes" in changes and recs[0]["name"] in changes
+    suggest = (out / "suggest" / "index.html").read_text()
+    assert 'id="suggest"' in suggest and "public" in suggest and "<form" not in suggest
+    record_page = next((out / "conditions").glob("*/index.html")).read_text()
+    assert "/suggest/?record=" in record_page
+    digest = json.loads((out / "api/v1/digest.json").read_text())
+    assert digest["count"] >= 1 and recs[0]["id"] in digest["records"]
+    assert recs[0]["name"] in (out / "digest" / "email.txt").read_text()
+    assert (out / "digest" / "email.html").exists() and (out / "digest" / "index.html").exists()
+    assert "Suggest an edit" in (out / "index.html").read_text()
