@@ -486,20 +486,22 @@ def test_publish_via_pr_sh_syntax_is_valid():
 
 def test_run_nightly_open_apply_check_uses_spec_command():
     text = (ROOT / "run_nightly.sh").read_text()
-    assert 'gh pr list --state open --search "Apply approved proposals in:title" --json number -q length' in text
+    # Counts only this section's apply pull requests (main section: untagged titles; see kgkit/hub.py).
+    assert 'gh pr list --state open --search "Apply approved proposals in:title" --json number,title' in text
+    assert '-q "[.[] | select($MINE)] | length"' in text
 
 
 def test_run_nightly_calls_publish_script_for_apply_with_spec_arguments():
     text = (ROOT / "run_nightly.sh").read_text()
-    pattern = (r'tools/publish_via_pr\.sh\s+"nightly/apply-\$DAY"\s+'
-               r'"Apply approved proposals \$DAY"\s+"\$\(dirname "\$RECORDS"\)"')
+    pattern = (r'tools/publish_via_pr\.sh\s+"nightly/\$\{BS\}apply-\$DAY"\s+'
+               r'"Apply approved proposals \$\{TAG\}\$DAY"\s+"\$\(dirname "\$RECORDS"\)"')
     assert __import__("re").search(pattern, text), text
 
 
 def test_run_nightly_calls_publish_script_for_held_with_spec_arguments():
     import re
     text = (ROOT / "run_nightly.sh").read_text()
-    pattern = r'tools/publish_via_pr\.sh\s+"nightly/held-\$DAY"\s+"Update held records \$DAY"\s+"\$HELD_DEST"'
+    pattern = r'tools/publish_via_pr\.sh\s+"nightly/\$\{BS\}held-\$DAY"\s+"Update held records \$\{TAG\}\$DAY"\s+"\$HELD_DEST"'
     assert re.search(pattern, text), text
 
 

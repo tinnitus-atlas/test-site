@@ -44,7 +44,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from . import audit, decisions
+from . import audit, decisions, hub
 from .common import KitError, load_config, load_records, visible
 from .proposals import SEEN_TYPES, proposal_key
 
@@ -248,12 +248,15 @@ def run_cmd(args: list[str]) -> str:
 TRUSTED_AUTHORS = "varioso,varioso-bot"  # untrusted-text rule: only these accounts' pull requests are read
 
 
-def merged_proposal_prs(runner: Runner, limit: int = 30) -> list[dict]:
+def merged_proposal_prs(runner: Runner, limit: int = 30, section: dict | None = None) -> list[dict]:
+    """Merged review pull requests by trusted accounts, oldest first. With `section` (kgkit.hub job settings): only
+    that section's, matched by the title tag; without: only untagged ones (the main section)."""
     out = runner(["gh", "pr", "list", "--state", "merged", "--search", "Nightly proposals in:title",
                   "--limit", str(limit), "--json", "number,title,body,mergeCommit,author,mergedAt"])
     trusted = {a.strip() for a in os.environ.get("NIGHTLY_TRUSTED_AUTHORS", TRUSTED_AUTHORS).split(",") if a.strip()}
     prs = [p for p in json.loads(out or "[]")
-           if (p.get("author") or {}).get("login") in trusted and (p.get("title") or "").startswith("Nightly proposals")]
+           if (p.get("author") or {}).get("login") in trusted and (p.get("title") or "").startswith("Nightly proposals")
+           and hub.title_section(p.get("title") or "") == (None if section is None or section["legacy"] else section["id"])]
     return sorted(prs, key=lambda p: p["number"])
 
 
@@ -278,12 +281,14 @@ def edited_after_merge(runner: Runner, number: int, merged_at: str | None) -> bo
     return bool(edited and merged and edited > merged)
 
 
-def proposals_at(runner: Runner, commit: str) -> list[dict]:
-    return report_at(runner, commit).get("proposals", [])
+def proposals_at(runner: Runner, commit: str, section: dict | None = None) -> list[dict]:
+    return report_at(runner, commit, section).get("proposals", [])
 
 
-def report_at(runner: Runner, commit: str) -> dict:
-    return json.loads(runner(["git", "show", f"{commit}:reports/proposals.json"]))
+def report_at(runner: Runner, commit: str, section: dict | None = None) -> dict:
+    """The proposals file a review pull request carried (reports/proposals.json, or reports/<id>/ for a section)."""
+    folder = section["reports"] if section else "reports"
+    return json.loads(runner(["git", "show", f"{commit}:{folder}/proposals.json"]))
 
 
 # ---------------------------------------------------------------------------
@@ -303,6 +308,7 @@ def main(argv: list[str] | None = None, runner: Runner = run_cmd) -> int:
     try:
         cfg = load_config(args.config)
         records = load_records(args.records)
+        sec = hub.section_for(args.config)
     except KitError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -322,7 +328,7 @@ def main(argv: list[str] | None = None, runner: Runner = run_cmd) -> int:
     held_notes: list[str] = []
     if args.from_github:
         try:
-            for pr in merged_proposal_prs(runner):
+            for pr in merged_proposal_prs(runner, section=sec):
                 if pr["number"] in applied_prs:
                     continue
                 commit = (pr.get("mergeCommit") or {}).get("oid")
@@ -336,7 +342,7 @@ def main(argv: list[str] | None = None, runner: Runner = run_cmd) -> int:
                     print(f"Skipped: {msg}")
                     held_notes.append(msg)
                     continue
-                rep = report_at(runner, commit)
+                rep = report_at(runner, commit, sec)
                 batches.append((pr["number"], pr.get("body") or "", rep.get("proposals", [])))
                 replaced += [n for n in rep.get("replaces") or [] if isinstance(n, int)]
         except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError) as exc:

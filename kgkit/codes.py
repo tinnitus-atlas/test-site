@@ -120,12 +120,25 @@ def check(records: list[dict], conf: dict, others: dict[str, list[dict] | None] 
             "blocking": bool(conf.get("blocking", True)) and errors > 0}
 
 
-def run(records: list[dict], cfg: dict, reports_dir, base: Path | None = None) -> dict:
+def _read(path) -> list[dict] | None:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data.get("records", data) if isinstance(data, dict) else data
+
+
+def run(records: list[dict], cfg: dict, reports_dir, base: Path | None = None, cfg_path=None) -> dict:
     conf = cfg.get("codes") or {}
     if not conf:
         result = {"issues": [], "counts": {"errors": 0, "warnings": 0}, "blocking": False, "configured": False}
     else:
-        others = load_other(conf.get("other_records") or [], base or Path("."))
+        listed = conf.get("other_records")
+        if not listed and cfg_path is not None:
+            from . import hub
+            others = {sid: _read(p) for sid, p in hub.other_records(cfg_path).items()}
+        else:
+            others = load_other(listed or [], base or Path("."))
         result = check(records, conf, others)
         result["configured"] = True
     write_report(reports_dir, "codes", result)

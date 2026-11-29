@@ -105,10 +105,12 @@ def test_review_sync_runs_mains_code_and_treats_the_branch_as_data():
     assert co["ref"] == "${{ github.event.repository.default_branch }}" and co["persist-credentials"] is False
     assert all(v == "read" for v in wf["permissions"].values())
     run = steps[-1]["run"]
-    assert "python3 -I" in run and '--config "$GITHUB_WORKSPACE/main/kit.tinnitus.yaml"' in run
-    assert "grep -vE '^(reports|records)/'" in run and "core.hooksPath=/dev/null" in run
+    assert "python3 -I" in run and '--config "$GITHUB_WORKSPACE/main/$CONFIG"' in run
+    # The section and its allowed files come from main's own hub code and hub.yaml, never the branch's.
+    assert 'hubcli for-title "$PR_TITLE"' in run and 'hubcli disallowed "$PR_TITLE"' in run
+    assert '"$GITHUB_WORKSPACE/main" "$@" --root "$GITHUB_WORKSPACE/main"' in run and "core.hooksPath=/dev/null" in run
     assert "pip install pyyaml==6.0.2" in [s.get("run") for s in steps]
-    assert "find records reports -type l" in run and "Records reset: the sync failed" in run
+    assert 'find "$RECORDS_DIR" "$REPORTS" -type l' in run and "Records reset: the sync failed" in run
 
 
 def test_nightly_and_drafting_use_the_one_merge_path():

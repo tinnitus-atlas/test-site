@@ -42,16 +42,26 @@ jobs:
           GH_TOKEN: ${{ secrets.NIGHTLY_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GIT_CONFIG_NOSYSTEM: "1"
           GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           set -euo pipefail
-          outside="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" -q '.[].filename' \
-            | grep -vE '^(reports|records)/' || true)"
+          # The review's hub section, from its title tag, read with main's own code and hub.yaml (never the branch's).
+          # The main section keeps records/ and reports/; another section has its own records folder and reports/<id>/.
+          hubcli() {
+            python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from kgkit import hub; sys.exit(hub.main(sys.argv[2:]))' \
+              "$GITHUB_WORKSPACE/main" "$@" --root "$GITHUB_WORKSPACE/main"
+          }
+          section_env="$(hubcli for-title "$PR_TITLE")" || { echo "::error::This review names no known hub section, so it was not synced."; exit 1; }
+          eval "$section_env"
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" -q '.[].filename')"
+          outside="$(printf '%s\n' "$files" | hubcli disallowed "$PR_TITLE")" \
+            || { echo "::error::Could not check this review's files, so it was not synced."; exit 1; }
           if [ -n "$outside" ]; then
-            echo "::error::This review changes files outside reports/ and records/, so it was not synced: $outside"
-            echo "Not synced: the review changes files outside reports/ and records/. Merge nothing; ask for a check." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::This review changes files outside its section's records and reports, so it was not synced: $outside"
+            echo "Not synced: the review changes files outside its section's records and reports. Merge nothing; ask for a check." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
@@ -60,7 +70,7 @@ jobs:
             "+refs/heads/$HEAD_REF:refs/remotes/pr/head" "+refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH"
           git -c core.hooksPath=/dev/null worktree add -q --detach ../branch refs/remotes/pr/head
           cd ../branch
-          if [ -n "$(find records reports -type l 2>/dev/null)" ]; then
+          if [ -n "$(find "$RECORDS_DIR" "$REPORTS" -type l 2>/dev/null)" ]; then
             echo "::error::This review contains links (symlinks) under records/ or reports/, so it was not synced."
             exit 1
           fi
@@ -71,15 +81,15 @@ jobs:
           }
           # Main's review code and settings; the branch supplies only its proposals and records as data.
           if ! python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from kgkit import review; sys.exit(review.main(sys.argv[2:]))' \
-            "$GITHUB_WORKSPACE/main" sync --config "$GITHUB_WORKSPACE/main/kit.tinnitus.yaml" \
-            --records records/tinnitus.records.json --pr "$PR_NUMBER" --body-file "$RUNNER_TEMP/body.md" \
-            --proposals reports/proposals.json --base "origin/$DEFAULT_BRANCH" --today "$today"; then
+            "$GITHUB_WORKSPACE/main" sync --config "$GITHUB_WORKSPACE/main/$CONFIG" \
+            --records "$RECORDS" --pr "$PR_NUMBER" --body-file "$RUNNER_TEMP/body.md" \
+            --proposals "$REPORTS/proposals.json" --base "origin/$DEFAULT_BRANCH" --today "$today"; then
             # Never leave an earlier tick state behind: reset the records to main, so the ticked items are applied by
             # the nightly after the merge instead.
-            rm -f records/applied_prs.json records/seen_proposals.json records/decisions.jsonl records/parked.json records/review_queue.json
-            git checkout "origin/$DEFAULT_BRANCH" -- records
-            if [ -n "$(git status --porcelain -- records)" ]; then
-              git add -A -- records
+            for f in applied_prs.json seen_proposals.json decisions.jsonl parked.json review_queue.json; do rm -f "$RECORDS_DIR/$f"; done
+            git checkout "origin/$DEFAULT_BRANCH" -- "$RECORDS_DIR"
+            if [ -n "$(git status --porcelain -- "$RECORDS_DIR")" ]; then
+              git add -A -- "$RECORDS_DIR"
               git -c core.hooksPath=/dev/null -c user.name="kg-nightly" -c user.email="kg-nightly@users.noreply.github.com" \
                 commit -q -m "Records reset: the sync failed; ticked items are applied after the merge"
               push
@@ -87,8 +97,8 @@ jobs:
             echo "Sync failed: the records on this review were reset to main; ticked items are applied by the nightly after the merge." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          if [ -n "$(git status --porcelain -- records)" ]; then
-            git add -A -- records
+          if [ -n "$(git status --porcelain -- "$RECORDS_DIR")" ]; then
+            git add -A -- "$RECORDS_DIR"
             git -c core.hooksPath=/dev/null -c user.name="kg-nightly" -c user.email="kg-nightly@users.noreply.github.com" \
               commit -q -m "Ticked items ready to go live with the merge ($today)"
             push

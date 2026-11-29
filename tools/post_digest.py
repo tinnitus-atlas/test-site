@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -37,6 +38,7 @@ COPY_PREFIXES = (
     "Biolink export:",
 )
 TOP_PROPOSALS = "Top proposals:"
+SECTION_HEAD = re.compile(r"^## ([a-z0-9][a-z0-9-]*)$")   # one per hub section in a combined report (tools/each_section.sh)
 PULL_REQUEST = "Pull request:"
 _LAST_ERROR = ""
 
@@ -87,6 +89,7 @@ def _normal_digest(report: str) -> str:
         date = source[0][len("Nightly run "):].strip()
     lines = [f"**Knowledge graph nightly run, {date}**"]
     pull_request = None
+    any_pull_request = False
     in_top = False
     proposals = 0
     for line in source[1:]:
@@ -99,7 +102,13 @@ def _normal_digest(report: str) -> str:
                 proposals += 1
             continue
         in_top = False
-        if line.strip() == TOP_PROPOSALS:
+        head = SECTION_HEAD.match(line.strip())
+        if head:
+            if pull_request is not None:
+                lines.append(pull_request)
+                pull_request, any_pull_request = None, True
+            lines.append(f"**{head.group(1)}**")
+        elif line.strip() == TOP_PROPOSALS:
             lines.append(TOP_PROPOSALS)
             in_top = True
         elif line.startswith(PULL_REQUEST):
@@ -110,6 +119,8 @@ def _normal_digest(report: str) -> str:
                 lines.append(WARNING)
     if pull_request is not None:
         lines.append(pull_request)
+        any_pull_request = True
+    if any_pull_request:
         lines.append(APPROVAL_INSTRUCTION)
     return _fit(lines)
 

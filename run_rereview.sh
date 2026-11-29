@@ -11,6 +11,14 @@ case "$PR" in ''|*[!0-9]*) echo "Re-review FAILED: give the number of a proposal
 ONLY=""
 [ "${2:-}" = "only-skipped" ] && ONLY="--only-skipped"
 
+# Section: from the pull request's own title (its [section] tag), unless CONFIG is given.
+if [ -z "${CONFIG:-}" ] && [ "${NO_GIT:-0}" != "1" ] && command -v gh >/dev/null 2>&1; then
+  PR_TITLE="$(gh pr view "$PR" --json title -q .title 2>/dev/null || true)"
+  SECTION_ENV="$(python3 -m kgkit.hub for-title "$PR_TITLE")" || { echo "Re-review FAILED: #$PR belongs to no known section"; exit 2; }
+  eval "$SECTION_ENV"
+fi
+TAG="${SECTION_TAG:-}"
+BS="${BRANCH_SECTION:-}"
 CONFIG="${CONFIG:-kit.tinnitus.yaml}"
 RECORDS="${RECORDS:-records/tinnitus.records.json}"
 REPORTS="${REPORTS:-reports}"
@@ -25,8 +33,8 @@ COUNT="$(python3 -c "import json;print(json.load(open('$REPORTS/proposals.json')
 if [ "${NO_GIT:-0}" = "1" ]; then echo "Pull request: none (git disabled for this run)"; exit 0; fi
 if [ "$COUNT" -eq 0 ]; then echo "Pull request: none (nothing left to review)"; exit 0; fi
 
-BRANCH="proposals/rereview-$PR"
-TITLE="Nightly proposals re-review #$PR ($COUNT)"
+BRANCH="proposals/${BS}rereview-$PR"
+TITLE="Nightly proposals ${TAG}re-review #$PR ($COUNT)"
 {
   git checkout -q -B "$BRANCH" &&
   git add -f "$REPORTS/proposals.json" "$REPORTS/proposals.md" &&

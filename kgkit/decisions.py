@@ -159,15 +159,15 @@ def due_parked(parked: list[dict], day: str) -> tuple[list[dict], set[str]]:
     return due, waiting
 
 
-def rebuild(records_path, runner, limit: int = 200) -> int:
+def rebuild(records_path, runner, limit: int = 200, section: dict | None = None) -> int:
     from .apply import approved_numbers, merged_proposal_prs, proposals_at
     new = []
-    for pr in merged_proposal_prs(runner, limit=limit):
+    for pr in merged_proposal_prs(runner, limit=limit, section=section):
         commit = (pr.get("mergeCommit") or {}).get("oid")
         if not commit:
             continue
         try:
-            props = proposals_at(runner, commit)
+            props = proposals_at(runner, commit, section)
         except (subprocess.CalledProcessError, json.JSONDecodeError):
             continue
         body = pr.get("body") or ""
@@ -190,6 +190,8 @@ def main(argv: list[str] | None = None, runner=None) -> int:
     try:
         load_config(args.config)
         load_records(args.records)
+        from . import hub
+        sec = hub.section_for(args.config)
     except KitError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -199,7 +201,7 @@ def main(argv: list[str] | None = None, runner=None) -> int:
         print(json.dumps({"decisions": len(h), **counts, "parked": len(load_parked(args.records))}))
         return 0
     try:
-        n = rebuild(args.records, runner or run_cmd)
+        n = rebuild(args.records, runner or run_cmd, section=sec)
     except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError) as exc:
         print(f"error: could not read merged pull requests: {exc}", file=sys.stderr)
         return 2
