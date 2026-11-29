@@ -4,44 +4,50 @@ New chat: read this file first, then ROADMAP.md (same branch). It overrides the 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (29 Nov 2026, 16:30)
-- Site (test mode, https://tinnitus-atlas-test.pages.dev): new logo, launcher look, phone layout, API files and guide (/api/), feed (/feed.xml). Launch blockers: corrections address and test mode.
-- Content: 10 records live. Waiting on the owner's review: #30 (45 proposals) and #49 (backfill, 64). Merging #49 starts the 12-month backfill, then 24 months.
-- Local drafting on the Studio runs daily (works; drafts 0 until reviews merge). Summary checker waits for the Gemma model download.
-- Editor: #50 (Sveltia at /admin/, saves to the edits branch) is conflict-free and waiting for Ship it (re-tick if it has not merged).
-- Decisions made 26-28 Nov: hub first (one Atlas hub, a section per condition, winners spin out to own domains); editor option B; keyed API moved up; launcher is a paid feature and layer 1 of a wider app (layers in ROADMAP.md).
+## Now (29 Nov 2026, 17:30)
+- Live test site (https://tinnitus-atlas-test.pages.dev, test mode, hidden from search engines) deploys main on every merge. Live since 28-29 Nov: Mondo code and shared-code check (#54), evidence field registry and extraction step with a record-page "What this study reports" table (#55), reference pages /schema/, /data-sources/, /freshness/, /gaps/ (#56), /changes/, /suggest/, /digest/ (#57), browser editor at /admin/ (#50).
+- Content: 10 records. Waiting on the owner: #30 (45 proposals) and #49 (backfill, 64); both still merge cleanly and need no redo for the codes check.
+- Evidence fields: 13 medical-preset fields in kit.tinnitus.yaml, all status draft. The Studio job runs the extraction test on a fixed set of 10 records (extraction.test_trials) and publishes reports/extraction/extract_run.md through its own pull request. First run not yet happened: the job ran at 12:28 UTC on 29 Nov, before #55 merged (12:32 UTC). Claude check-in scheduled 30 Nov 11:00 Sofia.
+- Studio job (tools/studio/drafting-job.sh) is a LaunchAgent: it runs only while the account that installed it is logged in (daily 09:15 and at login). Which account holds it is not recorded here; most likely the agent account. Owner told on 29 Nov: log in to that account; if it is already signed in, log out and back in to start a run.
+- Engine split: part 1 is #60 (hub.yaml with sections, hub build under /<section>/ once two sections are on, redirects from old addresses, topic-neutral engine code, tools/pr_overlap.py). Rebased 29 Nov after #56 merged; owner must re-tick Ship it. Visceral fat section (topics/visceral-fat/, outcome-led, UBERON:0035818 central record) is listed and switched off.
+- Working scope (owner, 29 Nov): neglected, understudied, rare or misunderstood conditions first, plus owner-picked showcases such as tinnitus, aimed at surprising cross-condition connections; mission options A/B/C on hold. Claude suggested a fragmentation-based wording ("conditions that fall between specialties"); owner has not chosen.
+- Decisions 26-29 Nov: hub first; editor option B; keyed API after the evidence model (option A); Mondo inside Biolink; fields per topic, nothing hardcoded; doors kept open for add-ons, themes and a later marketplace (ROADMAP "Doors to keep open"); visceral fat as second section; serendipity runs by design (ROADMAP M4b).
 
 ## Next (in order)
-1. Owner: review #30 and #49; Ship it on #50; make the GitHub fine-grained key and do one test edit at /admin/ (steps in the chat of 28 Nov). Claude: open the edits pull request after his first save and check that unknown fields (facts) survive; add a facts form if not.
-2. Owner: next topic for the hub. Claude: separate the engine from the tinnitus content (one settings file plus empty records per topic), turn the site into a hub with a section per condition, then run the launcher flow on the new topic.
-2a. Claude: evidence model before the API (ROADMAP M4a): Mondo codes, evidence block with quotes, field registry in the editor. Spec first, owner approves fields.
-3. Claude: keyed API (Cloudflare Worker, self-serve key page, usage limits, Stripe test mode).
-4. Claude: onco.cc-style pages (data dictionary, data sources, recent changes, re-check dates, suggest an edit, what's missing), then the email digest.
-5. Claude: opportunity report on layer 3 (Sly, VibeNest, Vibe Starter, CreateOS, VibeRaven: price, reviews, gaps) before building beyond layer 2.
-6. Owner: studio name, then domain, corrections@, test mode off; security check before the public pilot.
+1. Owner: re-tick Ship it on #60. Claude: before every new pull request run `python3 tools/pr_overlap.py` (after #60 merges) and stack or combine on conflict.
+2. Claude, after #60 merges: engine split part 2 — nightly checks, drafting, extraction and backfill run for every enabled section from hub.yaml (run_nightly.sh, run_drafts.sh, run_backfill.sh, tools/studio/drafting-job.sh, .github/workflows/*, review-sync), each section's proposals in its own review pull request; codes check across sections from hub.yaml.
+3. Claude, 30 Nov 11:00 check-in: read the first extraction test report, judge each field (pass rate, faithful quotes), propose which fields go active.
+4. Claude: editor screen for the field registry and settings (site/admin/config.yml now on main), then check that the editor keeps unknown fields (facts, evidence).
+5. Claude: launcher first run = visceral fat (starter records with verified codes and sources, urgent-care wording from a verified public-health source, switch the section on). Then the site becomes the hub.
+6. Claude: fix the Studio readiness report (studio-status branch never created).
+7. Claude: shortlist 2-3 email services for the digest with vetting cards (tool-scan) for owner approval.
+8. Claude: keyed API (Cloudflare Worker, self-serve key page, usage limits, Stripe test mode), with the hosted MCP connector and the filter-by-any-field tool (ROADMAP M4b).
+9. Claude: opportunity report on layer 3 before building beyond layer 2.
+10. Owner: studio name, domain, corrections@, test mode off; security check before the public pilot.
 
 ## Open loops (nothing leaves this list without a decision)
 | Item | Waiting on | Since |
 | --- | --- | --- |
+| Re-tick Ship it on #60 (engine split part 1, rebased) | owner | 29 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
-| Ship it on #50 (editor); key and first test edit | owner | 28 Nov |
-| Summary-check pull requests #42, #47 (nightly bot) | owner review or close | 26-27 Nov |
-| Next topic for the hub | owner | 28 Nov |
-| Ship it on #55 (field registry and extraction; then the Studio runs the 10-record test daily) | owner | 28 Nov |
-| Ship it on #56 (data dictionary, sources, re-check dates, gaps pages) | owner | 29 Nov |
-| Re-tick Ship it on #56 (rebased after #57) and #50 (tick from 28 Nov voided); tick #60 (engine split part 1) | owner | 29 Nov |
-| Extraction test: first run at the next Studio job (09:15 or login) after #55 merged at 12:32 UTC | Studio, then Claude reads the report | 29 Nov |
-| Readiness report never reaches the studio-status branch (branch absent) | Claude (code fix) | 25 Nov |
-| Email service for the digest: pick and vet (tool-scan) | Claude proposes, owner approves | 29 Nov |
-| Grouping: collections (saved filters) instead of separate hubs; sensory-overload collection yes or no | owner | 28 Nov |
-| Gemma 4 26B A4B download, then CHECKER_MODEL on the Studio | owner, then Claude Code | 25 Nov |
+| GitHub fine-grained key and first test edit at /admin/ | owner | 28 Nov |
+| Summary-check pull requests #42, #47, #52, #59 (Studio bot) | auto-merge or owner close | 26-29 Nov |
+| Extraction test report (first run after #55) | Studio, then Claude | 29 Nov |
+| Studio job account: which account holds the LaunchAgent; keep it logged in | owner | 29 Nov |
+| Readiness report never reaches the studio-status branch | Claude (code fix) | 25 Nov |
+| Email service for the digest: pick and vet | Claude proposes, owner approves | 29 Nov |
+| Scope wording (keep owner's, or fragmentation-based) | owner | 29 Nov |
+| Grouping: collections (saved filters); sensory-overload collection yes or no | owner | 28 Nov |
+| Mission options A/B/C | on hold (owner) | 29 Nov |
+| Skill card updates (condition-scout) | owner saves when on a current browser | 29 Nov |
+| Gemma 4 26B A4B download, then CHECKER_MODEL on the Studio | owner | 25 Nov |
 | Studio name, domain, corrections@ | owner | 25 Nov |
-| Readiness check not published from the Studio (output discarded) | Claude (code fix) | 25 Nov |
 | Three leftover branches proposals/backfill-* | owner (delete in GitHub) | 27 Nov |
 | Build pipeline: bot's GitHub allowance flooded by an unknown caller; Claude Code refuses planning-chat approvals | owner decision (parked) | 25 Nov |
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 29 Nov 17:30: #50 and #56 merged. #60 conflicted with #56 (opened while #56 was open on the same file); rebased, tests 492 pass, re-tick needed. tools/pr_overlap.py added to #60 (checks real conflicts with open pull requests). Handoff docs refreshed for a new chat.
 - 29 Nov 16:30: #55, #57, #58 merged. #56 rebased after a conflict with #57 (re-tick needed). #60 opened: engine split part 1 (hub file, hub build, old addresses redirect, topic-neutral engine code). Rule added: no parallel pull requests on the same files. Next: part 2 (nightly, drafting and extraction per section), editor screen for evidence fields after #50.
 - 29 Nov 05:00: owner chose visceral fat as the second section (outcome-led). #57 opened (recent changes, suggest-an-edit page, weekly digest). #58 opened (visceral fat draft settings; codes check passes). Roadmap: serendipity runs by design added.
 - 29 Nov 04:00: owner set the working scope: neglected, understudied, rare or misunderstood conditions first, plus owner-picked showcases such as tinnitus, aimed at surprising cross-condition connections; missions A/B/C on hold. #56 opened (onco.cc-style reference pages). Roadmap: connection finder (literature-based discovery) added to M4b.
