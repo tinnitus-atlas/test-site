@@ -4,7 +4,7 @@ New chat: read this file first, then ROADMAP.md (same branch). It overrides the 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (28 Nov 2026, 22:15)
+## Now (29 Nov 2026, 16:30)
 - Site (test mode, https://tinnitus-atlas-test.pages.dev): new logo, launcher look, phone layout, API files and guide (/api/), feed (/feed.xml). Launch blockers: corrections address and test mode.
 - Content: 10 records live. Waiting on the owner's review: #30 (45 proposals) and #49 (backfill, 64). Merging #49 starts the 12-month backfill, then 24 months.
 - Local drafting on the Studio runs daily (works; drafts 0 until reviews merge). Summary checker waits for the Gemma model download.
@@ -29,7 +29,9 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Next topic for the hub | owner | 28 Nov |
 | Ship it on #55 (field registry and extraction; then the Studio runs the 10-record test daily) | owner | 28 Nov |
 | Ship it on #56 (data dictionary, sources, re-check dates, gaps pages) | owner | 29 Nov |
-| Ship it on #57 (recent changes, suggest an edit, weekly digest) and #58 (visceral fat draft settings) | owner | 29 Nov |
+| Re-tick Ship it on #56 (rebased after #57) and #50 (tick from 28 Nov voided); tick #60 (engine split part 1) | owner | 29 Nov |
+| Extraction test: first run at the next Studio job (09:15 or login) after #55 merged at 12:32 UTC | Studio, then Claude reads the report | 29 Nov |
+| Readiness report never reaches the studio-status branch (branch absent) | Claude (code fix) | 25 Nov |
 | Email service for the digest: pick and vet (tool-scan) | Claude proposes, owner approves | 29 Nov |
 | Grouping: collections (saved filters) instead of separate hubs; sensory-overload collection yes or no | owner | 28 Nov |
 | Gemma 4 26B A4B download, then CHECKER_MODEL on the Studio | owner, then Claude Code | 25 Nov |
@@ -40,6 +42,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 29 Nov 16:30: #55, #57, #58 merged. #56 rebased after a conflict with #57 (re-tick needed). #60 opened: engine split part 1 (hub file, hub build, old addresses redirect, topic-neutral engine code). Rule added: no parallel pull requests on the same files. Next: part 2 (nightly, drafting and extraction per section), editor screen for evidence fields after #50.
 - 29 Nov 05:00: owner chose visceral fat as the second section (outcome-led). #57 opened (recent changes, suggest-an-edit page, weekly digest). #58 opened (visceral fat draft settings; codes check passes). Roadmap: serendipity runs by design added.
 - 29 Nov 04:00: owner set the working scope: neglected, understudied, rare or misunderstood conditions first, plus owner-picked showcases such as tinnitus, aimed at surprising cross-condition connections; missions A/B/C on hold. #56 opened (onco.cc-style reference pages). Roadmap: connection finder (literature-based discovery) added to M4b.
 - 29 Nov 00:30: #54 merged. #30 and #49 checked: only trials, devices and paper reviews, no condition records, both still merge cleanly; no redo needed. #55 opened (field registry, extraction step, record-page evidence table, daily 10-record test on the Studio). Roadmap: doors to keep open, topic fit score in the launcher. Next for Claude: read the first extraction test report after the Studio run, then the editor screen for fields (after #50), then the engine split.

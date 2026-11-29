@@ -119,7 +119,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Feature | Status | Done when |
 | --- | --- | --- |
 | Specification (#44, docs/launcher.md) and clickable mockup | in review | owner approves the flow |
-| Template: engine separated from tinnitus content | planned | a new topic is one settings file plus empty records |
+| Template: engine separated from tinnitus content | part 1 in review (#60: hub file, hub build, topic-neutral code); part 2 next (jobs per section) | a new topic is one settings file plus empty records |
 | Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
 | Topic step: settings proposed from the topic name | planned | sections, sources and search terms proposed for review |
 | GitHub, hosting, approvals steps (Connect buttons, checks) | planned | a test account stands up a site without the command line |
