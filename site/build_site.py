@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from kgkit import audit  # noqa: E402
+from kgkit import audit, freshness as freshness_rules  # noqa: E402
 from kgkit.common import KitError, load_config, load_records, summary_hash  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -190,7 +190,9 @@ class Site:
 <footer class="site"><div class="wrap">Not medical advice. Every statement links to its source; check anything that matters there.
 Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', ''))} · built {e(self.today)} ·
 <a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/corrections/">Report an error</a> ·
-<a href="/api/v1/index.json">API</a> · <a href="/llms.txt">llms.txt</a></div></footer>
+<a href="/api/v1/index.json">API</a> · <a href="/llms.txt">llms.txt</a> ·
+<a href="/changes/">Recent changes</a> · <a href="/digest/">Weekly digest</a> · <a href="/suggest/">Suggest an edit</a> ·
+<a href="/schema/">Data dictionary</a> · <a href="/data-sources/">Data sources</a> · <a href="/freshness/">Re-check dates</a> · <a href="/gaps/">What's missing</a></div></footer>
 <script src="/assets/app.js" defer></script>{beacon}</body></html>
 """
 
@@ -230,6 +232,19 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
                 label = re.sub(r"\b(Fda|Ema|Mhra|Ce)\b", lambda m: m.group(1).upper(), k.replace("_", " ").capitalize())
                 rows.append(f"<tr><th scope=\"row\">{e(label)}</th><td>{e(val)}{link}</td></tr>")
             parts.append("<h2>Key facts</h2><div class=\"table-scroll\"><table>" + "".join(rows) + "</table></div>")
+        evidence = r.get("evidence") or {}
+        if evidence:
+            labels = {f.get("key"): f.get("label") or f.get("key") for f in self.cfg.get("fields") or []}
+            rows = []
+            for k, v in evidence.items():
+                v = v if isinstance(v, dict) else {"value": v}
+                val = v.get("value")
+                val = "; ".join(map(str, val)) if isinstance(val, list) else val
+                quote = f'<br><span class="meta">"{e(v["quote"])}"</span>' if v.get("quote") else ""
+                link = f' <a href="{ext(v["source"])}" rel="nofollow noopener">source</a>' if v.get("source") else ""
+                rows.append(f"<tr><th scope=\"row\">{e(labels.get(k, k.replace('_', ' ').capitalize()))}</th>"
+                            f"<td>{e(val)}{link}{quote}</td></tr>")
+            parts.append("<h2>What this study reports</h2><div class=\"table-scroll\"><table>" + "".join(rows) + "</table></div>")
         rels = [rel for rel in r.get("relations") or [] if rel.get("object") in self.by_id]
         if rels:
             parts.append("<h2>What the evidence says</h2>")
@@ -254,7 +269,7 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
             f'<li><a href="{ext(s.get("url"))}" rel="nofollow noopener">{e(s.get("label") or s.get("url"))}</a></li>' for s in srcs) + "</ul>")
         repo = self.s.get("repo_url")
         if repo:
-            parts.append(f'<p class="meta">Spotted an error? <a href="{ext(repo)}/issues/new?title={e("Correction: " + r["name"])}">Suggest a correction</a> · '
+            parts.append(f'<p class="meta">Spotted an error? <a href="/suggest/?record={e(r["id"])}">Suggest a correction</a> · '
                          f'<a href="/api/v1/records/{e(self.slugs[r["id"]])}.json">This record as JSON</a></p>')
         return self.page(r["name"], "\n".join(parts), r.get("tldr", ""), self.jsonld(r), self.url(r))
 
@@ -600,6 +615,210 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
 
     _kgx_present = False
 
+    # ---- recent changes, suggest an edit, digest ----------------------------
+    def change_list(self) -> list[dict]:
+        return sorted(({"record": r, "asOf": r.get("asOf") or ""} for r in self.records),
+                      key=lambda x: (x["asOf"], x["record"]["name"]), reverse=True)
+
+    def changes_page(self) -> str:
+        days: dict = defaultdict(list)
+        for c in self.change_list():
+            days[c["asOf"] or "undated"].append(c["record"])
+        parts = []
+        for day, recs in list(days.items())[:60]:
+            items = "".join(f'<li><a href="{e(self.url(r))}">{e(r["name"])}</a> <span class="meta">{e(self.kind_meta(r["kind"])["label"])}</span>'
+                            f'<br><span class="meta">{e(r.get("tldr", ""))}</span></li>' for r in recs)
+            parts.append(f"<h2>{e(day)}</h2><ul class=\"plain\">{items}</ul>")
+        body = ("<h1>Recent changes</h1><p class=\"lede\">Records added or re-checked, newest first.</p>"
+                "<p>Follow along: <a href=\"/feed.xml\">feed for news readers</a> · <a href=\"/digest/\">weekly digest</a> · "
+                "<a href=\"/api/v1/changes.json\">changes as data</a>.</p>" + "".join(parts))
+        return self.page("Recent changes", body, "Records added or re-checked, newest first", path="/changes/")
+
+    def suggest_page(self) -> str:
+        repo = self.s.get("repo_url") or ""
+        options = "".join(f'<option value="{e(r["id"])}">{e(r["name"])} ({e(self.kind_meta(r["kind"])["label"])})</option>'
+                          for r in sorted(self.records, key=lambda x: x["name"].lower()))
+        email = (f' Or email <a href="mailto:{e(self.contact)}">{e(self.contact)}</a>.' if self.contact else "")
+        body = ("<h1>Suggest an edit</h1><p class=\"lede\">Spotted an error, a missing study or a better source? Tell us here. "
+                "A person reviews every suggestion before anything changes.</p>"
+                f'<div id="suggest" data-repo="{e(repo)}">'
+                "<p><label for=\"sg-record\">Which record?</label><br><select id=\"sg-record\"><option value=\"\">A new record, or not sure</option>"
+                f"{options}</select></p>"
+                "<p><label for=\"sg-type\">What kind of change?</label><br><select id=\"sg-type\">"
+                "<option>Correction</option><option>Missing or better source</option><option>New study or trial</option>"
+                "<option>Missing topic or section</option><option>Other</option></select></p>"
+                "<p><label for=\"sg-details\">Details</label><br><textarea id=\"sg-details\" rows=\"6\" cols=\"60\" "
+                "placeholder=\"What is wrong or missing, and what should it say?\"></textarea></p>"
+                "<p><label for=\"sg-source\">Source address (optional)</label><br><input id=\"sg-source\" type=\"url\" size=\"60\" "
+                "placeholder=\"https://\"></p>"
+                f'<p><a id="sg-send" class="button" href="{e(repo)}/issues/new" rel="nofollow noopener">Send the suggestion</a></p>'
+                "</div>"
+                "<p class=\"meta\">Sending opens a pre-filled public issue on GitHub, so you need a free GitHub account and what you "
+                "write will be public. Do not include personal health details. This site does not store anything you type here."
+                f"{email}</p>")
+        return self.page("Suggest an edit", body, "Suggest a correction, source or new study", path="/suggest/")
+
+    def digest(self, days: int = 7) -> dict:
+        try:
+            end = dt.date.fromisoformat(self.today)
+        except ValueError:
+            end = dt.date.today()
+        start = (end - dt.timedelta(days=days)).isoformat()
+        recs = [c["record"] for c in self.change_list() if c["asOf"] and c["asOf"] > start]
+        title = self.s.get("title", "")
+        subject = f"{title}: {len(recs)} updates in the week to {end.isoformat()}"
+        base = self.base or ""
+        lines = [subject, "", "Records added or re-checked this week. Every statement links to its source. Not medical advice.", ""]
+        for r in recs:
+            lines += [f"- {r['name']} ({self.kind_meta(r['kind'])['label']}): {r.get('tldr', '')}", f"  {base}{self.url(r)}"]
+        if not recs:
+            lines.append("No changes this week.")
+        lines += ["", f"All changes: {base}/changes/", f"Suggest an edit: {base}/suggest/"]
+        items = "".join(f'<li><a href="{e(base + self.url(r))}">{e(r["name"])}</a> ({e(self.kind_meta(r["kind"])["label"])})<br>'
+                        f'{e(r.get("tldr", ""))}</li>' for r in recs) or "<li>No changes this week.</li>"
+        html_body = (f"<h1>{e(subject)}</h1><p>Records added or re-checked this week. Every statement links to its source. "
+                     f"Not medical advice.</p><ul>{items}</ul><p><a href=\"{e(base)}/changes/\">All changes</a> · "
+                     f"<a href=\"{e(base)}/suggest/\">Suggest an edit</a></p>")
+        return {"subject": subject, "from": start, "to": end.isoformat(), "count": len(recs),
+                "records": [r["id"] for r in recs], "text": "\n".join(lines) + "\n", "html": html_body}
+
+    def digest_page(self, d: dict) -> str:
+        body = ("<h1>Weekly digest</h1><p class=\"lede\">What changed in the last seven days, in one page. "
+                "The same text is ready to send as an email newsletter.</p>"
+                f"<div class=\"digest\">{d['html']}</div>"
+                "<p class=\"meta\">Email sign-up is coming. Until then, follow the <a href=\"/feed.xml\">feed</a> in any news reader.</p>")
+        return self.page("Weekly digest", body, "What changed in the last seven days", path="/digest/")
+
+    # ---- reference pages (data dictionary, sources, freshness, gaps) ----------
+    SOURCE_INFO = {
+        "clinicaltrials_gov_v2": ("ClinicalTrials.gov", "https://clinicaltrials.gov", "trial registry entries"),
+        "europe_pmc": ("Europe PMC", "https://europepmc.org", "papers and abstracts"),
+        "openfda_device": ("openFDA (devices)", "https://open.fda.gov", "FDA device decisions"),
+        "openfda_label": ("openFDA (drug labels)", "https://open.fda.gov", "drug label facts"),
+    }
+
+    def schema_page(self) -> str:
+        kinds = self.cfg.get("kinds") or {}
+        rows = []
+        for k, meta in kinds.items():
+            km = self.kind_meta(k)
+            cats = ", ".join((meta or {}).get("category") or []) or "website only"
+            n = sum(1 for r in self.records if r["kind"] == k)
+            rows.append(f"<tr><td><code>{e(k)}</code></td><td>{e(km['label'])}</td><td>{e(cats)}</td><td>{n}</td></tr>")
+        preds = []
+        for name, target in (self.cfg.get("predicates") or {}).items():
+            preds.append(f"<tr><td><code>{e(name)}</code></td><td>{e(self.phrase(name))}</td><td><code>{e(target)}</code></td></tr>")
+        fields = [("id", "Stable identifier of the record"), ("kind", "Record type (table above)"), ("name", "Display name"),
+                  ("tldr", "One-sentence plain-English summary"), ("summary", "Longer plain-English summary"),
+                  ("asOf", "Date the record was last checked"), ("status", "Trial status, where relevant"),
+                  ("xrefs", "Exact codes in standard vocabularies"), ("closeMatches", "Related but not exact codes, with a note"),
+                  ("facts", "Named facts, each with its own source"), ("relations", "Links to other records, each with a quote and an evidence level"),
+                  ("evidence", "What a study reports (evidence fields below), each with a quote and its source"),
+                  ("sources", "Every source the record relies on")]
+        frows = "".join(f"<tr><td><code>{e(k)}</code></td><td>{e(v)}</td></tr>" for k, v in fields)
+        ev = self.cfg.get("fields") or []
+        evrows = "".join(f"<tr><td><code>{e(f.get('key'))}</code></td><td>{e(f.get('label'))}</td><td>{e(f.get('type', 'text'))}</td>"
+                         f"<td>{e(f.get('status', 'draft'))}</td><td>{e(f.get('instruction'))}</td></tr>" for f in ev)
+        req = ((self.cfg.get("codes") or {}).get("required") or {})
+        crows = "".join(f"<tr><td><code>{e(k)}</code></td><td>{e(', '.join(v))}</td></tr>" for k, v in req.items())
+        body = ("<h1>Data dictionary</h1><p class=\"lede\">What each record type, link and field means. The same definitions apply to the "
+                "website, the open files and the API.</p>"
+                "<h2>Record types</h2><div class=\"table-scroll\"><table><thead><tr><th>Key</th><th>Shown as</th><th>Biolink category</th><th>Records</th></tr></thead>"
+                f"<tbody>{''.join(rows)}</tbody></table></div>"
+                "<h2>Links between records</h2><div class=\"table-scroll\"><table><thead><tr><th>Key</th><th>Reads as</th><th>Biolink predicate</th></tr></thead>"
+                f"<tbody>{''.join(preds)}</tbody></table></div>"
+                "<h2>Fields on every record</h2><div class=\"table-scroll\"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead>"
+                f"<tbody>{frows}</tbody></table></div>")
+        if evrows:
+            body += ("<h2>Evidence fields</h2><p>Draft fields are being tested and are not yet shown on records.</p>"
+                     "<div class=\"table-scroll\"><table><thead><tr><th>Key</th><th>Label</th><th>Type</th><th>Status</th><th>What it asks</th></tr></thead>"
+                     f"<tbody>{evrows}</tbody></table></div>")
+        if crows:
+            body += ("<h2>Standard codes required</h2><div class=\"table-scroll\"><table><thead><tr><th>Record type</th><th>Vocabularies</th></tr></thead>"
+                     f"<tbody>{crows}</tbody></table></div>")
+        return self.page("Data dictionary", body, "What each record type, link and field means", path="/schema/")
+
+    def sources_page(self) -> str:
+        items = []
+        for name, conf in (self.cfg.get("feeds") or {}).items():
+            src = (conf or {}).get("source", "")
+            label, url, what = self.SOURCE_INFO.get(src, (src, "", "records"))
+            look = conf.get("since_days")
+            link = f'<a href="{ext(url)}" rel="nofollow noopener">{e(label)}</a>' if url else e(label)
+            items.append(f"<tr><td>{link}</td><td>New {e(name)} ({e(what)})</td><td>Every night"
+                         + (f", looking back {e(look)} days" if look else "") + "</td></tr>")
+        for reg in self.cfg.get("registries") or []:
+            if reg.get("enabled") is False:
+                continue
+            label, url, what = self.SOURCE_INFO.get(reg.get("source", ""), (reg.get("source", ""), "", ""))
+            link = f'<a href="{ext(url)}" rel="nofollow noopener">{e(label)}</a>' if url else e(label)
+            items.append(f"<tr><td>{link}</td><td>Checks existing {e(reg.get('kind'))} records against the registry "
+                         f"({e(', '.join(reg.get('compare') or []))})</td><td>Every night</td></tr>")
+        if (self.cfg.get("doi_check") or {}).get("resolver"):
+            items.append('<tr><td><a href="https://europepmc.org" rel="nofollow noopener">Europe PMC</a></td>'
+                         "<td>Confirms that every cited paper exists and that quotes match</td><td>Every night</td></tr>")
+        body = ("<h1>Data sources</h1><p class=\"lede\">Where the records come from and how often each source is read. "
+                "New items arrive as proposals; a person approves every change before it is published.</p>"
+                "<div class=\"table-scroll\"><table><thead><tr><th>Source</th><th>What we take</th><th>How often</th></tr></thead>"
+                f"<tbody>{''.join(items)}</tbody></table></div>"
+                "<p class=\"meta\">Each source's own terms apply to its content. Our summaries link back to the source.</p>")
+        return self.page("Data sources", body, "Where the records come from", path="/data-sources/")
+
+    def freshness_rows(self) -> list[dict]:
+        rules = self.cfg.get("freshness") or []
+        out = []
+        for r in self.records:
+            rule = freshness_rules.rule_for(r, rules)
+            try:
+                last = dt.date.fromisoformat(str(r.get("asOf")))
+            except ValueError:
+                last = None
+            due = (last + dt.timedelta(days=rule["days"])).isoformat() if (last and rule) else None
+            out.append({"record": r, "last": r.get("asOf"), "due": due,
+                        "overdue": bool(due and due < self.today), "critical": bool(rule and rule.get("critical"))})
+        return sorted(out, key=lambda x: (x["due"] or "9999"))
+
+    def freshness_page(self) -> str:
+        rows = "".join(
+            f'<tr><td><a href="{e(self.url(x["record"]))}">{e(x["record"]["name"])}</a></td>'
+            f'<td>{e(self.kind_meta(x["record"]["kind"])["label"])}</td><td>{e(x["last"])}</td>'
+            f'<td>{e(x["due"] or "no rule")}{" (overdue)" if x["overdue"] else ""}</td></tr>' for x in self.freshness_rows())
+        body = ("<h1>Re-check dates</h1><p class=\"lede\">When each record was last checked and when it is due again. "
+                "Records past their date are flagged in the nightly checks.</p>"
+                "<div class=\"table-scroll\"><table><thead><tr><th>Record</th><th>Type</th><th>Last checked</th><th>Due</th></tr></thead>"
+                f"<tbody>{rows}</tbody></table></div>")
+        return self.page("Re-check dates", body, "When each record was last checked", path="/freshness/")
+
+    def gaps(self) -> dict:
+        kinds = list((self.cfg.get("kinds") or {}).keys())
+        empty = [k for k in kinds if not any(r["kind"] == k for r in self.records)]
+        no_links = [r for r in self.records if not (r.get("relations") or self.incoming.get(r["id"]))]
+        one_source = [r for r in self.records if len(r.get("sources") or []) < 2 and r["kind"] not in ("trial", "paper")]
+        req = (self.cfg.get("codes") or {}).get("required") or {}
+        no_code = [r for r in self.records if r["kind"] in req
+                   and not any(str(x).split(":", 1)[0].upper() in {v.upper() for v in req[r["kind"]]} for x in r.get("xrefs") or [])]
+        questions = [r for r in self.records if r["kind"] == "open_question"]
+        return {"empty": empty, "no_links": no_links, "one_source": one_source, "no_code": no_code, "questions": questions}
+
+    def gaps_page(self) -> str:
+        g = self.gaps()
+
+        def lst(recs):
+            if not recs:
+                return "<p>None.</p>"
+            return "<ul>" + "".join(f'<li><a href="{e(self.url(r))}">{e(r["name"])}</a></li>' for r in recs) + "</ul>"
+        empty = ("<ul>" + "".join(f"<li>{e(self.kind_meta(k)['plural'])}</li>" for k in g["empty"]) + "</ul>") if g["empty"] else "<p>None.</p>"
+        body = ("<h1>What's missing</h1><p class=\"lede\">Known gaps in this knowledge base, listed so that anyone can help fill them. "
+                "This list is rebuilt every night.</p>"
+                "<h2>Sections with no records yet</h2>" + empty
+                + "<h2>Records not linked to anything</h2>" + lst(g["no_links"])
+                + "<h2>Records resting on a single source</h2>" + lst(g["one_source"])
+                + "<h2>Records without a standard code</h2>" + lst(g["no_code"])
+                + "<h2>Open research questions</h2>" + lst(g["questions"])
+                + (f'<p class="meta">Can you fill a gap? <a href="{ext(self.s.get("repo_url"))}/issues/new?title=Gap">Suggest a source</a>.</p>'
+                   if self.s.get("repo_url") else ""))
+        return self.page("What's missing", body, "Known gaps in this knowledge base", path="/gaps/")
+
     def build(self, out: Path, exports: Path | None):
         if out.exists():
             shutil.rmtree(out)
@@ -625,7 +844,8 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
             recs = [r for r in self.records if r["kind"] == k]
             if recs:
                 groups[k] = recs
-        urls = ["/", "/about/", "/graph/", "/disclaimer/", "/privacy/", "/corrections/"]
+        urls = ["/", "/about/", "/graph/", "/disclaimer/", "/privacy/", "/corrections/", "/changes/", "/suggest/", "/digest/",
+                "/schema/", "/data-sources/", "/freshness/", "/gaps/"]
         for k, recs in groups.items():
             d = out / self.kind_meta(k)["path"]
             d.mkdir(parents=True, exist_ok=True)
@@ -638,7 +858,10 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
                 urls.append(self.url(r))
         (out / "index.html").write_text(self.home(groups), encoding="utf-8")
         for name, content in (("about", self.about()), ("graph", self.graph_page()), ("disclaimer", self.disclaimer()),
-                              ("privacy", self.privacy()), ("corrections", self.corrections())):
+                              ("privacy", self.privacy()), ("corrections", self.corrections()),
+                              ("changes", self.changes_page()), ("suggest", self.suggest_page()),
+                              ("schema", self.schema_page()), ("data-sources", self.sources_page()),
+                              ("freshness", self.freshness_page()), ("gaps", self.gaps_page())):
             (out / name).mkdir(exist_ok=True)
             (out / name / "index.html").write_text(content, encoding="utf-8")
         (out / "404.html").write_text(self.page("Not found", "<h1>Page not found</h1><p><a href=\"/\">Back to the start</a></p>"), encoding="utf-8")
@@ -664,6 +887,14 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
         nodes = [{"id": i["id"], "name": i["name"], "kind_label": i["kind_label"], "url": i["url"], "degree": degree[i["id"]]} for i in index]
         (api / "graph.json").write_text(json.dumps({"nodes": nodes, "edges": edges}, ensure_ascii=False), encoding="utf-8")
         self.api_extras(out, api, attribution, pub)
+        d = self.digest()
+        (out / "digest").mkdir(exist_ok=True)
+        (out / "digest" / "index.html").write_text(self.digest_page(d), encoding="utf-8")
+        (out / "digest" / "email.txt").write_text(d["text"], encoding="utf-8")
+        (out / "digest" / "email.html").write_text(f"<!doctype html><html><head><meta charset=\"utf-8\"><title>{e(d['subject'])}</title></head>"
+                                                   f"<body>{d['html']}</body></html>\n", encoding="utf-8")
+        (api / "digest.json").write_text(json.dumps({"attribution": attribution, **{k: v for k, v in d.items() if k != "html"}},
+                                                    ensure_ascii=False, indent=1), encoding="utf-8")
 
         ctx = out / "context"
         ctx.mkdir()

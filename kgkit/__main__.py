@@ -1,6 +1,6 @@
 """Command line: python3 -m kgkit --config kit.yaml --records records.json --reports reports/ [--only ...] [--offline]
 
-Run order: feeds, factcheck, doi, audit, freshness, proposals. Writes one JSON report per check, plus
+Run order: feeds, factcheck, doi, retractions, audit, codes, freshness, proposals. Writes one JSON report per check, plus
 held_records.json (records the site must not publish), summary.json and summary.md (a short digest).
 
 Exit codes: 0 nothing blocking; 1 blocking findings (held records or a freshness breach); 2 bad input.
@@ -12,10 +12,10 @@ import json
 import sys
 from pathlib import Path
 
-from . import audit, doi_check, factcheck, feeds, freshness, proposals, retractions
+from . import audit, codes, doi_check, factcheck, feeds, freshness, proposals, retractions
 from .common import Http, KitError, load_config, load_records, write_report
 
-ORDER = ["feeds", "factcheck", "doi", "retractions", "audit", "freshness", "proposals"]
+ORDER = ["feeds", "factcheck", "doi", "retractions", "audit", "codes", "freshness", "proposals"]
 NETWORK = {"feeds", "factcheck", "doi", "retractions"}
 
 
@@ -24,13 +24,15 @@ def summarise(results: dict) -> tuple[dict, str]:
                   set((results.get("audit") or {}).get("held_records", [])) |
                   set((results.get("retractions") or {}).get("held_records", [])))
     fr = results.get("freshness") or {}
-    blocking = bool(held) or bool(fr.get("breach"))
+    cd = results.get("codes") or {}
+    blocking = bool(held) or bool(fr.get("breach")) or bool(cd.get("blocking"))
     s = {
         "blocking": blocking,
         "held_records": held,
         "doi": (results.get("doi") or {}).get("counts"),
         "audit": (results.get("audit") or {}).get("counts"),
         "factcheck": (results.get("factcheck") or {}).get("counts"),
+        "codes": cd.get("counts"),
         "freshness": {k: fr.get(k) for k in ("critical_stale", "critical_records", "critical_stale_share", "breach")} if fr else None,
         "new_trials": len(((results.get("feeds") or {}).get("trials") or {}).get("candidates") or []),
         "new_papers": len(((results.get("feeds") or {}).get("papers") or {}).get("candidates") or []),
@@ -67,6 +69,13 @@ def summarise(results: dict) -> tuple[dict, str]:
         lines.append(line)
     if held:
         lines.append(f"Held back from publishing ({len(held)}): " + ", ".join(held[:10]) + (" ..." if len(held) > 10 else ""))
+    if cd.get("configured"):
+        c = cd.get("counts") or {}
+        line = f"Standard codes: {c.get('errors', 0)} errors, {c.get('warnings', 0)} warnings"
+        errs = [i for i in cd.get("issues") or [] if i["level"] == "error"]
+        if errs:
+            line += "; " + "; ".join(f"{i['record']}: {i['issue']}" for i in errs[:5])
+        lines.append(line)
     if fr:
         lines.append(f"Freshness: {fr.get('critical_stale')} of {fr.get('critical_records')} critical records stale"
                      + (" (limit exceeded)" if fr.get("breach") else ""))
@@ -121,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
             results[check] = doi_check.run(records, http, reports)
         elif check == "audit":
             results[check] = audit.run(records, cfg, reports)
+        elif check == "codes":
+            results[check] = codes.run(records, cfg, reports, base=Path(args.config).resolve().parent)
         elif check == "freshness":
             results[check] = freshness.run(records, cfg, reports)
         elif check == "proposals":

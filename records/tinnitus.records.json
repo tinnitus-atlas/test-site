@@ -8,7 +8,8 @@
       "tldr": "Hearing a sound such as ringing, buzzing or hissing when no outside sound is present.",
       "asOf": "2026-10-31",
       "xrefs": [
-        "HP:0000360"
+        "HP:0000360",
+        "MONDO:0700322"
       ],
       "sources": [
         {
@@ -19,6 +20,10 @@
         {
           "url": "https://iegext02.helmholtz-munich.de/phenodis/symptom/show/287",
           "label": "Human Phenotype Ontology term for tinnitus"
+        },
+        {
+          "url": "https://purl.obolibrary.org/obo/MONDO_0700322",
+          "label": "Mondo Disease Ontology (release 2026-11-03): term MONDO:0700322, tinnitus"
         }
       ]
     },
@@ -39,6 +44,10 @@
         {
           "url": "https://iegext02.helmholtz-munich.de/phenodis/symptom/show/292",
           "label": "Human Phenotype Ontology term for hearing impairment"
+        },
+        {
+          "url": "https://purl.obolibrary.org/obo/MONDO_0005365",
+          "label": "Mondo Disease Ontology (release 2026-11-03): term MONDO:0005365, hearing loss disorder"
         }
       ],
       "relations": [
@@ -49,6 +58,13 @@
           "sourceUrl": "https://pred.uni-regensburg.de/id/eprint/58235/",
           "knowledgeLevel": "knowledge_assertion",
           "agentType": "automated_agent"
+        }
+      ],
+      "closeMatches": [
+        {
+          "id": "MONDO:0005365",
+          "label": "hearing loss disorder",
+          "note": "Mondo lists 'hearing impairment' only as a related synonym of this term, not an exact one"
         }
       ]
     },
