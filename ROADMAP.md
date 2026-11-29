@@ -23,6 +23,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Test mode off | decision | owner flips test_site |
 | Security check before the public pilot | planned | findings fixed or accepted |
 | Visit statistics (optional) | planned | analytics token set |
+| Public site redesign to at least the launcher's standard (modern look; the owner finds the current look poor) | planned, after the launch-critical items; owner sets whether before or right after launch | owner approves the new look on a preview link |
 
 ## M3 Site and editing
 | Feature | Status | Done when |
