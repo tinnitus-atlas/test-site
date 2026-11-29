@@ -31,7 +31,7 @@ GUIDELINE = ("guideline", "guidance", "consensus", "position statement", "practi
 SYSTEMATIC = ("systematic review", "meta-analysis", "meta analysis", "cochrane")
 RANDOMIZED = ("randomized", "randomised", "controlled trial")
 ANIMAL = (" rat ", " rats", " mice", " mouse", " murine", "animal model", "guinea pig", "rodent", "in vitro",
-          "tinnitus-like", "computational analog", "language model")
+          "-like behavior", "-like behaviour", "computational analog", "language model")
 LOW_VALUE = ("editorial", "letter", "comment", "erratum", "correction", "reply", "history of", "historical")
 STOPPED = ("terminated", "withdrawn", "suspended")
 STOPWORDS = set("a an and the of in for with to on by at from or as is are be its their this that versus vs "

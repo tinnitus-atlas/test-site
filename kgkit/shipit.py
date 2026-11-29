@@ -288,6 +288,18 @@ def _env() -> dict:
     return {**keep, **SAFE_ENV}
 
 
+
+def _hub_paths(main_dir: str) -> tuple[str, str]:
+    """Settings and records of the hub's main section, read from main's own hub.yaml (never the copy's)."""
+    sys.path.insert(0, main_dir)
+    try:
+        from kgkit import hub
+        return hub.default_paths(main_dir)
+    except Exception:  # noqa: BLE001 - fall back to the original paths rather than block a merge
+        return "kit.tinnitus.yaml", "records/tinnitus.records.json"
+    finally:
+        sys.path.remove(main_dir)
+
 def recompute_records(work: str, main_dir: str, n: int, body: str, base: str, today: str | None = None) -> bool:
     """In the scratch copy `work`, rebuild records/ from the ticks in `body` with main's own code and settings (the
     copy's code is never imported: python -I, main's folder first on the path) and report whether the copy's records/
@@ -300,8 +312,9 @@ def recompute_records(work: str, main_dir: str, n: int, body: str, base: str, to
     with open(body_file, "w", encoding="utf-8") as f:
         f.write(body)
     code = "import sys; sys.path.insert(0, sys.argv[1]); from kgkit import review; sys.exit(review.main(sys.argv[2:]))"
-    args = ["python3", "-I", "-c", code, main_dir, "sync", "--config", os.path.join(main_dir, "kit.tinnitus.yaml"),
-            "--records", "records/tinnitus.records.json", "--pr", str(n), "--body-file", body_file,
+    config, records = _hub_paths(main_dir)
+    args = ["python3", "-I", "-c", code, main_dir, "sync", "--config", os.path.join(main_dir, config),
+            "--records", records, "--pr", str(n), "--body-file", body_file,
             "--proposals", "reports/proposals.json", "--base", base, *(["--today", today] if today else [])]
     try:
         r = subprocess.run(args, cwd=work, capture_output=True, text=True, env=_env(), timeout=300)
