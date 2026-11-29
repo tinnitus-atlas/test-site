@@ -183,7 +183,8 @@ class Site:
 <footer class="site"><div class="wrap">Not medical advice. Every statement links to its source; check anything that matters there.
 Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', ''))} · built {e(self.today)} ·
 <a href="/disclaimer/">Disclaimer</a> · <a href="/privacy/">Privacy</a> · <a href="/corrections/">Report an error</a> ·
-<a href="/api/v1/index.json">API</a> · <a href="/llms.txt">llms.txt</a></div></footer>
+<a href="/api/v1/index.json">API</a> · <a href="/llms.txt">llms.txt</a> ·
+<a href="/changes/">Recent changes</a> · <a href="/digest/">Weekly digest</a> · <a href="/suggest/">Suggest an edit</a></div></footer>
 <script src="/assets/app.js" defer></script>{beacon}</body></html>
 """
 
@@ -247,7 +248,7 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
             f'<li><a href="{ext(s.get("url"))}" rel="nofollow noopener">{e(s.get("label") or s.get("url"))}</a></li>' for s in srcs) + "</ul>")
         repo = self.s.get("repo_url")
         if repo:
-            parts.append(f'<p class="meta">Spotted an error? <a href="{ext(repo)}/issues/new?title={e("Correction: " + r["name"])}">Suggest a correction</a> · '
+            parts.append(f'<p class="meta">Spotted an error? <a href="/suggest/?record={e(r["id"])}">Suggest a correction</a> · '
                          f'<a href="/api/v1/records/{e(self.slugs[r["id"]])}.json">This record as JSON</a></p>')
         return self.page(r["name"], "\n".join(parts), r.get("tldr", ""), self.jsonld(r), self.url(r))
 
@@ -593,6 +594,80 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
 
     _kgx_present = False
 
+    # ---- recent changes, suggest an edit, digest ----------------------------
+    def change_list(self) -> list[dict]:
+        return sorted(({"record": r, "asOf": r.get("asOf") or ""} for r in self.records),
+                      key=lambda x: (x["asOf"], x["record"]["name"]), reverse=True)
+
+    def changes_page(self) -> str:
+        days: dict = defaultdict(list)
+        for c in self.change_list():
+            days[c["asOf"] or "undated"].append(c["record"])
+        parts = []
+        for day, recs in list(days.items())[:60]:
+            items = "".join(f'<li><a href="{e(self.url(r))}">{e(r["name"])}</a> <span class="meta">{e(self.kind_meta(r["kind"])["label"])}</span>'
+                            f'<br><span class="meta">{e(r.get("tldr", ""))}</span></li>' for r in recs)
+            parts.append(f"<h2>{e(day)}</h2><ul class=\"plain\">{items}</ul>")
+        body = ("<h1>Recent changes</h1><p class=\"lede\">Records added or re-checked, newest first.</p>"
+                "<p>Follow along: <a href=\"/feed.xml\">feed for news readers</a> · <a href=\"/digest/\">weekly digest</a> · "
+                "<a href=\"/api/v1/changes.json\">changes as data</a>.</p>" + "".join(parts))
+        return self.page("Recent changes", body, "Records added or re-checked, newest first", path="/changes/")
+
+    def suggest_page(self) -> str:
+        repo = self.s.get("repo_url") or ""
+        options = "".join(f'<option value="{e(r["id"])}">{e(r["name"])} ({e(self.kind_meta(r["kind"])["label"])})</option>'
+                          for r in sorted(self.records, key=lambda x: x["name"].lower()))
+        email = (f' Or email <a href="mailto:{e(self.contact)}">{e(self.contact)}</a>.' if self.contact else "")
+        body = ("<h1>Suggest an edit</h1><p class=\"lede\">Spotted an error, a missing study or a better source? Tell us here. "
+                "A person reviews every suggestion before anything changes.</p>"
+                f'<div id="suggest" data-repo="{e(repo)}">'
+                "<p><label for=\"sg-record\">Which record?</label><br><select id=\"sg-record\"><option value=\"\">A new record, or not sure</option>"
+                f"{options}</select></p>"
+                "<p><label for=\"sg-type\">What kind of change?</label><br><select id=\"sg-type\">"
+                "<option>Correction</option><option>Missing or better source</option><option>New study or trial</option>"
+                "<option>Missing topic or section</option><option>Other</option></select></p>"
+                "<p><label for=\"sg-details\">Details</label><br><textarea id=\"sg-details\" rows=\"6\" cols=\"60\" "
+                "placeholder=\"What is wrong or missing, and what should it say?\"></textarea></p>"
+                "<p><label for=\"sg-source\">Source address (optional)</label><br><input id=\"sg-source\" type=\"url\" size=\"60\" "
+                "placeholder=\"https://\"></p>"
+                f'<p><a id="sg-send" class="button" href="{e(repo)}/issues/new" rel="nofollow noopener">Send the suggestion</a></p>'
+                "</div>"
+                "<p class=\"meta\">Sending opens a pre-filled public issue on GitHub, so you need a free GitHub account and what you "
+                "write will be public. Do not include personal health details. This site does not store anything you type here."
+                f"{email}</p>")
+        return self.page("Suggest an edit", body, "Suggest a correction, source or new study", path="/suggest/")
+
+    def digest(self, days: int = 7) -> dict:
+        try:
+            end = dt.date.fromisoformat(self.today)
+        except ValueError:
+            end = dt.date.today()
+        start = (end - dt.timedelta(days=days)).isoformat()
+        recs = [c["record"] for c in self.change_list() if c["asOf"] and c["asOf"] > start]
+        title = self.s.get("title", "")
+        subject = f"{title}: {len(recs)} updates in the week to {end.isoformat()}"
+        base = self.base or ""
+        lines = [subject, "", "Records added or re-checked this week. Every statement links to its source. Not medical advice.", ""]
+        for r in recs:
+            lines += [f"- {r['name']} ({self.kind_meta(r['kind'])['label']}): {r.get('tldr', '')}", f"  {base}{self.url(r)}"]
+        if not recs:
+            lines.append("No changes this week.")
+        lines += ["", f"All changes: {base}/changes/", f"Suggest an edit: {base}/suggest/"]
+        items = "".join(f'<li><a href="{e(base + self.url(r))}">{e(r["name"])}</a> ({e(self.kind_meta(r["kind"])["label"])})<br>'
+                        f'{e(r.get("tldr", ""))}</li>' for r in recs) or "<li>No changes this week.</li>"
+        html_body = (f"<h1>{e(subject)}</h1><p>Records added or re-checked this week. Every statement links to its source. "
+                     f"Not medical advice.</p><ul>{items}</ul><p><a href=\"{e(base)}/changes/\">All changes</a> · "
+                     f"<a href=\"{e(base)}/suggest/\">Suggest an edit</a></p>")
+        return {"subject": subject, "from": start, "to": end.isoformat(), "count": len(recs),
+                "records": [r["id"] for r in recs], "text": "\n".join(lines) + "\n", "html": html_body}
+
+    def digest_page(self, d: dict) -> str:
+        body = ("<h1>Weekly digest</h1><p class=\"lede\">What changed in the last seven days, in one page. "
+                "The same text is ready to send as an email newsletter.</p>"
+                f"<div class=\"digest\">{d['html']}</div>"
+                "<p class=\"meta\">Email sign-up is coming. Until then, follow the <a href=\"/feed.xml\">feed</a> in any news reader.</p>")
+        return self.page("Weekly digest", body, "What changed in the last seven days", path="/digest/")
+
     def build(self, out: Path, exports: Path | None):
         if out.exists():
             shutil.rmtree(out)
@@ -615,7 +690,7 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
             recs = [r for r in self.records if r["kind"] == k]
             if recs:
                 groups[k] = recs
-        urls = ["/", "/about/", "/graph/", "/disclaimer/", "/privacy/", "/corrections/"]
+        urls = ["/", "/about/", "/graph/", "/disclaimer/", "/privacy/", "/corrections/", "/changes/", "/suggest/", "/digest/"]
         for k, recs in groups.items():
             d = out / self.kind_meta(k)["path"]
             d.mkdir(parents=True, exist_ok=True)
@@ -628,7 +703,8 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
                 urls.append(self.url(r))
         (out / "index.html").write_text(self.home(groups), encoding="utf-8")
         for name, content in (("about", self.about()), ("graph", self.graph_page()), ("disclaimer", self.disclaimer()),
-                              ("privacy", self.privacy()), ("corrections", self.corrections())):
+                              ("privacy", self.privacy()), ("corrections", self.corrections()),
+                              ("changes", self.changes_page()), ("suggest", self.suggest_page())):
             (out / name).mkdir(exist_ok=True)
             (out / name / "index.html").write_text(content, encoding="utf-8")
         (out / "404.html").write_text(self.page("Not found", "<h1>Page not found</h1><p><a href=\"/\">Back to the start</a></p>"), encoding="utf-8")
@@ -654,6 +730,14 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
         nodes = [{"id": i["id"], "name": i["name"], "kind_label": i["kind_label"], "url": i["url"], "degree": degree[i["id"]]} for i in index]
         (api / "graph.json").write_text(json.dumps({"nodes": nodes, "edges": edges}, ensure_ascii=False), encoding="utf-8")
         self.api_extras(out, api, attribution, pub)
+        d = self.digest()
+        (out / "digest").mkdir(exist_ok=True)
+        (out / "digest" / "index.html").write_text(self.digest_page(d), encoding="utf-8")
+        (out / "digest" / "email.txt").write_text(d["text"], encoding="utf-8")
+        (out / "digest" / "email.html").write_text(f"<!doctype html><html><head><meta charset=\"utf-8\"><title>{e(d['subject'])}</title></head>"
+                                                   f"<body>{d['html']}</body></html>\n", encoding="utf-8")
+        (api / "digest.json").write_text(json.dumps({"attribution": attribution, **{k: v for k, v in d.items() if k != "html"}},
+                                                    ensure_ascii=False, indent=1), encoding="utf-8")
 
         ctx = out / "context"
         ctx.mkdir()

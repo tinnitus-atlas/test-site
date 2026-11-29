@@ -24,3 +24,23 @@
     search.addEventListener("input", run);
   }
 })();
+// Suggest-an-edit page: builds a pre-filled public issue link from the fields. Nothing is sent or stored by the site.
+(function () {
+  var box = document.getElementById("suggest");
+  if (!box) { return; }
+  var repo = box.getAttribute("data-repo"), send = document.getElementById("sg-send");
+  var rec = document.getElementById("sg-record"), type = document.getElementById("sg-type");
+  var details = document.getElementById("sg-details"), source = document.getElementById("sg-source");
+  var wanted = new URLSearchParams(window.location.search).get("record");
+  if (wanted) { rec.value = wanted; }
+  function update() {
+    var name = rec.selectedIndex > 0 ? rec.options[rec.selectedIndex].text : "new record";
+    var title = type.value + ": " + name;
+    var body = "**Record:** " + (rec.value || "new or not sure") + "\n**Kind of change:** " + type.value +
+      "\n\n**Details:**\n" + (details.value || "") + "\n\n**Source:** " + (source.value || "none given") +
+      "\n\n_Sent from the Suggest an edit page._";
+    send.href = repo + "/issues/new?labels=suggestion&title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+  }
+  [rec, type, details, source].forEach(function (el) { el.addEventListener("input", update); el.addEventListener("change", update); });
+  update();
+})();
