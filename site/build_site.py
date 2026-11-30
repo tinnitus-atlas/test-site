@@ -987,6 +987,14 @@ def admin_config(hub_data: dict, root: Path | None = None) -> dict:
     fields_t = next((c for c in base["collections"] if c["name"] == "settings"), None)
     out = {k: v for k, v in base.items() if k != "collections"}
     out["collections"] = []
+    # The editor saves to this site's own repository and links to this site (read from the main section's settings).
+    main = next((s for s in hub_data["sections"] if s["id"] == hub_data.get("legacy_root")), None) or hub_load.enabled(hub_data)[0]
+    repo_url = str(((load_config(main["config"]).get("site") or {}).get("repo_url")) or "")
+    m = re.match(r"https://github\.com/([^/]+/[^/#?]+)", repo_url)
+    if m:
+        out["backend"] = {**out.get("backend", {}), "repo": m.group(1).removesuffix(".git")}
+    if hub_data.get("base_url"):
+        out["site_url"] = hub_data["base_url"]
     for sec in hub_load.enabled(hub_data):
         cfg = load_config(sec["config"])
         title = (cfg.get("site") or {}).get("title") or sec["id"]
@@ -1133,8 +1141,14 @@ def main(argv=None) -> int:
             return 2
         print(f"Built hub with {len(res['sections'])} sections, {res['pages']} pages, {res['records']} records into {args.out}")
         return 0
+    if not (args.config and args.records) and hub_load.HUB_FILE.exists():
+        try:
+            args.config, args.records = (str(hub_load.ROOT / p) for p in hub_load.default_paths())   # one section on
+        except KitError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
     if not (args.config and args.records):
-        print("error: give --config and --records, or a hub with two or more enabled sections", file=sys.stderr)
+        print("error: give --config and --records, or a hub file", file=sys.stderr)
         return 2
     try:
         cfg = load_config(args.config)
@@ -1153,6 +1167,11 @@ def main(argv=None) -> int:
             summary_checks = {}
     site = Site(cfg, records, held, dt.date.today().isoformat(), summary_checks)
     result = site.build(Path(args.out), Path(args.exports) if args.exports else None)
+    if hub_load.HUB_FILE.exists() and (Path(args.out) / "admin").is_dir():
+        # The editor's screens and repository come from this site's own hub file, not from the template.
+        (Path(args.out) / "admin" / "config.yml").write_text(
+            "# Generated from hub.yaml by site/build_site.py.\n"
+            + yaml.safe_dump(admin_config(hub_load.load()), sort_keys=False, allow_unicode=True), encoding="utf-8")
     print(f"Built {result['pages']} pages from {result['records']} records into {args.out}"
           + (f"; withheld {len(result['withheld'])}: {', '.join(result['withheld'])}" if result["withheld"] else ""))
     return 0

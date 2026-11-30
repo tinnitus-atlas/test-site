@@ -268,7 +268,12 @@ def test_editor_has_an_evidence_fields_screen_matching_the_registry_rules():
     from kgkit import extract
     admin = yaml.safe_load((ROOT / "site" / "admin" / "config.yml").read_text())
     screen = next(c for c in admin["collections"] if c["name"] == "settings")["files"][0]
-    assert screen["file"] == "fields.tinnitus.yaml" and screen["format"] == "yaml"
+    assert screen["file"] == "fields.yaml" and screen["format"] == "yaml"   # the template; real paths come from hub.yaml
+    sys.path.insert(0, str(ROOT / "site"))
+    import build_site
+    gen = build_site.admin_config(hub.load())
+    assert [c["files"][0]["file"] for c in gen["collections"]][:2] == ["records/tinnitus.records.json", "fields.tinnitus.yaml"]
+    assert gen["backend"]["repo"] == "tinnitus-atlas/test-site"
     sub = {f["name"]: f for f in screen["fields"][0]["fields"]}
     assert set(sub["type"]["options"]) == extract.TYPES
     assert {o["value"] for o in sub["status"]["options"]} == extract.STATUSES

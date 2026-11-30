@@ -2,7 +2,7 @@
 # Export records to Biolink KGX files, then validate the core graph with the official KGX validator.
 #
 # Usage:  ./run_validation.sh path/to/records.json
-# Env:    CONFIG (default kit.tinnitus.yaml), OUT (default out), BIOLINK_DIR (optional local Biolink checkout)
+# Env:    CONFIG (default: the hub's main section), OUT (default out), BIOLINK_DIR (optional local Biolink checkout)
 # Exit:   0 valid; 1 precheck or KGX found errors; 2 bad input; 3 KGX not installed
 set -euo pipefail
 
@@ -14,7 +14,8 @@ fi
 RECORDS="$1"
 if RDIR="$(cd "$(dirname "$1")" 2>/dev/null && pwd)"; then RECORDS="$RDIR/$(basename "$1")"; fi
 cd "$(dirname "$0")"
-CONFIG="${CONFIG:-kit.tinnitus.yaml}"
+[ -n "${CONFIG:-}" ] || CONFIG="$(python3 -m kgkit.hub env 2>/dev/null | sed -n "s/^export CONFIG=//p" | tr -d "'")"
+CONFIG="${CONFIG:-kit.yaml}"
 OUT="${OUT:-out}"
 
 python3 export_biolink.py --config "$CONFIG" --records "$RECORDS" --out "$OUT" \

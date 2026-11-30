@@ -2,7 +2,7 @@
 // re-renders, nothing re-rendered while an input has focus, failed tasks never retried automatically.
 "use strict";
 const TOKEN = document.querySelector('meta[name="launcher-token"]').content;
-const S = { status: null, task: null, view: "new", form: {}, error: "", busy: false, result: null };
+const S = { status: null, task: null, view: "new", form: {}, error: "", busy: false, result: null, mode: "section" };
 
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (sel) => document.querySelector(sel);
@@ -149,17 +149,20 @@ function editedProposal(p) {
 
 function viewNew() {
   const p = S.status && S.status.proposal;
+  const seg = `<div class="cn-segmented" role="group" aria-label="What to create">
+      <button class="cn-segment" aria-pressed="${S.mode === "section"}" data-mode="section">Add a section to this hub</button>
+      <button class="cn-segment" aria-pressed="${S.mode === "site"}" data-mode="site">Create a new site</button></div>`;
+  if (S.mode === "site") {
+    return `<div><p class="cn-eyebrow">New site</p><h1 class="cn-h1">Create a new Atlas site</h1>
+      <p class="cn-lede">A complete site like this one, with its own repository, nightly checks, editor and website. You create the accounts and paste the keys; the launcher does the rest.</p></div>
+      ${seg}${errorBox()}${viewSiteSteps(p)}${topicCard(p)}${p ? proposalForm(p) : ""}`;
+  }
   const built = S.result && S.result.kind === "build";
   const steps = `<ol class="cn-steps">
     ${stepRow(1, "Topic", p ? `${p.title}: ${p.ready ? "checks passed" : "checks need attention"}` : "name the topic; the model proposes the section", p && p.ready ? "done" : "current")}
     ${stepRow(2, "First build", built ? "pull request opened" : "one pull request; tick Ship it to switch the section on", built ? "done" : p && p.ready ? "current" : "todo")}
   </ol>`;
-  const topic = `<section class="cn-card"><h2 class="cn-h2">Topic</h2>
-      <div class="cn-field"><label class="cn-label" for="tp">Topic</label><input class="cn-input" id="tp" data-f="topic" value="${esc(val("topic"))}" placeholder="e.g. visceral fat"></div>
-      <div class="cn-field"><label class="cn-label" for="cd">Standard code, if you know it</label><input class="cn-input" id="cd" data-f="code" value="${esc(val("code"))}" placeholder="e.g. UBERON:0035818"></div>
-      <div class="cn-field"><label class="cn-label" for="sid">Section address</label><input class="cn-input" id="sid" data-f="section_id" value="${esc(val("section_id"))}" placeholder="e.g. visceral-fat (the part after the site address)"></div>
-      <div><button class="cn-btn ${p ? "cn-btn--secondary" : "cn-btn--primary"}" id="propose" ${S.busy ? "disabled" : ""}>${S.busy ? "Working…" : p ? "Propose again" : "Propose the section"}</button></div>
-    </section>`;
+  const topic = topicCard(p);
   const build = p ? `<section class="cn-card ${p.ready && !built ? "cn-card--decision" : ""}"><h2 class="cn-h2">First build</h2>
       ${built ? `<p>${statusLine(true, "Pull request opened")}: <a href="${esc(S.result.url)}" target="_blank" rel="noopener">${esc(S.result.url)}</a></p>
         <p class="cn-help">Tick Ship it on that page. The section goes live on the next deploy, and its nightly checks, drafts and backfill start the next night.</p>`
@@ -169,7 +172,76 @@ function viewNew() {
     </section>` : "";
   return `<div><p class="cn-eyebrow">New section</p><h1 class="cn-h1">Add a section to the hub</h1>
     <p class="cn-lede">Name a topic. The launcher proposes its settings and starter records, checks every standard code, and opens one pull request.</p></div>
-    ${errorBox()}${steps}${topic}${p ? proposalForm(p) : ""}${build}`;
+    ${seg}${errorBox()}${steps}${topic}${p ? proposalForm(p) : ""}${build}`;
+}
+
+function topicCard(p) {
+  return `<section class="cn-card"><h2 class="cn-h2">1. Topic</h2>
+      <div class="cn-field"><label class="cn-label" for="tp">Topic</label><input class="cn-input" id="tp" data-f="topic" value="${esc(val("topic"))}" placeholder="e.g. visceral fat"></div>
+      <div class="cn-field"><label class="cn-label" for="cd">Standard code, if you know it</label><input class="cn-input" id="cd" data-f="code" value="${esc(val("code"))}" placeholder="e.g. UBERON:0035818"></div>
+      <div class="cn-field"><label class="cn-label" for="sid">Short address name</label><input class="cn-input" id="sid" data-f="section_id" value="${esc(val("section_id"))}" placeholder="e.g. visceral-fat"></div>
+      <div><button class="cn-btn ${p ? "cn-btn--secondary" : "cn-btn--primary"}" id="propose" ${S.busy ? "disabled" : ""}>${S.busy ? "Working…" : p ? "Propose again" : "Propose"}</button></div>
+    </section>`;
+}
+
+// ---- New site: steps 2 GitHub, 3 Hosting, 4 Approvals, 5 First build ------------------------------------------------
+function copyField(label, value) {
+  return `<div class="cn-field"><span class="cn-label">${esc(label)}</span><div class="cn-copy"><code>${esc(value)}</code>
+    <button class="cn-btn cn-btn--secondary cn-btn--sm" data-copy="${esc(value)}">Copy</button></div></div>`;
+}
+
+function viewSiteSteps(p) {
+  const st = S.status || {};
+  const site = st.site || {};
+  const ready = p && p.ready;
+  const step = !ready ? 1 : !site.github ? 2 : !site.live ? 3 : !site.first_run ? 5 : 6;
+  const rows = `<ol class="cn-steps">
+    ${stepRow(1, "Topic", p ? `${p.title}: ${p.ready ? "checks passed" : "checks need attention"}` : "name the topic; the model proposes the site", ready ? "done" : "current")}
+    ${stepRow(2, "GitHub", site.github ? `${site.repo} filled with the engine and the topic` : "your account and a key; the launcher creates the repository", site.github ? "done" : step === 2 ? "current" : "todo")}
+    ${stepRow(3, "Hosting", site.live ? `live at ${site.address}` : "connect Cloudflare Pages (free) to the repository", site.live ? "done" : step === 3 ? "current" : "todo")}
+    ${stepRow(4, "Approvals (optional)", "one-tick merging with the Ship it app", st.wizard ? "done" : site.github ? "todo" : "todo")}
+    ${stepRow(5, "First build", site.first_run ? "first nightly run started" : "start the first nightly check and review", site.first_run ? "done" : step === 5 ? "current" : "todo")}
+  </ol>`;
+  if (!ready) return rows;
+  const gh = `<section class="cn-card ${step === 2 ? "cn-card--current" : ""}"><h2 class="cn-h2">2. GitHub</h2>
+      <p>You need a free GitHub account and a key that lets the launcher create the site's repository.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cn-btn cn-btn--secondary" href="https://github.com/signup" target="_blank" rel="noopener">Create a GitHub account</a>
+        <a class="cn-btn cn-btn--secondary" href="${esc(st.site_key_url || "#")}" target="_blank" rel="noopener">Create a key on GitHub</a></div>
+      <p class="cn-help">On GitHub's page: under Repository access choose <strong>All repositories</strong>; the permissions are filled in. Click Generate token and copy it.</p>
+      <div class="cn-field"><label class="cn-label" for="sk">Paste the key</label>
+        <input class="cn-input" id="sk" type="password" data-f="site_key" value="${esc(val("site_key"))}" placeholder="${st.site_key ? "saved" : "paste the key here"}"></div>
+      <div><button class="cn-btn cn-btn--secondary" id="sitekey" ${S.busy ? "disabled" : ""}>Check the key</button>
+        ${site.login ? statusLine(true, `Signed in as ${site.login}`) : ""}</div>
+      <div class="cn-field"><label class="cn-label" for="rn">Repository name</label>
+        <input class="cn-input" id="rn" data-f="repo_name" value="${esc(val("repo_name", p.id))}"></div>
+      <div class="cn-field"><label class="cn-label" for="ro">Organisation (leave empty for your own account)</label>
+        <input class="cn-input" id="ro" data-f="repo_owner" value="${esc(val("repo_owner"))}"></div>
+      <label class="cn-check"><input type="checkbox" id="rpriv" ${val("repo_private", "true") === "true" ? "checked" : ""}> Private repository (the website is public either way)</label>
+      <div><button class="cn-btn ${step === 2 ? "cn-btn--primary" : "cn-btn--secondary"}" id="sitegh" ${S.busy ? "disabled" : ""}>${site.github ? "Fill the repository again" : "Create the repository"}</button></div>
+      ${site.github ? `<p>${statusLine(true, "Repository ready")}: <a href="https://github.com/${esc(site.repo)}" target="_blank" rel="noopener">${esc(site.repo)}</a></p>` : ""}
+    </section>`;
+  const h = st.hosting;
+  const host = site.github && h ? `<section class="cn-card ${step === 3 ? "cn-card--current" : ""}"><h2 class="cn-h2">3. Hosting</h2>
+      <ol>${h.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      <a class="cn-btn cn-btn--secondary" href="${esc(h.open)}" target="_blank" rel="noopener">Open Cloudflare Pages</a>
+      ${Object.entries(h.values).map(([k, v]) => copyField(k, v)).join("")}
+      <div><button class="cn-btn ${step === 3 ? "cn-btn--primary" : "cn-btn--secondary"}" id="sitelive" ${S.busy ? "disabled" : ""}>Check the site</button>
+        ${site.live === false ? statusLine(null, `Not answering yet at ${site.address}; wait for the first deploy and check again`) : site.live ? statusLine(true, `Live at ${site.address}`) : ""}</div>
+    </section>` : "";
+  const appr = site.github ? `<section class="cn-card"><h2 class="cn-h2">4. Approvals (optional)</h2>
+      <p>Lets you publish reviewed changes with one tick (the Ship it app). Without it, you merge with GitHub's own Merge button.</p>
+      <div><button class="cn-btn cn-btn--secondary" id="siteappr" ${S.busy ? "disabled" : ""}>Open the Ship it setup</button>
+        ${st.wizard ? `<a href="${esc(st.wizard)}" target="_blank" rel="noopener">${esc(st.wizard)}</a>` : ""}</div>
+    </section>` : "";
+  const run = site.github ? `<section class="cn-card ${step === 5 ? "cn-card--decision" : ""}"><h2 class="cn-h2">5. First build</h2>
+      <p>Runs the first nightly check now: it reads the trial and paper sources and opens the first review pull request.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn ${step === 5 ? "cn-btn--primary" : "cn-btn--secondary"}" id="siterun" ${S.busy ? "disabled" : ""}>Start the first run</button>
+        <button class="cn-btn cn-btn--secondary" id="siterunst" ${S.busy || !site.first_run ? "disabled" : ""}>Check its progress</button></div>
+      ${site.run ? `<p>${statusLine(site.run.result === "success" ? true : site.run.result === "failure" ? false : null, site.run.result || site.run.status)} <a href="${esc(site.run.url)}" target="_blank" rel="noopener">open the run</a></p>` : ""}
+      ${site.live ? `<p>Your site: <a href="${esc(site.address)}" target="_blank" rel="noopener">${esc(site.address)}</a> (test mode: hidden from search engines until you launch it).</p>` : ""}
+    </section>` : "";
+  return rows + gh + host + appr + run;
 }
 
 // ---- Sections (control page) -------------------------------------------------------------------------------------
@@ -213,6 +285,15 @@ function bind() {
   on("propose", async () => { keep(); S.result = null; try { await run("propose", { topic: S.form.topic, code: S.form.code, section_id: S.form.section_id }); Object.keys(S.form).filter((k) => k.startsWith("p.")).forEach((k) => delete S.form[k]); } catch (e) { /* shown */ } refresh(); });
   on("recheck", async () => { const q = editedProposal(S.status.proposal); try { await run("check", { proposal: q }); } catch (e) { /* shown */ } refresh(); });
   on("build", async () => { try { const r = await run("build", {}); S.result = { kind: "build", ...r }; } catch (e) { /* shown */ } refresh(); });
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { keep(); S.mode = b.dataset.mode; S.error = ""; render(); }));
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }));
+  const task = (id, name, body) => on(id, async () => { keep(); try { await run(name, typeof body === "function" ? body() : body || {}); } catch (e) { /* shown */ } refresh(); });
+  task("sitekey", "site-key", () => ({ key: S.form.site_key || "" }));
+  task("sitegh", "site-github", () => ({ name: S.form.repo_name || "", owner: S.form.repo_owner || "", private: ($("#rpriv") || {}).checked !== false }));
+  task("sitelive", "site-live");
+  task("siteappr", "site-approvals");
+  task("siterun", "site-first-run");
+  task("siterunst", "site-run-status");
 }
 
 window.addEventListener("hashchange", () => { S.error = ""; render(); });

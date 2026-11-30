@@ -1,9 +1,9 @@
 # Editor settings (Sveltia CMS). Saves go to the edits branch; the open pull request from edits is published with Ship it.
 backend:
   name: github
-  repo: tinnitus-atlas/test-site
+  repo: OWNER/REPO               # filled in from the site's settings (site.repo_url) at every build
   branch: edits
-site_url: https://tinnitus-atlas-test.pages.dev
+site_url: https://example.pages.dev   # filled in from hub.yaml (base_url) at every build
 media_folder: site/assets/uploads
 public_folder: /assets/uploads
 collections:
@@ -12,7 +12,7 @@ collections:
   files:
   - name: records
     label: All records
-    file: records/tinnitus.records.json
+    file: records/records.json       # one screen per section is generated from hub.yaml at every build
     format: json
     fields:
     - label: Note
@@ -144,9 +144,9 @@ collections:
     What the extraction step looks for in each trial or paper. A new field starts as draft (tested on the fixed test
     set and reported only); set it to active to show it on record pages and propose its values for review.
   files:
-  - name: tinnitus_fields
-    label: Tinnitus evidence fields
-    file: fields.tinnitus.yaml
+  - name: fields
+    label: Evidence fields
+    file: fields.yaml
     format: yaml
     fields:
     - label: Fields

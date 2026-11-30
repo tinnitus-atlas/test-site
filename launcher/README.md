@@ -1,6 +1,14 @@
 # Atlas launcher
 
-Adds a new section (a topic) to an Atlas hub in two steps, from one local app:
+Two things, from one local app:
+
+- **Create a new site**: a complete Atlas site of its own (repository, nightly checks, editor, website) in five
+  steps. The person creates the accounts (GitHub, Cloudflare) and pastes the keys; the launcher does the rest:
+  1. Topic (as below). 2. GitHub: checks the key, creates the repository and fills it with the engine and the topic
+  in one commit, and lets its automation open review pull requests. 3. Hosting: the exact values to paste into
+  Cloudflare Pages (free plan), then checks that the site answers. 4. Approvals (optional): the Ship it setup for
+  one-tick publishing. 5. First build: starts the first nightly run and shows its progress.
+- **Add a section to this hub** in two steps:
 
 1. **Topic**: type the topic. A language model proposes the section's title, tagline, search terms, central record,
    related records and when-to-seek-urgent-care wording. Every standard code (MONDO, HP, UBERON and others) is looked
@@ -26,4 +34,4 @@ repository with Contents and Pull requests set to Read and write.
 - `store.py`: settings in the app's folder; keys in the macOS keychain, or in environment variables on a server.
 - `ui/`: the screens (plain HTML and JavaScript, Console design system, light and dark).
 
-Not in this version: creating a standalone site in a new repository (GitHub, hosting and approvals steps) and payment.
+Not in this version: payment, and a double-click app (it starts with the command above for now).

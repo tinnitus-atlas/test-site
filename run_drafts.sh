@@ -14,8 +14,10 @@ if [ -n "${1:-}" ]; then
   CAP_ARG="--cap $1"
 fi
 
-CONFIG="${CONFIG:-kit.tinnitus.yaml}"
-RECORDS="${RECORDS:-records/tinnitus.records.json}"
+# Default: the hub's main section (hub.yaml); tools/each_section.sh sets these for every section.
+[ -n "${CONFIG:-}" ] || eval "$(python3 -m kgkit.hub env 2>/dev/null | grep -E '^export (CONFIG|RECORDS)=')"
+CONFIG="${CONFIG:-kit.yaml}"
+RECORDS="${RECORDS:-records/records.json}"
 REPORTS="${REPORTS:-reports}"
 TAG="${SECTION_TAG:-}"            # "" for the main section, "[<id>] " for another hub section (kgkit/hub.py)
 BS="${BRANCH_SECTION:-}"

@@ -36,6 +36,7 @@ class State:
         self.results: List[dict] = []
         self.log: List[str] = []
         self.busy = False
+        self.owner_type = "Organization"              # "User" when a personal account owns the repository
         self.lock = threading.Lock()
 
     @property
@@ -92,8 +93,9 @@ def make_handler(st: State):
                     return self._send(200, json.dumps(st.status()))
                 if url.path == "/create" and q.get("t") == st.launch:
                     owner = st.repo.split("/")[0]
-                    return self._send(200, engine.create_app_form(owner, st.app_name, st.repo, st.base_url, st.state),
-                                      "text/html")
+                    personal = (st.owner_type == "User")
+                    return self._send(200, engine.create_app_form(owner, st.app_name, st.repo, st.base_url, st.state,
+                                                                  personal), "text/html")
                 if url.path == "/created":
                     if q.get("state") != st.state:
                         return self._page("Not accepted", "This return from GitHub does not belong to this setup.")
@@ -126,6 +128,9 @@ def make_handler(st: State):
                     key = (body.get("key") or "").strip()
                     info = engine.check_setup_key(st.api, st.repo, key)
                     st.setup_key, st.login = key, info["login"]
+                    code, owner = st.api("GET", f"/users/{st.repo.split('/')[0]}", key, None)
+                    if code == 200 and isinstance(owner, dict) and owner.get("type") in ("User", "Organization"):
+                        st.owner_type = owner["type"]
                     st.note(f"Connected as {st.login}")
                     return self._send(200, json.dumps(st.status()))
                 if url.path == "/api/finish":

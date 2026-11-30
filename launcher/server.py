@@ -27,6 +27,8 @@ LOG: list[str] = []
 TASK = {"id": 0, "name": "", "state": "idle", "result": None, "error": ""}
 LOCK = threading.Lock()
 PROPOSAL: dict = {}
+SITE: dict = {}        # the new standalone site being set up: repo, project, address, steps done
+WIZARD = {"proc": None, "url": ""}
 
 
 def log(msg: str) -> None:
@@ -49,7 +51,10 @@ def model_call(prompt: str) -> dict:
 def act_status(_: dict) -> dict:
     s = store.load()
     out = {"version": VERSION, "settings": s, "github_key": bool(store.get_secret("github_key")),
-           "model_key": bool(store.get_secret("model_key")), "proposal": PROPOSAL or None, "control": None, "errors": []}
+           "model_key": bool(store.get_secret("model_key")), "site_key": bool(store.get_secret("site_key")),
+           "site_key_url": engine.site_key_url(), "proposal": PROPOSAL or None, "site": SITE or None,
+           "hosting": engine.hosting_steps(SITE["repo"], SITE["project"]) if SITE.get("repo") else None,
+           "wizard": WIZARD["url"] or None, "control": None, "errors": []}
     if s["repo"] and out["github_key"]:
         try:
             out["control"] = engine.status(github())
@@ -117,8 +122,90 @@ def act_build(_: dict) -> dict:
     return {"url": url, "files": sorted(files)}
 
 
+def site_github() -> engine.GitHub:
+    key = store.get_secret("site_key")
+    if not key:
+        raise engine.LauncherError("Paste the key for the new site first (step 2).")
+    return engine.GitHub(SITE.get("repo", ""), key)
+
+
+def act_site_key(body: dict) -> dict:
+    key = (body.get("key") or "").strip()
+    if len(key) < 20 or any(c.isspace() for c in key):
+        raise engine.LauncherError("That does not look like a GitHub key. Copy the whole key and paste it again.")
+    login = engine.account(engine.GitHub("", key))
+    store.set_secret("site_key", key)
+    SITE["login"] = login
+    log(f"Key for the new site accepted (account {login}).")
+    return {"login": login}
+
+
+def act_site_github(body: dict) -> dict:
+    """Step 2: create the repository and fill it with the engine and the topic, in one commit."""
+    from . import template
+    if not PROPOSAL or not PROPOSAL.get("ready"):
+        raise engine.LauncherError("Finish step 1 first: the proposal is missing or still has blocking checks.")
+    name = (body.get("name") or PROPOSAL["id"]).strip()
+    owner = (body.get("owner") or "").strip()
+    gh = site_github()
+    repo = engine.create_repository(gh, owner, name, bool(body.get("private", True)), PROPOSAL["tagline"])
+    gh.repo = repo
+    project = engine.slug(name) or PROPOSAL["id"]
+    site_url = f"https://{project}.pages.dev"
+    log(f"Repository ready: {repo}. Copying the engine and the topic.")
+    files = engine.site_files(PROPOSAL, template.local_files(), engine.local_reader(template.ROOT), repo, site_url)
+    engine.push_files(gh, files, f"Start {PROPOSAL['title']} (made by the Atlas launcher)")
+    engine.allow_automation(gh)
+    SITE.update(repo=repo, project=project, address=site_url, github=True)
+    log(f"{len(files)} files added; automation allowed to open review pull requests.")
+    return dict(SITE)
+
+
+def act_site_live(_: dict) -> dict:
+    if not SITE.get("address"):
+        raise engine.LauncherError("Finish step 2 first.")
+    SITE["live"] = engine.site_live(SITE["address"])
+    log(f"Site address {'answers' if SITE['live'] else 'does not answer yet'}: {SITE['address']}")
+    return dict(SITE)
+
+
+def act_site_approvals(_: dict) -> dict:
+    """Step 4: start the Ship it setup (its own small page) for the new repository."""
+    import subprocess
+    import sys
+    if not SITE.get("repo"):
+        raise engine.LauncherError("Finish step 2 first.")
+    if WIZARD["proc"] is None or WIZARD["proc"].poll() is not None:
+        port = 8766
+        WIZARD["proc"] = subprocess.Popen([sys.executable, "-m", "tools.launcher.setup_wizard.server", "--repo", SITE["repo"],
+                                           "--port", str(port), "--no-browser"], cwd=str(Path(__file__).resolve().parents[1]))
+        WIZARD["url"] = f"http://127.0.0.1:{port}/"
+    log(f"Ship it setup page: {WIZARD['url']}")
+    return {"url": WIZARD["url"]}
+
+
+def act_site_first_run(_: dict) -> dict:
+    gh = site_github()
+    gh.repo = SITE.get("repo", "")
+    if not gh.repo:
+        raise engine.LauncherError("Finish step 2 first.")
+    engine.start_first_run(gh)
+    SITE["first_run"] = True
+    log("First nightly run started.")
+    return dict(SITE)
+
+
+def act_site_run_status(_: dict) -> dict:
+    gh = site_github()
+    gh.repo = SITE.get("repo", "")
+    SITE["run"] = engine.last_run(gh)
+    return dict(SITE)
+
+
 ACTIONS = {"settings": act_settings, "check-connections": act_check_connections, "propose": act_propose,
-           "check": act_check, "build": act_build}
+           "check": act_check, "build": act_build, "site-key": act_site_key, "site-github": act_site_github,
+           "site-live": act_site_live, "site-approvals": act_site_approvals, "site-first-run": act_site_first_run,
+           "site-run-status": act_site_run_status}
 SYNC = {"status": act_status}
 
 

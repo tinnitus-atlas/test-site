@@ -22,7 +22,7 @@ from .common import KitError
 
 ROOT = Path(__file__).resolve().parents[1]
 HUB_FILE = ROOT / "hub.yaml"
-DEFAULT = {"config": "kit.tinnitus.yaml", "records": "records/tinnitus.records.json"}
+DEFAULT = {"config": "kit.yaml", "records": "records/records.json"}   # only when there is no hub.yaml
 
 
 def load(path: str | Path | None = None) -> dict:
