@@ -69,6 +69,7 @@ def icon_png(size: int) -> bytes:
 
 
 def icns() -> bytes:
+    """Draw the icon file (needs Pillow). Run once when the mark changes and commit tools/launcher_app/icon.icns."""
     from PIL import Image
     img = Image.open(io.BytesIO(icon_png(1024)))
     buf = io.BytesIO()
@@ -91,7 +92,7 @@ def build(out: Path) -> Path:
         f"{APP}.app/Contents/Info.plist": (info_plist(), False),
         f"{APP}.app/Contents/MacOS/start": ((HERE / "start.sh").read_text(encoding="utf-8")
                                            .replace("__VERSION__", server.VERSION).encode("utf-8"), True),
-        f"{APP}.app/Contents/Resources/icon.icns": (icns(), False),
+        f"{APP}.app/Contents/Resources/icon.icns": ((HERE / "icon.icns").read_bytes(), False),   # drawn by icns()
     }
     for path, data in engine_files().items():
         entries[f"{APP}.app/Contents/Resources/engine/{path}"] = (data, path.endswith(".sh"))
