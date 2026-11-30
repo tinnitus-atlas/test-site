@@ -269,7 +269,9 @@ def test_summary_check_results_show_only_for_the_summary_they_checked(tmp_path):
     assert "independent automated check on 2026-11-25" in (out / "treatments/sound-therapy-devices/index.html").read_text()
     assert "Summary under review" not in (out / "treatments/bimodal-neuromodulation/index.html").read_text()
     assert "Nightly summary check" in (out / "about/index.html").read_text()
-    _, plain = build(tmp_path / "plain")
+    # Plain build from a copy of the records with no summary-check file next to them (the real records folder may hold
+    # one: the nightly adds it, and this test must not fail on that pull request).
+    _, plain = build(tmp_path / "plain", records=copy.deepcopy(REAL["records"]))
     assert "Nightly summary check" not in (plain / "about/index.html").read_text()
 
 
