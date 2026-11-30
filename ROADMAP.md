@@ -58,7 +58,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | --- | --- | --- |
 | Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | done (#54) | every condition record has a Mondo exact or close match; check fails the build on a missing code |
 | Evidence block on trial and paper records (field registry and extraction: #55; daily test on 10 records): population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | partly: built (#55), all 13 fields draft; waits on the first Studio extraction report | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
-| Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | in review (#63) | owner adds one field in /admin/ and the next nightly fills it |
+| Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | done (#63, live) | owner adds one field in /admin/ and the next nightly fills it |
 | Collections: saved filters across hub sections (by mechanism, body system, audience, any field including facts keys) | planned | one collection page built from a saved filter |
 | Cross-condition page: same treatment or same mechanism across sections | planned | page lists shared links once a second section exists |
 | Hosted MCP connector plus a natural-language query tool (read-only, rate-limited, behind the keyed API); local mcp/server.py exists today | planned (moved next to the keyed API) | an AI tool connects with a URL and a key and answers with record links |
@@ -122,9 +122,9 @@ The package has two parts that grow together: content (records, checked nightly)
 | Specification (#44, docs/launcher.md) and clickable mockup | done (#44 merged); launcher itself not built | owner approves the flow |
 | Template: engine separated from tinnitus content | done (#60 part 1, #62 part 2, merged 29-30 Nov) | a new topic is one settings file plus empty records |
 | Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
-| Topic step: settings proposed from the topic name | planned | sections, sources and search terms proposed for review |
-| GitHub, hosting, approvals steps (Connect buttons, checks) | planned | a test account stands up a site without the command line |
-| First build and a health page per site | planned | nightly, backfill and review status visible per site |
+| Topic step: settings proposed from the topic name | in review (#65): model proposal, codes checked in the Ontology Lookup Service, owner edits | sections, sources and search terms proposed for review |
+| GitHub, hosting, approvals steps (Connect buttons, checks) | planned, after the soft launch (standalone sites for paying customers; a hub section needs none) | a test account stands up a site without the command line |
+| First build and a health page per site | in review (#65): one pull request per section; Sections page with records, reviews, last nightly | nightly, backfill and review status visible per site |
 | Payment for the launcher | planned | checkout before the first build |
 
 ## M6 Products on top of the data

@@ -6,7 +6,7 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (30 Nov 2026, 17:00 Sofia)
+## Now (30 Nov 2026, 20:30 Sofia)
 - Live test site (https://tinnitus-atlas-test.pages.dev, test mode, hidden from search engines) deploys main on every merge. Live since 28-29 Nov: Mondo code and shared-code check (#54), evidence field registry and extraction step with a record-page "What this study reports" table (#55), reference pages /schema/, /data-sources/, /freshness/, /gaps/ (#56), /changes/, /suggest/, /digest/ (#57), browser editor at /admin/ (#50).
 - Content: 10 records. Waiting on the owner: #30 (45 proposals) and #49 (backfill, 64); both still merge cleanly and need no redo for the codes check.
 - Evidence fields: 13 medical-preset fields in kit.tinnitus.yaml, all status draft. The Studio job runs the extraction test on a fixed set of 10 records (extraction.test_trials) and publishes reports/extraction/extract_run.md through its own pull request (branch studio/extraction-test-<date>). It has not run yet.
@@ -27,8 +27,9 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - Every reply after a merge gives the live links to what changed and says which parts stay empty until a job runs.
 - Clash check: the pr-clash-check skill runs before every new pull request and before asking the owner to tick Ship it.
 
-## Next (in order; launch first, owner 30 Nov: "launch the product already")
-0. LAUNCH: owner gives a role address for corrections (a new mailbox, not personal) -> Claude opens the launch pull request (contact_email set, test_site false) -> owner ticks -> site public on the pages.dev address as a pilot. Domain later.
+## Next (in order; owner 30 Nov 19:54: soft launch first, domain and corrections email last; hub look agreed before the public launch)
+0. Launcher (#65, local app, steps 1 Topic and 2 First build plus Sections page; standalone-site steps and payment after the soft launch). Owner ticks #65; Claude packages it as a double-click app; owner runs it on the Studio (admin account, where LM Studio runs) to add visceral fat; then the hub front page is reviewed and the redesign agreed.
+0b. Public launch, last: domain, corrections address, test mode off.
 1. Owner: tick #61; tick and merge #62 (Merge pull request button; Ship it cannot merge workflow changes). Done: #60. Claude: before every new pull request run `python3 tools/pr_overlap.py` (after #60 merges) and stack or combine on conflict.
 2. Done in #62: engine split part 2. Owner, once on the Studio: three checks (which account runs the job, settings file present in that account, LM Studio server on); the fixes in #62 reach the Studio by themselves at its next run that gets past the model-server check (the job updates its copy of the repository then). Steps sent to the owner 29 Nov 19:15.
 3. Claude, once a Studio run reports: read the first extraction test report, judge each field (pass rate, faithful quotes), propose which fields go active.
@@ -65,6 +66,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 30 Nov 20:30: owner: soft launch, domain and email last; build the launcher (steps 1 and 5 plus control page, local app, hostable later) and use it for visceral fat. #63 merged. #65 opened: launcher engine, server and screens (Console look), plus one editor for the whole hub (the editor would have broken in hub mode). 545 tests pass, including a browser test of the whole flow. Owner logged into the editor with a token: asked what it can do (records and evidence fields only; page texts not yet).
 - 30 Nov 17:00: owner merged #62; #63 rebased (conflicts) plus a test fix that was blocking every summary-check pull request. Friction: Claude keeps dropping built/planned items (editor, launcher, launch) and gave LM Studio steps for the wrong account. Fix: tools/board.py (launch blockers, stale roadmap rows, everything in flight, owner items, open pull requests) ends every reply; ROADMAP.md had 17 stale rows, fixed. Launch check: 2 blockers; security check done (one finding: editor script integrity).
 - 30 Nov 10:30: morning check: #61 merged, #62 ticked but needs the owner's Merge button, Studio still silent (no report to judge). Built #63 (evidence fields editor screen and the no-data-loss guard; 531 tests). Nightly digest comparison waits until #62 is merged. Next for Claude: launcher first run for visceral fat (step 5).
 - 29 Nov 19:10: #61 opened (no underline on the site name when hovered). #62 opened: engine split part 2 (jobs per section), with the Studio PATH fix and heartbeat; 526 tests pass. Studio still silent at 18:37. Owner's design complaint logged (friction); front-end redesign added to the roadmap after the launch-critical items.
