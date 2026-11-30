@@ -140,6 +140,7 @@ def test_launch_mode_is_indexable(tmp_path):
     cfg = yaml.safe_load(CFG_PATH.read_text())
     cfg["site"]["test_site"] = False
     cfg_path = tmp_path / "kit.yaml"
+    (tmp_path / "fields.tinnitus.yaml").write_text((Path(__file__).resolve().parents[1] / "fields.tinnitus.yaml").read_text())  # fields_file sits next to the settings
     cfg_path.write_text(yaml.safe_dump(cfg))
     out = tmp_path / "public"
     assert build_site.main(["--config", str(cfg_path), "--records", str(REC_PATH), "--out", str(out), "--exports", str(tmp_path / "x")]) == 0
@@ -186,6 +187,7 @@ def launched(tmp_path, **site):
     cfg["site"].update({"test_site": False, **site})
     tmp_path.mkdir(parents=True, exist_ok=True)
     cfg_path = tmp_path / "kit.yaml"
+    (tmp_path / "fields.tinnitus.yaml").write_text((Path(__file__).resolve().parents[1] / "fields.tinnitus.yaml").read_text())  # fields_file sits next to the settings
     cfg_path.write_text(yaml.safe_dump(cfg))
     out = tmp_path / "public"
     assert build_site.main(["--config", str(cfg_path), "--records", str(REC_PATH), "--out", str(out), "--exports", str(tmp_path / "x")]) == 0
@@ -267,7 +269,9 @@ def test_summary_check_results_show_only_for_the_summary_they_checked(tmp_path):
     assert "independent automated check on 2026-11-25" in (out / "treatments/sound-therapy-devices/index.html").read_text()
     assert "Summary under review" not in (out / "treatments/bimodal-neuromodulation/index.html").read_text()
     assert "Nightly summary check" in (out / "about/index.html").read_text()
-    _, plain = build(tmp_path / "plain")
+    # Plain build from a copy of the records with no summary-check file next to them (the real records folder may hold
+    # one: the nightly adds it, and this test must not fail on that pull request).
+    _, plain = build(tmp_path / "plain", records=copy.deepcopy(REAL["records"]))
     assert "Nightly summary check" not in (plain / "about/index.html").read_text()
 
 

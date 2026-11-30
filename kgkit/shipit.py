@@ -99,7 +99,8 @@ def body_hash(body: str | None) -> str:
 
 
 def decide(pr: dict, *, default_branch: str, bot: str, approved: str | None, current: str | None, behind_by: int,
-           touches_workflows: bool, tests: str | None, review: dict | None = None) -> tuple[str, str]:
+           touches_workflows: bool, tests: str | None, review: dict | None = None,
+           dropped: bool = False) -> tuple[str, str]:
     """Next step for one pull request whose box is ticked: (action, detail).
     Actions: skip, note (detail = note key), wait, update, merge.
     review (review pull requests only): {"body_ok": bool, "sync_running": bool, "records_ok": bool | None}."""
@@ -127,6 +128,8 @@ def decide(pr: dict, *, default_branch: str, bot: str, approved: str | None, cur
         return "update", pr["head"]["sha"]
     if review is not None and not review["records_ok"]:
         return "note", f"records-{head}"
+    if dropped:
+        return "note", f"dropped-{head}"
     if pr.get("mergeable_state") == "dirty" or pr.get("mergeable") is False:
         return "note", f"conflict-{head}"
     if tests is None or tests == "pending":
@@ -141,6 +144,9 @@ NOTES = {
     "records": "The record changes on this branch do not match the ticked items (main may have changed since). Edit "
                "any tick (or untick and tick one) so the review sync rebuilds them; Ship it then carries on.",
     "base": "Ship it only merges pull requests aimed at main.",
+    "dropped": "This edit would remove information from records that the editor does not show (for example a "
+               "record's facts or evidence), so nothing was merged. The list is in the Ship it run's summary. "
+               "Claude fixes the editor settings; then save again in the editor and tick Ship it.",
     "workflows": "Ship it does not merge pull requests that change the automation workflows. Please merge this one "
                  "yourself.",
     "unapproved": "Ship it is ticked, but no tick by the owner was recorded for this version. Untick and tick Ship it "
@@ -239,6 +245,53 @@ def tick_change(event: dict, owner: str) -> tuple | None:
     if was == now:
         return (pr["number"], "edit", pr["head"]["sha"], pr.get("body"), before) if now else None
     return pr["number"], ("tick" if now else "untick"), pr["head"]["sha"], pr.get("body"), before
+
+
+EDITOR_BRANCH = "edits"     # the browser editor (/admin/) saves here; see site/admin/config.yml
+
+
+def lost_keys(old, new, path: str = "") -> list[str]:
+    """Keys present in `old` and missing from `new`, at any depth: objects by key, lists of records by their id,
+    other lists item by item when their length is unchanged (items added or removed on purpose are not judged)."""
+    out: list[str] = []
+    if isinstance(old, dict) and isinstance(new, dict):
+        for k, v in old.items():
+            p = f"{path}.{k}" if path else str(k)
+            out += [p] if k not in new else lost_keys(v, new[k], p)
+    elif isinstance(old, list) and isinstance(new, list):
+        if old and all(isinstance(x, dict) and "id" in x for x in old + new):
+            by_id = {x["id"]: x for x in new}
+            for x in old:
+                if x["id"] in by_id:
+                    out += lost_keys(x, by_id[x["id"]], f"{path}[{x['id']}]")
+        elif len(old) == len(new):
+            for i, (a, b) in enumerate(zip(old, new)):
+                out += lost_keys(a, b, f"{path}[{i}]")
+    return out
+
+
+def edit_losses(gh: "Repo", pr: dict, compare: dict) -> list[str]:
+    """For an editor pull request (branch `edits`): every key a changed data file (.json) loses compared with where
+    the branch started. The editor rewrites whole files and could drop what its settings do not list; such a save is
+    never merged. Unreadable files count as a loss (fails closed)."""
+    if pr["head"]["ref"] != EDITOR_BRANCH:
+        return []
+    start = (compare.get("merge_base_commit") or {}).get("sha")
+    if not start:
+        return ["(could not find where the edit started)"]
+    lost: list[str] = []
+    for f in compare.get("files") or []:
+        if f.get("status") != "modified" or not f["filename"].endswith(".json"):
+            continue
+        try:
+            old, new = (json.loads(base64.b64decode(call("GET", f"/repos/{gh.repo}/contents/{f['filename']}?ref={ref}",
+                                                          gh.read)["content"]))
+                        for ref in (start, pr["head"]["sha"]))
+        except Exception:  # noqa: BLE001 - unreadable counts as a loss
+            lost.append(f"{f['filename']}: could not be read")
+            continue
+        lost += [f"{f['filename']}: {k}" for k in lost_keys(old, new)]
+    return lost
 
 
 class Repo:
@@ -443,6 +496,9 @@ def ship_one(gh: Repo, n: int, default_branch: str, bot: str, change: tuple | No
     cur = gh.compare(default_branch, pr["head"]["sha"])
     current = fingerprint(pr["base"]["ref"], cur, skip_records=skip)
     touches_wf = any(f["filename"].startswith(".github/") for f in cur.get("files") or [])
+    losses = [] if review else edit_losses(gh, pr, cur)
+    if losses:
+        summary.append(f"#{n}: the edit would remove " + "; ".join(losses[:20]))
     outside = review and review_outside(cur.get("files") or [], sec)
     tests = tests_result(gh.repo, pr["head"]["sha"], gh.read)
     review_state = None
@@ -470,7 +526,8 @@ def ship_one(gh: Repo, n: int, default_branch: str, bot: str, change: tuple | No
             behind = 0
             main_sha = (since.get("commits") or [{}])[-1].get("sha")
     action, detail = decide(pr, default_branch=default_branch, bot=bot, approved=approved, current=current,
-                            behind_by=behind, touches_workflows=touches_wf, tests=tests, review=review_state)
+                            behind_by=behind, touches_workflows=touches_wf, tests=tests, review=review_state,
+                            dropped=bool(losses))
     if action == "note" and detail.startswith("unapproved") and change is None and _recent(pr.get("updated_at")):
         action, detail = "wait", "the owner's tick may still be on its way"   # no false alarm right after a tick
     if action == "merge" and review:

@@ -10,9 +10,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from kgkit import apply, extract  # noqa: E402
-from kgkit.common import FetchError, KitError  # noqa: E402
+from kgkit.common import FetchError, KitError, load_config  # noqa: E402
 
-CFG = yaml.safe_load((ROOT / "kit.tinnitus.yaml").read_text())
+CFG = load_config(ROOT / "kit.tinnitus.yaml")  # reads the field registry from fields_file too
 SOURCE = ("A randomised trial of sound therapy in 120 adults with chronic tinnitus.\n"
           "Participants were compared with a waiting list group.\n"
           "Tinnitus loudness fell more in the sound therapy group at 12 weeks.\n"
