@@ -127,6 +127,9 @@ The package has two parts that grow together: content (records, checked nightly)
 | GitHub, hosting, approvals steps (Connect buttons, checks) | in review (#66): new standalone site in five steps; first real run with a test account still to do | a test account stands up a site without the command line |
 | First build and a health page per site | done (#65 hub section; #66 new site: first run started and tracked) | nightly, backfill and review status visible per site |
 | Payment for the launcher | planned | checkout before the first build |
+| Editor step in the launcher: a Connect button for the editor's own key (Contents: read and write on the new repository only) and a link to sign in at /admin/ | planned (next, small) | a new site's owner edits a record from the browser on day one |
+| Engine updates for sites made earlier: the engine moves to its own public template repository; each site gets a pull request when the engine changes (its owner ticks it) | decision (owner) | a fix made once reaches every site through one pull request each |
+| Drafting model for new sites: optional step to connect a model server (local or hosted) for drafts and evidence extraction | planned | a new site drafts entries without the owner's own computer |
 
 ## M6 Products on top of the data
 | Feature | Status | Done when |
