@@ -44,11 +44,10 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 ## Open loops (nothing leaves this list without a decision)
 | Item | Waiting on | Since |
 | --- | --- | --- |
-| Press Merge pull request on #62 (ticked; Ship it cannot merge workflow changes), then tick #63 | owner | 30 Nov |
 | Studio: in EACH account (admin and agent) look in ~/Library/LaunchAgents for org.kg.drafting.plist and in ~/.config for kg-drafting.env; LM Studio runs in the admin account only (owner, 30 Nov) | owner | 29 Nov |
-| Corrections address for launch (role mailbox) | owner | 30 Nov |
+| Corrections address: last step before the public launch, with the domain (owner, 30 Nov) | owner (later) | 30 Nov |
 | Close superseded summary-check pull requests #42, #47, #52, #59 | owner | 30 Nov |
-| Site redesign timing: before (A) or right after (B) launch | owner | 29 Nov |
+| Tick #65 (launcher), then run it on the Studio for visceral fat | owner | 30 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
 | GitHub fine-grained key and first test edit at /admin/ | owner | 28 Nov |
 | Extraction test report (first run after #55): no Studio run has ever published | Studio, then Claude | 29 Nov |
@@ -66,6 +65,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 30 Nov 20:35: decided by the owner: the hub look and the redesign are agreed before the public launch (was A/B); domain and corrections address last; #62 and #63 merged.
 - 30 Nov 20:30: owner: soft launch, domain and email last; build the launcher (steps 1 and 5 plus control page, local app, hostable later) and use it for visceral fat. #63 merged. #65 opened: launcher engine, server and screens (Console look), plus one editor for the whole hub (the editor would have broken in hub mode). 545 tests pass, including a browser test of the whole flow. Owner logged into the editor with a token: asked what it can do (records and evidence fields only; page texts not yet).
 - 30 Nov 17:00: owner merged #62; #63 rebased (conflicts) plus a test fix that was blocking every summary-check pull request. Friction: Claude keeps dropping built/planned items (editor, launcher, launch) and gave LM Studio steps for the wrong account. Fix: tools/board.py (launch blockers, stale roadmap rows, everything in flight, owner items, open pull requests) ends every reply; ROADMAP.md had 17 stale rows, fixed. Launch check: 2 blockers; security check done (one finding: editor script integrity).
 - 30 Nov 10:30: morning check: #61 merged, #62 ticked but needs the owner's Merge button, Studio still silent (no report to judge). Built #63 (evidence fields editor screen and the no-data-loss guard; 531 tests). Nightly digest comparison waits until #62 is merged. Next for Claude: launcher first run for visceral fat (step 5).
