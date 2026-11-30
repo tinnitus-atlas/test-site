@@ -50,7 +50,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Studio: admin account logged in with LM Studio server on, then log out and back in to the agent account (job installed there) | owner | 30 Nov |
 | Corrections address: last step before the public launch, with the domain (owner, 30 Nov) | owner (later) | 30 Nov |
 | Decide: Ship it merges the bot's data pull requests (summary checks, held list, apply) without a tick; until then merge #64 by hand | owner | 30 Nov |
-| LM Studio: A keep admin logged in (start on login) / B second install in the agent account / C job in the admin account | owner | 30 Nov |
+
 | Engine template repository: now or after the soft launch | owner | 30 Nov |
 | GitHub key for the launcher (owner creating it) | owner | 30 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
@@ -70,6 +70,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 1 Dec 00:45: settled: the job uses LM Studio in the admin account with a key, the same way Hermes does (Hermes reaches it from its server through a tunnel); the admin account stays logged in with the server on (option A, as already run for Hermes). Owner cannot pick the agent account on the lock screen (known macOS issue); route: Fast User Switching in the menu bar. #67: Mac check failed on a system-wide pip install (runner's Python refuses it); fixed with a private environment, rerun pending.
 - 1 Dec 00:15: #67 opened (Atlas Launcher.app; real-Mac workflow; REVIEW_OWNER/REVIEW_BOT for new sites). Leak scan of the app found this repository's account names built into the engine as trusted reviewer and bot: fixed for new sites via repository settings the launcher writes; this repository unchanged. 549 tests pass.
 - 30 Nov 23:50: #66 merged (launcher: new site). #64 tests green but blocked by the owner-only merge rule (bot data pull requests never merge: decision proposed). Studio: still silent at the first check after the owner's steps were sent. Next: double-click app for the launcher.
 - 30 Nov 23:58: owner ticked #66, closed #59. Owner asks whether the agent account can use LM Studio with its key alone: the key only authorizes requests; the server lives in the admin account's session (start-on-login setting), so the admin account must be logged in. Gaps added to the roadmap: engine updates for launched sites (template repository decision), editor step in the launcher, drafting model for new sites.
