@@ -23,6 +23,8 @@ import re
 import shutil
 import sys
 import tempfile
+
+import yaml
 from collections import defaultdict
 from pathlib import Path
 
@@ -974,6 +976,41 @@ def load_section_data(cfg_path: Path, rec_path: Path) -> tuple[dict, list[dict],
     return cfg, records, held, checks
 
 
+def admin_config(hub_data: dict, root: Path | None = None) -> dict:
+    """Editor settings for the whole hub: the single-topic screens (site/admin/config.yml) repeated for every enabled
+    section, each pointed at that section's records file and, when it has one, its evidence fields file. The record
+    kinds offered come from the section's own settings. One editor at /admin/ then covers every section."""
+    import copy
+    root = root or Path(__file__).resolve().parents[1]
+    base = yaml.safe_load((Path(__file__).resolve().parent / "admin" / "config.yml").read_text(encoding="utf-8"))
+    data_t = next(c for c in base["collections"] if c["name"] == "data")
+    fields_t = next((c for c in base["collections"] if c["name"] == "settings"), None)
+    out = {k: v for k, v in base.items() if k != "collections"}
+    out["collections"] = []
+    for sec in hub_load.enabled(hub_data):
+        cfg = load_config(sec["config"])
+        title = (cfg.get("site") or {}).get("title") or sec["id"]
+        rel = lambda p: str(Path(p).resolve().relative_to(root.resolve()))  # noqa: E731
+        d = copy.deepcopy(data_t)
+        d["name"], d["label"] = f"data_{sec['id'].replace('-', '_')}", f"Records: {title}"
+        d["files"][0]["file"] = rel(sec["records"])
+        d["files"][0]["name"] = f"records_{sec['id'].replace('-', '_')}"
+        for f in d["files"][0]["fields"]:
+            if f.get("name") == "records":
+                for sub in f["fields"]:
+                    if sub.get("name") == "kind":
+                        sub["options"] = list((cfg.get("kinds") or {}).keys()) or sub["options"]
+        out["collections"].append(d)
+        if fields_t and cfg.get("fields_file"):
+            fc = copy.deepcopy(fields_t)
+            fc["name"], fc["label"] = f"fields_{sec['id'].replace('-', '_')}", f"Evidence fields: {title}"
+            fc["files"][0]["name"] = f"fields_{sec['id'].replace('-', '_')}"
+            fc["files"][0]["label"] = f"{title} evidence fields"
+            fc["files"][0]["file"] = rel(Path(sec["config"]).resolve().parent / str(cfg["fields_file"]))
+            out["collections"].append(fc)
+    return out
+
+
 def build_hub(hub_data: dict, out: Path, exports: Path | None, today: str) -> dict:
     """Build every enabled section into /<id>/ and a hub front page, shared assets and routing files at the root."""
     if out.exists():
@@ -991,7 +1028,7 @@ def build_hub(hub_data: dict, out: Path, exports: Path | None, today: str) -> di
             res = site.build(Path(tmp) / "s", exports if sec["id"] == hub_data["legacy_root"] else None)
             target = out / sec["id"]
             shutil.copytree(Path(tmp) / "s", target)
-        for name in ("assets", "_headers", "robots.txt"):
+        for name in ("assets", "_headers", "robots.txt", "admin"):
             p = target / name
             shutil.rmtree(p) if p.is_dir() else p.unlink(missing_ok=True)
         prefix_section(target, sec["id"])
@@ -1034,8 +1071,17 @@ def build_hub(hub_data: dict, out: Path, exports: Path | None, today: str) -> di
         (out / "_headers").write_text(SECURITY_HEADERS.replace("/*\n", "/*\n  X-Robots-Tag: noindex, nofollow\n", 1) + cors, encoding="utf-8")
     else:
         sm = "".join(f"Sitemap: {base}/{b['id']}/sitemap.xml\n" for b in built) if base else ""
-        (out / "robots.txt").write_text("User-agent: *\nAllow: /\n" + sm, encoding="utf-8")
+        (out / "robots.txt").write_text("User-agent: *\nAllow: /\nDisallow: /admin/\n" + sm, encoding="utf-8")
         (out / "_headers").write_text(security_headers(analytics) + cors, encoding="utf-8")
+    # One editor for the whole hub at /admin/, with screens for every section (the per-section copies were removed).
+    admin_src = Path(__file__).resolve().parent / "admin"
+    if admin_src.is_dir():
+        shutil.copytree(admin_src, out / "admin")
+        (out / "admin" / "config.yml").write_text(
+            "# Generated from hub.yaml by site/build_site.py: one Records screen (and Evidence fields screen) per section.\n"
+            + yaml.safe_dump(admin_config(hub_data), sort_keys=False, allow_unicode=True), encoding="utf-8")
+        with open(out / "_headers", "a", encoding="utf-8") as h:
+            h.write(ADMIN_HEADERS)
     legacy = hub_data["legacy_root"]
     if legacy and (out / legacy).exists():
         rules = []

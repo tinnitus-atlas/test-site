@@ -1,0 +1,218 @@
+"""The launcher's local web app: a small standard-library server on 127.0.0.1 that serves the screens (ui/) and runs
+the engine's actions one at a time in a background thread.
+
+Run: python3 -m launcher.server [--port 8765]   then open the address it prints.
+Safety: listens on this computer only; every API call must carry the per-launch token written into the page, and
+the Host header must be 127.0.0.1 or localhost (so other web pages cannot drive it). Keys never reach the page.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import secrets
+import threading
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from kgkit.common import Http
+
+from . import engine, store
+
+VERSION = "0.1.0"
+UI = Path(__file__).resolve().parent / "ui"
+TOKEN = secrets.token_urlsafe(24)
+LOG: list[str] = []
+TASK = {"id": 0, "name": "", "state": "idle", "result": None, "error": ""}
+LOCK = threading.Lock()
+PROPOSAL: dict = {}
+
+
+def log(msg: str) -> None:
+    LOG.append(f"{dt.datetime.now().strftime('%H:%M:%S')} {msg}")
+    del LOG[:-300]
+
+
+def github() -> engine.GitHub:
+    s = store.load()
+    return engine.GitHub(s["repo"], store.get_secret("github_key"))
+
+
+def model_call(prompt: str) -> dict:
+    s = store.load()
+    return engine.ask_model(prompt, s["model_url"], s["model_name"], store.get_secret("model_key"))
+
+
+# ---- actions (all input arrives with the request) ------------------------------------------------------------------
+
+def act_status(_: dict) -> dict:
+    s = store.load()
+    out = {"version": VERSION, "settings": s, "github_key": bool(store.get_secret("github_key")),
+           "model_key": bool(store.get_secret("model_key")), "proposal": PROPOSAL or None, "control": None, "errors": []}
+    if s["repo"] and out["github_key"]:
+        try:
+            out["control"] = engine.status(github())
+        except Exception as exc:  # noqa: BLE001 - the page shows the reason instead of going blank
+            out["errors"].append(str(exc))
+    return out
+
+
+def act_settings(body: dict) -> dict:
+    store.save({k: body[k] for k in store.PLAIN if k in body})
+    for name in ("github_key", "model_key"):
+        if body.get(name):
+            store.set_secret(name, body[name])
+    log("Settings saved.")
+    return act_status({})
+
+
+def act_check_connections(_: dict) -> dict:
+    res = {"model": "", "github": ""}
+    try:
+        engine.ask_model('Answer with {"ok": true} and nothing else.', **_model_kwargs())
+        res["model"] = "ok"
+    except engine.LauncherError as exc:
+        res["model"] = str(exc)
+    try:
+        gh = github()
+        res["github"] = "ok" if gh.get("") else "The repository was not found with this key."
+    except engine.LauncherError as exc:
+        res["github"] = str(exc)
+    log(f"Connections checked: model {res['model'][:40]}, GitHub {res['github'][:40]}.")
+    return res
+
+
+def _model_kwargs() -> dict:
+    s = store.load()
+    return {"base_url": s["model_url"], "model": s["model_name"], "api_key": store.get_secret("model_key")}
+
+
+def act_propose(body: dict) -> dict:
+    global PROPOSAL
+    log(f"Asking the model for a proposal: {body.get('topic', '')}")
+    PROPOSAL = engine.propose(body.get("topic", ""), model_call, body.get("code", ""), body.get("section_id", ""))
+    PROPOSAL = engine.check(PROPOSAL, Http().get_json)
+    log("Proposal ready; codes checked.")
+    return PROPOSAL
+
+
+def act_check(body: dict) -> dict:
+    global PROPOSAL
+    edited = engine.clean_proposal(body.get("proposal") or {}, body.get("proposal", {}).get("subject") or "topic",
+                                   section_id=(body.get("proposal") or {}).get("id", ""))
+    PROPOSAL = engine.check(edited, Http().get_json)
+    log("Codes checked again after edits.")
+    return PROPOSAL
+
+
+def act_build(_: dict) -> dict:
+    if not PROPOSAL or not PROPOSAL.get("ready"):
+        raise engine.LauncherError("Run step 1 first: the proposal is missing or still has blocking checks.")
+    gh = github()
+    files = engine.section_files(PROPOSAL, lambda path: gh.file(path))
+    log(f"Opening the pull request with {len(files)} files.")
+    url = engine.open_pull_request(gh, PROPOSAL, files)
+    log(f"Pull request ready: {url}")
+    return {"url": url, "files": sorted(files)}
+
+
+ACTIONS = {"settings": act_settings, "check-connections": act_check_connections, "propose": act_propose,
+           "check": act_check, "build": act_build}
+SYNC = {"status": act_status}
+
+
+def run_task(name: str, body: dict) -> None:
+    try:
+        result = ACTIONS[name](body)
+        with LOCK:
+            TASK.update(state="done", result=result, error="")
+    except engine.LauncherError as exc:
+        log(f"Stopped: {exc}")
+        with LOCK:
+            TASK.update(state="failed", result=None, error=str(exc))
+    except Exception as exc:  # noqa: BLE001 - shown on the page with the log
+        log("Unexpected error: " + "".join(traceback.format_exception_only(type(exc), exc)).strip())
+        with LOCK:
+            TASK.update(state="failed", result=None, error=f"Something went wrong ({exc}). See the log below.")
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "AtlasLauncher"
+
+    def log_message(self, *a):  # quiet console
+        pass
+
+    def _send(self, code: int, body, ctype: str = "application/json") -> None:
+        data = body if isinstance(body, bytes) else (json.dumps(body) if ctype == "application/json" else body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype + ("; charset=utf-8" if not ctype.startswith("image") else ""))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; "
+                                                    "img-src 'self' data:; frame-ancestors 'none'")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _allowed(self) -> bool:
+        host = (self.headers.get("Host") or "").split(":")[0]
+        return host in ("127.0.0.1", "localhost")
+
+    def do_GET(self):  # noqa: N802
+        try:
+            if not self._allowed():
+                return self._send(403, {"error": "Open the launcher from this computer's own address."})
+            path = self.path.split("?")[0]
+            if path == "/ping":
+                return self._send(200, f"atlas-launcher {VERSION} {Path(__file__).resolve().parent}", "text/plain")
+            if path in ("/", "/index.html"):
+                html = (UI / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+                return self._send(200, html, "text/html")
+            if path in ("/app.js", "/console.css"):
+                ctype = "text/javascript" if path.endswith(".js") else "text/css"
+                return self._send(200, (UI / path.lstrip("/")).read_text(encoding="utf-8"), ctype)
+            if self.headers.get("X-Launcher-Token") != TOKEN:
+                return self._send(403, {"error": "Reload the page: the launcher was restarted."})
+            if path == "/api/status":
+                return self._send(200, act_status({}))
+            if path == "/api/task":
+                with LOCK:
+                    return self._send(200, dict(TASK))
+            if path == "/api/log":
+                return self._send(200, {"lines": LOG[-80:]})
+            return self._send(404, {"error": "Not found"})
+        except Exception as exc:  # noqa: BLE001 - always answer
+            return self._send(500, {"error": str(exc)})
+
+    def do_POST(self):  # noqa: N802
+        try:
+            if not self._allowed() or self.headers.get("X-Launcher-Token") != TOKEN:
+                return self._send(403, {"error": "Reload the page: the launcher was restarted."})
+            name = self.path.split("?")[0].removeprefix("/api/")
+            if name not in ACTIONS:
+                return self._send(404, {"error": "Unknown action"})
+            length = min(int(self.headers.get("Content-Length") or 0), 1_000_000)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            with LOCK:
+                if TASK["state"] == "running":
+                    return self._send(409, {"error": f"Still working on: {TASK['name']}. Wait for it to finish."})
+                TASK.update(id=TASK["id"] + 1, name=name, state="running", result=None, error="")
+                task_id = TASK["id"]
+            threading.Thread(target=run_task, args=(name, body), daemon=True).start()
+            return self._send(202, {"task": task_id})
+        except Exception as exc:  # noqa: BLE001
+            return self._send(500, {"error": str(exc)})
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Atlas launcher: add a section to the hub")
+    ap.add_argument("--port", type=int, default=8765)
+    args = ap.parse_args(argv)
+    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print(f"Atlas launcher {VERSION}: open http://127.0.0.1:{args.port}/", flush=True)
+    srv.serve_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
