@@ -16,8 +16,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build the app
         run: |
-          python3 -m pip install --quiet pillow pyyaml==6.0.2
-          python3 tools/launcher_app/make_app.py --out dist
+          # A private environment: the Mac's Python refuses system-wide installs (the app does the same on first start).
+          python3 -m venv /tmp/build-env
+          /tmp/build-env/bin/python -m pip install --quiet pyyaml==6.0.2
+          /tmp/build-env/bin/python tools/launcher_app/make_app.py --out dist
       - name: Install like a download
         run: |
           mkdir -p ~/Downloads
