@@ -6,7 +6,7 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (30 Nov 2026, 23:30 Sofia)
+## Now (30 Nov 2026, 23:50 Sofia)
 - Live test site (https://tinnitus-atlas-test.pages.dev, test mode, hidden from search engines) deploys main on every merge. Live since 28-29 Nov: Mondo code and shared-code check (#54), evidence field registry and extraction step with a record-page "What this study reports" table (#55), reference pages /schema/, /data-sources/, /freshness/, /gaps/ (#56), /changes/, /suggest/, /digest/ (#57), browser editor at /admin/ (#50).
 - Content: 10 records. Waiting on the owner: #30 (45 proposals) and #49 (backfill, 64); both still merge cleanly and need no redo for the codes check.
 - Evidence fields: 13 medical-preset fields in kit.tinnitus.yaml, all status draft. The Studio job runs the extraction test on a fixed set of 10 records (extraction.test_trials) and publishes reports/extraction/extract_run.md through its own pull request (branch studio/extraction-test-<date>). It has not run yet.
@@ -16,6 +16,8 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - #62 merged by the owner 30 Nov. #63 rebased on main 30 Nov 16:55 (conflicts after #62's merge), plus a test fix so the nightly's summary-check pull requests can pass (they all failed one site test since 26 Nov, so none ever merged); 531 tests pass; owner must re-tick. Older summary-check pull requests #42, #47, #52, #59 are superseded by #64 (Claude's attempt to close them was refused by its safety check; owner closes them).
 - Launch check 30 Nov (`python3 -m kgkit.launch_check`): 2 blockers only: corrections address (contact_email) and test mode off. Security check 30 Nov on a build of main: site headers strict (CSP, HSTS, no framing), no keys or private paths in the output; one finding: the editor page loads its script from unpkg.com without an integrity hash, so a compromised unpkg could read an editor's GitHub key (fix: self-host the pinned file or add the hash; before anyone but the owner uses the editor).
 - #63 (first opened 30 Nov, stacked on #62): editor screen "Evidence fields" (fields.tinnitus.yaml, named by fields_file) and a Ship it guard that refuses any editor save that removes a key from a data file (kgkit/shipit.py edit_losses). Why the guard: whether the editor keeps fields it does not show could not be confirmed from its documentation (searched 30 Nov), so the risk is closed in code instead. 531 tests pass.
+- Bot data pull requests never merge (found 30 Nov 23:50): the nightly's summary-check (#64, tests green), held-list and apply pull requests say they merge themselves, but main's rule lets only the owner or Ship it (on a ticked box) merge, and these have no Ship it box; #19 and #22 (apply) closed unmerged, summary checks piled up since 26 Nov. Proposed fix (owner decision): Ship it merges these three kinds without a tick when they come from the bot, change only data files and pass tests.
+- Studio check 30 Nov 23:48 Sofia (`gh api .../branches`): no studio/ or studio-status branch yet; owner told at this first silent check.
 - Studio job (owner, 30 Nov 22:18): ~/Library/LaunchAgents/org.kg.drafting.plist and ~/.config/kg-drafting.env exist in the AGENT account only (none in the admin account). LM Studio runs in the admin account. So the job runs only while the agent account is logged in AND the admin account stays logged in with LM Studio's server on (localhost is shared between logged-in accounts). Steps sent 30 Nov 23:30.
 - Studio check 30 Nov 09:46 Sofia: still no studio/ branch and no studio-status branch (`gh api repos/tinnitus-atlas/test-site/branches`). Waiting on the owner's three Studio answers (sent 29 Nov).
 - Studio check 29 Nov 18:37 Sofia (`gh api repos/tinnitus-atlas/test-site/branches`): still no studio/ branch an hour after the owner's log-in. Likely causes, ranked (guesses): (1) the scheduled job is not installed in the logged-in account, or that account has no ~/.config/kg-drafting.env; (2) under the scheduler the job could not find gh/python3 from Homebrew (fixed in #62, but only reaches the Studio once its clone updates); (3) LM Studio's server was not running, so the job stopped before its report step (now reported by the heartbeat in #62). Visceral fat section (topics/visceral-fat/, outcome-led, UBERON:0035818 central record) is listed and switched off.
@@ -47,8 +49,10 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | --- | --- | --- |
 | Studio: admin account logged in with LM Studio server on, then log out and back in to the agent account (job installed there) | owner | 30 Nov |
 | Corrections address: last step before the public launch, with the domain (owner, 30 Nov) | owner (later) | 30 Nov |
-| Close #59 (superseded by #64; #42, #47, #52 closed by the owner 30 Nov) | owner | 30 Nov |
-| Tick #66 (launcher: new site); GitHub key for the launcher (owner creating it) | owner | 30 Nov |
+| Decide: Ship it merges the bot's data pull requests (summary checks, held list, apply) without a tick; until then merge #64 by hand | owner | 30 Nov |
+| LM Studio: A keep admin logged in (start on login) / B second install in the agent account / C job in the admin account | owner | 30 Nov |
+| Engine template repository: now or after the soft launch | owner | 30 Nov |
+| GitHub key for the launcher (owner creating it) | owner | 30 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
 | GitHub fine-grained key and first test edit at /admin/ | owner | 28 Nov |
 | Extraction test report (first run after #55): no Studio run has ever published | Studio, then Claude | 29 Nov |
@@ -66,6 +70,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 30 Nov 23:50: #66 merged (launcher: new site). #64 tests green but blocked by the owner-only merge rule (bot data pull requests never merge: decision proposed). Studio: still silent at the first check after the owner's steps were sent. Next: double-click app for the launcher.
 - 30 Nov 23:58: owner ticked #66, closed #59. Owner asks whether the agent account can use LM Studio with its key alone: the key only authorizes requests; the server lives in the admin account's session (start-on-login setting), so the admin account must be logged in. Gaps added to the roadmap: engine updates for launched sites (template repository decision), editor step in the launcher, drafting model for new sites.
 - 30 Nov 23:30: owner: full editor control to the roadmap; launcher must stand up a complete site Deploy-style (layer 1 of the GitHub app). #65 merged. #66 opened (new site in five steps; 547 tests). #64 brought up to date so it can pass and merge (the test fix from #63 is on main). Near miss caught by the clash check: regenerated report files were in #66's first commit; removed before review.
 - 30 Nov 20:35: decided by the owner: the hub look and the redesign are agreed before the public launch (was A/B); domain and corrections address last; #62 and #63 merged.
