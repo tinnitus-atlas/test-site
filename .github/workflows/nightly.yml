@@ -15,7 +15,7 @@ concurrency:
 jobs:
   nightly:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -53,8 +53,9 @@ jobs:
         run: |
           git config user.name "kg-nightly"
           git config user.email "kg-nightly@users.noreply.github.com"
-          chmod +x run_nightly.sh run_validation.sh
-          code=0; ./run_nightly.sh || code=$?
+          chmod +x run_nightly.sh run_validation.sh tools/each_section.sh
+          # Once per switched-on hub section (hub.yaml), main section first; one combined digest in reports/nightly.md.
+          code=0; tools/each_section.sh --digest ./run_nightly.sh || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: Your actions (weekly, at the top of the digest)
         if: always()

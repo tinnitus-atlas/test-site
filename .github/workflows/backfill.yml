@@ -18,6 +18,9 @@ on:
       paper_cap:
         description: "Most papers to propose (the rest are queued)"
         default: "30"
+      section:
+        description: "Hub section id (empty = the main section)"
+        default: ""
 permissions:
   contents: write
   pull-requests: write
@@ -51,7 +54,18 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SINCE_IN: ${{ inputs.since_days }}
           UNTIL_IN: ${{ inputs.until_days }}
+          SECTION_IN: ${{ inputs.section }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
+          # Each hub section runs its own chain: a merged review starts the next stage of its own section only.
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            section_env="$(python3 -m kgkit.hub env --id "${SECTION_IN:-main}")" || { echo "none=unknown section"; exit 0; }
+          else
+            section_env="$(python3 -m kgkit.hub for-title "$PR_TITLE")" || { echo "none=unknown section"; exit 0; }
+          fi
+          eval "$section_env"
+          if ! python3 -m kgkit.hub ids | grep -qx "${SECTION_ID:-main}"; then echo "none=section switched off"; exit 0; fi
+          echo "section=${SECTION_ID:-main}" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = "workflow_dispatch" ]; then
             echo "since=${SINCE_IN:-183}" >> "$GITHUB_OUTPUT"
             echo "until=${UNTIL_IN:-30}" >> "$GITHUB_OUTPUT"
@@ -66,7 +80,9 @@ jobs:
           SINCE_DAYS: ${{ steps.plan.outputs.since }}
           UNTIL_DAYS: ${{ steps.plan.outputs.until }}
           PAPER_CAP: ${{ inputs.paper_cap }}
+          SECTION: ${{ steps.plan.outputs.section }}
         run: |
+          eval "$(python3 -m kgkit.hub env --id "${SECTION:-main}")"
           git config user.name "kg-nightly"
           git config user.email "kg-nightly@users.noreply.github.com"
           chmod +x run_backfill.sh

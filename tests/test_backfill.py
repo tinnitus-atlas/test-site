@@ -225,7 +225,7 @@ def test_workflow_starts_by_hand_or_after_a_merged_review_and_title_matches_the_
     assert set(on) == {"workflow_dispatch", "pull_request_target"}  # staged chain, approved 24 Nov
     assert wf["concurrency"]["group"] == "nightly"
     script = (ROOT / "run_backfill.sh").read_text()
-    assert 'TITLE="Nightly proposals backfill' in script
+    assert 'TITLE="Nightly proposals ${TAG}backfill' in script
     assert "reports/proposals.json" in (ROOT / "kgkit" / "apply.py").read_text()
 
 
@@ -250,7 +250,7 @@ def test_backfill_chain_runs_one_stage_at_a_time():
 def test_backfill_title_carries_the_window_tag():
     from kgkit.backfill_plan import tag
     script = (ROOT / "run_backfill.sh").read_text()
-    assert 'TITLE="Nightly proposals backfill $SINCE-$UNTIL days' in script
+    assert 'TITLE="Nightly proposals ${TAG}backfill $SINCE-$UNTIL days' in script
     assert tag(183, 30) == "backfill 183-30 days"
 
 

@@ -15,6 +15,9 @@ on:
       cap:
         description: "Most entries per run"
         default: "20"
+      section:
+        description: "Hub section id (empty = the main section)"
+        default: ""
 permissions:
   contents: write
   pull-requests: write
@@ -41,6 +44,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           TRIALS: ${{ inputs.trials }}
           CAP: ${{ inputs.cap }}
+          SECTION_IN: ${{ inputs.section }}
           DRAFTER_BASE_URL: ${{ vars.DRAFTER_BASE_URL }}
           DRAFTER_MODEL: ${{ vars.DRAFTER_MODEL }}
           DRAFTER_API_KEY: ${{ secrets.DRAFTER_API_KEY }}
@@ -48,17 +52,20 @@ jobs:
           git config user.name "kg-nightly"
           git config user.email "kg-nightly@users.noreply.github.com"
           case "${CAP:-20}" in ''|*[!0-9]*) echo "cap must be a whole number"; exit 2;; esac
+          section_env="$(python3 -m kgkit.hub env --id "${SECTION_IN:-main}")" || { echo "unknown section"; exit 2; }
+          eval "$section_env"
           if [ "${MODE:-sources}" = "draft" ]; then
             chmod +x run_drafts.sh
             ./run_drafts.sh "${CAP:-20}" >> "$GITHUB_STEP_SUMMARY"
           else
             args=()
             for t in ${TRIALS:-}; do args+=(--trial "$t"); done
-            python3 -m kgkit.draft --config kit.tinnitus.yaml --records records/tinnitus.records.json --reports reports \
+            mkdir -p "$REPORTS"
+            python3 -m kgkit.draft --config "$CONFIG" --records "$RECORDS" --reports "$REPORTS" \
               --sources-only --cap "${CAP:-20}" "${args[@]}"
             echo "## Draft sources" >> "$GITHUB_STEP_SUMMARY"
-            python3 -c "import json;[print(f\"- {e['record']}: {e.get('url') or e.get('error')}\") for e in json.load(open('reports/draft_sources.json'))]" >> "$GITHUB_STEP_SUMMARY"
+            python3 -c "import json;[print(f\"- {e['record']}: {e.get('url') or e.get('error')}\") for e in json.load(open('$REPORTS/draft_sources.json'))]" >> "$GITHUB_STEP_SUMMARY"
             echo "DRAFT_SOURCES_JSON_BEGIN"
-            cat reports/draft_sources.json
+            cat "$REPORTS/draft_sources.json"
             echo "DRAFT_SOURCES_JSON_END"
           fi

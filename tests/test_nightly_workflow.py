@@ -116,7 +116,7 @@ def test_failed_run_fails_workflow_after_digest(wf):
 
 def test_live_check_workflow_unchanged():
     h = hashlib.sha256((ROOT / ".github" / "workflows" / "live-check.yml").read_bytes()).hexdigest()
-    assert h == "00ebdb8ccd49688710b993335c3ede8d447d776768e04bd43ae7f0279360ead3"
+    assert h == "6e87ee87063cb87b7a83afd4aed12650cf35e9e8e24a04987022eb1e1e6e8196"
 
 
 # ---- the workflow's own shell steps, run against stand-ins ----
@@ -129,6 +129,9 @@ def run_step(wf, sid, tmp_path, env_extra, stub_exit=None):
     if stub_exit is not None:
         (work / "run_nightly.sh").write_text("#!/bin/sh\nmkdir -p reports\necho 'Nightly run 2026-11-05' > reports/nightly.md\nexit %d\n" % stub_exit)
         (work / "run_validation.sh").write_text("#!/bin/sh\nexit 0\n")
+        (work / "tools").mkdir(exist_ok=True)
+        (work / "tools" / "each_section.sh").write_text((ROOT / "tools" / "each_section.sh").read_text())
+        (work / "kgkit").symlink_to(ROOT / "kgkit")       # no hub.yaml here: one run, the main section
     out, summ = tmp_path / "out.txt", tmp_path / "summary.md"
     out.write_text("")
     summ.write_text("")

@@ -6,6 +6,7 @@ is titled "Nightly proposals backfill <since>-<until> days ...". The next stage 
 - no "Nightly proposals" pull request is open (one review at a time).
 
 Usage (from the workflow): python3 -m kgkit.backfill_plan  -> prints "since=..", "until=.." or "none=<reason>".
+Each hub section runs its own chain; CONFIG (a section's settings file) picks it, default the main section.
 Set the repository variable BACKFILL_AUTO to "off" to stop the chain.
 """
 from __future__ import annotations
@@ -22,9 +23,13 @@ def tag(since: int, until: int) -> str:
     return f"backfill {since}-{until} days"
 
 
-def next_stage(prs: list[dict], just_merged: int | None = None) -> tuple[int, int] | str:
+def next_stage(prs: list[dict], just_merged: int | None = None, section: dict | None = None) -> tuple[int, int] | str:
     """prs: [{"number", "title", "state" (OPEN/CLOSED/MERGED)}]. just_merged: the pull request whose merge started
-    this run (search results can still show it as open). Returns (since, until) or the reason nothing runs."""
+    this run (search results can still show it as open). section: kgkit.hub job settings; each section runs its own
+    chain, so only its own pull requests count (default: the main section). Returns (since, until) or the reason."""
+    from . import hub
+    sec = section or {"legacy": True, "id": None}
+    prs = [p for p in prs if hub.owns_title(p.get("title") or "", sec)]
     prs = [dict(p, state="MERGED") if just_merged is not None and p.get("number") == just_merged else p for p in prs]
     if any(p["state"] == "OPEN" and p["title"].startswith("Nightly proposals") for p in prs):
         return "a review is open"
@@ -57,7 +62,9 @@ def main() -> int:
         if p["state"] == "CLOSED_OR_OPEN":
             p["state"] = "CLOSED"
     just = os.environ.get("PR_NUMBER")
-    result = next_stage(list(prs.values()), int(just) if just and just.isdigit() else None)
+    from . import hub
+    sec = hub.section_for(os.environ["CONFIG"]) if os.environ.get("CONFIG") else hub.section()
+    result = next_stage(list(prs.values()), int(just) if just and just.isdigit() else None, sec)
     line = f"since={result[0]}\nuntil={result[1]}" if isinstance(result, tuple) else f"none={result}"
     print(line)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

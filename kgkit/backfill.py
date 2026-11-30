@@ -140,18 +140,20 @@ def papers(records: list[dict], conf: dict, http: Http, start: str, end: str, ca
     return {"status": "ok", "since": start, "until": end, "candidates": found[:cap], "queued": found[cap:]}
 
 
-def open_proposal_keys(runner: Runner) -> set[str]:
-    """Keys of feed proposals already listed in an open proposals pull request."""
+def open_proposal_keys(runner: Runner, section: dict | None = None) -> set[str]:
+    """Keys of feed proposals already listed in an open proposals pull request of this section (default: main)."""
+    from . import hub
     keys: set[str] = set()
+    sec = section or {"legacy": True, "id": None, "reports": "reports"}
     prs = json.loads(runner(["gh", "pr", "list", "--state", "open", "--search", "Nightly proposals in:title",
-                             "--json", "number,headRefName"]) or "[]")
+                             "--json", "number,headRefName,title"]) or "[]")
     for pr in prs:
         head = pr.get("headRefName")
-        if not head:
+        if not head or ("title" in pr and not hub.owns_title(pr.get("title") or "", sec)):
             continue
         runner(["git", "fetch", "-q", "origin", head])
         try:
-            data = json.loads(runner(["git", "show", f"FETCH_HEAD:reports/proposals.json"]) or "{}")
+            data = json.loads(runner(["git", "show", f"FETCH_HEAD:{sec['reports']}/proposals.json"]) or "{}")
         except (subprocess.CalledProcessError, json.JSONDecodeError):
             continue
         for p in data.get("proposals") or []:
@@ -273,7 +275,8 @@ def main(argv: list[str] | None = None, runner: Runner = run_cmd, http: Http | N
     open_keys: set[str] = set()
     if args.open_prs:
         try:
-            open_keys = open_proposal_keys(runner)
+            from . import hub
+            open_keys = open_proposal_keys(runner, hub.section_for(args.config))
         except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError) as exc:
             print(f"error: could not read open proposals pull requests: {exc}", file=sys.stderr)
             return 2

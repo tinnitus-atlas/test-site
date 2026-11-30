@@ -47,6 +47,14 @@ def token_check_env_name(wf):
     return names[0]
 
 
+def add_section_runner(work):
+    """The nightly step runs run_nightly.sh through tools/each_section.sh (no hub.yaml here: one run, main section)."""
+    (work / "tools").mkdir(exist_ok=True)
+    (work / "tools" / "each_section.sh").write_text((ROOT / "tools" / "each_section.sh").read_text())
+    if not (work / "kgkit").exists():
+        (work / "kgkit").symlink_to(ROOT / "kgkit")
+
+
 def run_step(work, script, env_extra, tmp_path):
     out, summ = tmp_path / "out.txt", tmp_path / "summary.md"
     out.write_text("")
@@ -87,9 +95,9 @@ def test_concurrency_is_group_nightly_and_never_cancels(wf):
     assert conc["cancel-in-progress"] is False
 
 
-def test_timeout_is_thirty_minutes(wf):
+def test_timeout_is_sixty_minutes(wf):
     job = next(iter(wf["jobs"].values()))
-    assert job.get("timeout-minutes") == 30
+    assert job.get("timeout-minutes") == 60   # one run per hub section (was 30 with one topic)
 
 
 def test_pinned_actions_are_exactly_the_specified_shas(wf):
@@ -165,6 +173,7 @@ def test_nightly_step_survives_any_exit_code_and_records_it(wf, tmp_path, code):
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     (work / "run_nightly.sh").write_text("#!/bin/sh\necho out line\necho err line >&2\nexit %d\n" % code)
     (work / "run_validation.sh").write_text("#!/bin/sh\nexit 0\n")
+    add_section_runner(work)
     os.chmod(work / "run_nightly.sh", 0o600)  # not executable: the step must chmod +x it itself
     r, out, _ = run_step(work, step(wf, "nightly")["run"], {}, tmp_path)
     assert r.returncode == 0, r.stderr
@@ -178,6 +187,7 @@ def test_nightly_step_swallows_a_run_that_prints_a_lot(wf, tmp_path):
     body = "\n".join("progress %d" % i for i in range(50_000))
     (work / "run_nightly.sh").write_text("#!/bin/sh\nprintf '%s\\n' '%s'\nexit 1\n" % ("%s", body))
     (work / "run_validation.sh").write_text("#!/bin/sh\nexit 0\n")
+    add_section_runner(work)
     r, out, _ = run_step(work, step(wf, "nightly")["run"], {}, tmp_path)
     assert r.returncode == 0, r.stderr
     assert "code=1" in out
