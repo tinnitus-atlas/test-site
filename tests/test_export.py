@@ -25,6 +25,7 @@ def run(tmp_path, records=None, config=None, extra=()):
         rec_path.write_text(json.dumps(records) if not isinstance(records, str) else records)
     if config is not None:
         cfg_path = tmp_path / "kit.yaml"
+        (tmp_path / "fields.tinnitus.yaml").write_text((Path(__file__).resolve().parents[1] / "fields.tinnitus.yaml").read_text())  # fields_file sits next to the settings
         cfg_path.write_text(yaml.safe_dump(config))
     out = tmp_path / "out"
     code = ex.main(["--config", str(cfg_path), "--records", str(rec_path), "--out", str(out),

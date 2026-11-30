@@ -140,6 +140,7 @@ def test_launch_mode_is_indexable(tmp_path):
     cfg = yaml.safe_load(CFG_PATH.read_text())
     cfg["site"]["test_site"] = False
     cfg_path = tmp_path / "kit.yaml"
+    (tmp_path / "fields.tinnitus.yaml").write_text((Path(__file__).resolve().parents[1] / "fields.tinnitus.yaml").read_text())  # fields_file sits next to the settings
     cfg_path.write_text(yaml.safe_dump(cfg))
     out = tmp_path / "public"
     assert build_site.main(["--config", str(cfg_path), "--records", str(REC_PATH), "--out", str(out), "--exports", str(tmp_path / "x")]) == 0
@@ -186,6 +187,7 @@ def launched(tmp_path, **site):
     cfg["site"].update({"test_site": False, **site})
     tmp_path.mkdir(parents=True, exist_ok=True)
     cfg_path = tmp_path / "kit.yaml"
+    (tmp_path / "fields.tinnitus.yaml").write_text((Path(__file__).resolve().parents[1] / "fields.tinnitus.yaml").read_text())  # fields_file sits next to the settings
     cfg_path.write_text(yaml.safe_dump(cfg))
     out = tmp_path / "public"
     assert build_site.main(["--config", str(cfg_path), "--records", str(REC_PATH), "--out", str(out), "--exports", str(tmp_path / "x")]) == 0

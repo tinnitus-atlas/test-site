@@ -138,3 +138,52 @@ collections:
           - automated_agent
           - manual_validation_of_automated_agent
           default: manual_agent
+- name: settings
+  label: Evidence fields
+  description: >-
+    What the extraction step looks for in each trial or paper. A new field starts as draft (tested on the fixed test
+    set and reported only); set it to active to show it on record pages and propose its values for review.
+  files:
+  - name: tinnitus_fields
+    label: Tinnitus evidence fields
+    file: fields.tinnitus.yaml
+    format: yaml
+    fields:
+    - label: Fields
+      label_singular: Field
+      name: fields
+      widget: list
+      summary: '{{fields.label}} ({{fields.status}})'
+      fields:
+      - label: Key (lower case letters, digits and underscores; never change it once used)
+        name: key
+        widget: string
+        pattern: ['^[a-z][a-z0-9_]*$', 'Use lower case letters, digits and underscores, starting with a letter']
+      - label: Label shown on the site
+        name: label
+        widget: string
+      - label: Type
+        name: type
+        widget: select
+        options: [text, number, choice, list]
+      - label: Status
+        name: status
+        widget: select
+        options:
+        - {label: 'Draft (test only)', value: draft}
+        - {label: 'Active (shown and proposed)', value: active}
+        - {label: 'Off', value: 'off'}
+        default: draft
+      - label: Record kinds it applies to
+        name: applies_to
+        widget: select
+        multiple: true
+        options: [trial, paper]
+        default: [trial, paper]
+      - label: Choices (only for type choice)
+        name: options
+        widget: list
+        required: false
+      - label: Instruction for the extractor (one plain question or sentence)
+        name: instruction
+        widget: text

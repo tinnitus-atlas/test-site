@@ -39,6 +39,25 @@ def load_config(path: str | Path) -> dict:
     for key in ("project", "kinds", "predicates"):
         if key not in cfg:
             raise KitError(f"Configuration is missing the '{key}' section")
+    if cfg.get("fields_file"):
+        # The field registry may live in its own file (next to the settings file), so the editor can change it
+        # without rewriting the settings file. The file holds {fields: [...]}.
+        if "fields" in cfg:
+            raise KitError("Configuration has both 'fields' and 'fields_file'; keep one")
+        ff = Path(path).resolve().parent / str(cfg["fields_file"])
+        if ".." in Path(str(cfg["fields_file"])).parts:
+            raise KitError("fields_file must sit next to the settings file or below it")
+        try:
+            data = yaml.safe_load(ff.read_text(encoding="utf-8")) or {}
+        except FileNotFoundError as exc:
+            raise KitError(f"fields_file not found: {ff}") from exc
+        if not isinstance(data, dict) or not isinstance(data.get("fields") or [], list):
+            raise KitError(f"fields_file {ff.name} must hold 'fields:' with a list")
+        fields = data.get("fields") or []
+        for f in fields:
+            if isinstance(f, dict) and f.get("status") is False:
+                f["status"] = "off"           # YAML reads a bare off as false
+        cfg["fields"] = fields
     return cfg
 
 

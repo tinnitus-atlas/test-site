@@ -232,3 +232,71 @@ def test_studio_job_always_reports_but_only_from_the_studio():
     import plistlib
     plist = plistlib.loads((ROOT / "tools" / "studio" / "drafting.plist.template").read_bytes())
     assert "/opt/homebrew/bin" in plist["EnvironmentVariables"]["PATH"]
+
+
+# ---- editor: evidence fields screen and the no-silent-loss guard ----
+
+def test_field_registry_lives_in_its_own_file_and_loads_as_before():
+    from kgkit.common import load_config
+    from kgkit import extract
+    raw = yaml.safe_load((ROOT / "kit.tinnitus.yaml").read_text())
+    assert raw["fields_file"] == "fields.tinnitus.yaml" and "fields" not in raw
+    cfg = load_config(ROOT / "kit.tinnitus.yaml")
+    assert len(cfg["fields"]) == 13 and cfg["fields"][0]["key"] == "study_design"
+    assert len(extract.registry(cfg)) == 13
+
+
+def test_fields_file_rules(tmp_path):
+    from kgkit.common import load_config
+    base = yaml.safe_load((ROOT / "kit.tinnitus.yaml").read_text())
+    def cfg_with(extra, fields_text=None):
+        c = {**base, "fields_file": "f.yaml", **extra}
+        (tmp_path / "kit.yaml").write_text(yaml.safe_dump(c))
+        if fields_text is not None:
+            (tmp_path / "f.yaml").write_text(fields_text)
+        return tmp_path / "kit.yaml"
+    assert load_config(cfg_with({}, "fields:\n- {key: a, status: off}\n"))["fields"][0]["status"] == "off"   # bare off
+    with pytest.raises(KitError, match="both"):
+        load_config(cfg_with({"fields": []}))
+    with pytest.raises(KitError, match="next to"):
+        load_config(cfg_with({"fields_file": "../x.yaml"}))
+    with pytest.raises(KitError, match="must hold"):
+        load_config(cfg_with({}, "- a\n- b\n"))
+
+
+def test_editor_has_an_evidence_fields_screen_matching_the_registry_rules():
+    from kgkit import extract
+    admin = yaml.safe_load((ROOT / "site" / "admin" / "config.yml").read_text())
+    screen = next(c for c in admin["collections"] if c["name"] == "settings")["files"][0]
+    assert screen["file"] == "fields.tinnitus.yaml" and screen["format"] == "yaml"
+    sub = {f["name"]: f for f in screen["fields"][0]["fields"]}
+    assert set(sub["type"]["options"]) == extract.TYPES
+    assert {o["value"] for o in sub["status"]["options"]} == extract.STATUSES
+    # every key a field entry uses is on the screen, so a save never drops one
+    used = {k for f in yaml.safe_load((ROOT / "fields.tinnitus.yaml").read_text())["fields"] for k in f}
+    assert used <= set(sub)
+
+
+def test_lost_keys_finds_data_the_editor_would_drop():
+    old = {"records": [{"id": "a", "name": "A", "facts": {"x": 1}, "sources": [{"url": "u", "accessed": "d"}]},
+                       {"id": "b", "name": "B"}]}
+    same = json.loads(json.dumps(old))
+    assert shipit.lost_keys(old, same) == []
+    edited = json.loads(json.dumps(old))
+    del edited["records"][0]["facts"]
+    del edited["records"][0]["sources"][0]["accessed"]
+    edited["records"][1]["name"] = "B2"
+    assert shipit.lost_keys(old, edited) == ["records[a].facts", "records[a].sources[0].accessed"]
+    removed = {"records": [old["records"][1]]}             # a record removed on purpose is not a loss
+    assert shipit.lost_keys(old, removed) == []
+
+
+def test_editor_save_that_drops_data_is_never_merged():
+    pr = {"head": {"ref": "edits", "sha": "h", "repo": {"full_name": "o/r"}}, "base": {"ref": "main", "repo": {"full_name": "o/r"}},
+          "user": {"login": "owner"}, "title": "Edits from the editor"}
+    assert shipit.decide(pr, default_branch="main", bot="bot", approved="f", current="f", behind_by=0,
+                         touches_workflows=False, tests="success", dropped=True) == ("note", "dropped-h")
+    assert shipit.decide(pr, default_branch="main", bot="bot", approved="f", current="f", behind_by=0,
+                         touches_workflows=False, tests="success")[0] == "merge"
+    assert shipit.edit_losses(None, dict(pr, head=dict(pr["head"], ref="other")), {}) == []
+    assert shipit.edit_losses(None, pr, {}) == ["(could not find where the edit started)"]   # fails closed
