@@ -13,8 +13,10 @@ for v in "$SINCE" "$UNTIL" "$CAP"; do
   case "$v" in ''|*[!0-9]*) echo "Backfill FAILED: window and cap must be whole numbers" ; exit 2;; esac
 done
 
-CONFIG="${CONFIG:-kit.tinnitus.yaml}"
-RECORDS="${RECORDS:-records/tinnitus.records.json}"
+# Default: the hub's main section (hub.yaml); tools/each_section.sh sets these for every section.
+[ -n "${CONFIG:-}" ] || eval "$(python3 -m kgkit.hub env 2>/dev/null | grep -E '^export (CONFIG|RECORDS)=')"
+CONFIG="${CONFIG:-kit.yaml}"
+RECORDS="${RECORDS:-records/records.json}"
 REPORTS="${REPORTS:-reports}"
 TAG="${SECTION_TAG:-}"            # "" for the main section, "[<id>] " for another hub section (kgkit/hub.py)
 BS="${BRANCH_SECTION:-}"

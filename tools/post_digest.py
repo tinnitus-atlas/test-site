@@ -131,7 +131,7 @@ def build_digest(report: str | None, exit_code: int, log_tail: str = "") -> str:
     return _normal_digest(report)
 
 
-USER_AGENT = "kg-nightly-digest/1.0 (+https://github.com/tinnitus-atlas/test-site)"
+USER_AGENT = "kg-nightly-digest/1.0"
 
 
 def post(text: str, url: str, timeout: float = 15) -> bool:

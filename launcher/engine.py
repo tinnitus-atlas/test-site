@@ -254,7 +254,7 @@ def starter_records(p: dict, today: str) -> list[dict]:
     return out
 
 
-def section_settings(p: dict, base: dict, hub_base_url: str = "") -> dict:
+def section_settings(p: dict, base: dict, hub_base_url: str = "", repo_url: str = "", standalone: bool = False) -> dict:
     """The section's settings file: the main section's settings with only the topic-specific parts replaced."""
     cfg = copy.deepcopy(base)
     sid, prefix = p["id"], p["prefix"]
@@ -277,8 +277,15 @@ def section_settings(p: dict, base: dict, hub_base_url: str = "") -> dict:
     codes["required"] = {k: v for k, v in req.items() if v}
     codes["other_records"] = []
     site = cfg.setdefault("site", {})
-    if hub_base_url:
+    if standalone:
+        site["base_url"] = hub_base_url.rstrip("/")                  # the whole site
+        for k in ("contact_email", "analytics_token"):
+            site[k] = ""                                             # the new owner's own, set later
+        site["clinical_review"] = False
+    elif hub_base_url:
         site["base_url"] = f"{hub_base_url.rstrip('/')}/{sid}"     # the section's address inside the hub
+    if repo_url:
+        site["repo_url"] = repo_url
     site.update({"title": p["title"], "tagline": p["tagline"], "subject": p["subject"], "test_site": True,
                  "urgent_care": p["urgent_care"]["text"], "urgent_care_source": p["urgent_care"]["source_url"]})
     return cfg
@@ -337,8 +344,133 @@ def section_files(p: dict, read: Callable[[str], str | None] | Path, today: str 
         "hub.yaml": hub_text(hub_raw, sid, f"{folder}/kit.yaml", f"{folder}/records.json"),
     }
     if fields_text:
-        files[f"{folder}/fields.yaml"] = fields_text
+        body = "\n".join(ln for ln in fields_text.splitlines() if not ln.startswith("#")).lstrip("\n")
+        files[f"{folder}/fields.yaml"] = (f"# Evidence fields for the {p['title']} section: what the extraction step looks for in\n"
+                                          "# each trial or paper. status: draft = tested only, active = shown and proposed, off = not\n"
+                                          "# used. Edit them in the editor at /admin/ (Evidence fields).\n" + body + "\n")
     return files
+
+
+# ---- a new standalone site (steps 2 GitHub, 3 Hosting, 5 First build) -----------------------------------------------
+
+# What the key for a new site may do: create the repository, write its files and automation, open pull requests and
+# start the first nightly run. Chosen under "All repositories" because the repository does not exist yet.
+SITE_KEY_PERMISSIONS = {"administration": "write", "contents": "write", "workflows": "write",
+                        "pull_requests": "write", "actions": "write"}
+BUILD_COMMAND = "pip install pyyaml==6.0.2 && python3 site/build_site.py --out public"
+
+
+def site_key_url(owner: str = "", days: int = 7) -> str:
+    """GitHub's page for a new fine-grained key, with the permissions a new site needs filled in."""
+    params = {"name": "Atlas launcher", "description": "Creates and sets up a new Atlas site; delete when done",
+              "expires_in": str(days), **SITE_KEY_PERMISSIONS, **({"target_name": owner} if owner else {})}
+    return "https://github.com/settings/personal-access-tokens/new?" + urllib.parse.urlencode(params)
+
+
+def site_files(p: dict, engine_files: dict, read: Callable[[str], str | None], repo: str, site_url: str,
+               today: str | None = None) -> dict[str, bytes]:
+    """Every file of a new standalone site: the engine plus the topic (settings, fields, starter records)."""
+    from . import template
+    if not p.get("ready"):
+        raise LauncherError("Some checks still block the first build; fix them in step 1 first.")
+    today = today or dt.date.today().isoformat()
+    sec = section_files(p, read, today)
+    hub = yaml.safe_load(read("hub.yaml") or "") or {}
+    main = next((s for s in hub.get("sections") or [] if s["id"] == hub.get("legacy_root")), None) or (hub.get("sections") or [{}])[0]
+    base = yaml.safe_load(read(main.get("config", "")) or "") or {}
+    sec[f"topics/{p['id']}/kit.yaml"] = (f"# Settings for {p['title']}, made by the launcher on {today}.\n"
+                                         + yaml.safe_dump(section_settings(p, base, site_url, f"https://github.com/{repo}", True),
+                                                          sort_keys=False, allow_unicode=True, width=110))
+    return template.new_site_files(p, engine_files, sec, repo, site_url)
+
+
+def account(gh: "GitHub") -> str:
+    user = gh.request("GET", "/user")
+    if not user or not user.get("login"):
+        raise LauncherError("GitHub did not accept the key. Create it again from the Create a key button and paste it.")
+    return user["login"]
+
+
+def create_repository(gh: "GitHub", owner: str, name: str, private: bool, description: str) -> str:
+    """Create the new site's repository (with a first commit, so files can be added in one go). Returns owner/name.
+    If GitHub refuses, the message says how to create it by hand; the next step then fills it."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", name or ""):
+        raise LauncherError("Choose a repository name of letters, digits, dashes or dots.")
+    login = account(gh)
+    if gh.request("GET", f"/repos/{owner or login}/{name}"):
+        return f"{owner or login}/{name}"                      # already there (created by hand, or a second try)
+    body = {"name": name, "private": private, "auto_init": True, "description": description[:300]}
+    path = "/user/repos" if not owner or owner == login else f"/orgs/{owner}/repos"
+    try:
+        made = gh.request("POST", path, body)
+    except LauncherError as exc:
+        raise LauncherError(f"GitHub did not let the key create the repository ({exc}). Create it yourself: open "
+                            f"github.com/new, name it {name}, tick 'Add a README file', click Create repository, then "
+                            "press this button again.") from exc
+    return made["full_name"]
+
+
+def push_files(gh: "GitHub", files: dict[str, bytes], message: str) -> str:
+    """Add every file in one commit on main (blobs, one tree, one commit). Returns the commit's id."""
+    from . import template
+    ref = gh.request("GET", f"/repos/{gh.repo}/git/ref/heads/main")
+    if not ref:
+        raise LauncherError("The new repository has no main branch yet. Wait a few seconds and press the button again.")
+    parent = ref["object"]["sha"]
+    base_tree = gh.request("GET", f"/repos/{gh.repo}/git/commits/{parent}")["tree"]["sha"]
+    entries = []
+    for path, data in sorted(files.items()):
+        blob = gh.request("POST", f"/repos/{gh.repo}/git/blobs", {"content": template.b64(data), "encoding": "base64"})
+        entries.append({"path": path, "mode": "100755" if path.endswith(".sh") else "100644", "type": "blob",
+                        "sha": blob["sha"]})
+    tree = gh.request("POST", f"/repos/{gh.repo}/git/trees", {"base_tree": base_tree, "tree": entries})
+    commit = gh.request("POST", f"/repos/{gh.repo}/git/commits", {"message": message, "tree": tree["sha"], "parents": [parent]})
+    gh.request("PATCH", f"/repos/{gh.repo}/git/refs/heads/main", {"sha": commit["sha"]})
+    return commit["sha"]
+
+
+def allow_automation(gh: "GitHub") -> None:
+    """Let the site's own workflows write and open pull requests (the nightly review needs both)."""
+    gh.request("PUT", f"/repos/{gh.repo}/actions/permissions/workflow",
+               {"default_workflow_permissions": "write", "can_approve_pull_request_reviews": True})
+
+
+def hosting_steps(repo: str, project: str) -> dict:
+    """What to click and paste in Cloudflare Pages (free plan), with the values to copy."""
+    return {"open": "https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/pages",
+            "steps": ["Sign in to Cloudflare (or create a free account).",
+                      "Workers & Pages > Create application > the Pages tab > Import an existing Git repository.",
+                      f"Connect GitHub when asked, choose {repo}, then Begin setup.",
+                      "Paste the values below, then Save and Deploy. The first build takes about a minute."],
+            "values": {"Project name": project, "Production branch": "main", "Framework preset": "None",
+                       "Build command": BUILD_COMMAND, "Build output directory": "public"},
+            "address": f"https://{project}.pages.dev"}
+
+
+def site_live(url: str, get: Callable[[str], int] | None = None) -> bool:
+    """True when the site's address answers (the first deploy finished)."""
+    def head(u: str) -> int:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "atlas-launcher"}), timeout=20) as r:
+                return r.status
+        except urllib.error.HTTPError as exc:
+            return exc.code
+        except Exception:  # noqa: BLE001
+            return 0
+    return (get or head)(url.rstrip("/") + "/") == 200
+
+
+def start_first_run(gh: "GitHub") -> None:
+    """Start the nightly job now (checks, feeds, first review pull request) instead of waiting for the night."""
+    gh.request("POST", f"/repos/{gh.repo}/actions/workflows/nightly.yml/dispatches", {"ref": "main"})
+
+
+def last_run(gh: "GitHub") -> dict | None:
+    runs = (gh.get("/actions/workflows/nightly.yml/runs?per_page=1") or {}).get("workflow_runs") or []
+    if not runs:
+        return None
+    r = runs[0]
+    return {"when": r.get("created_at"), "status": r.get("status"), "result": r.get("conclusion"), "url": r.get("html_url")}
 
 
 # ---- GitHub (web API only) -------------------------------------------------------------------------------------
@@ -347,7 +479,7 @@ class GitHub:
     """The few GitHub calls the launcher makes, with a token the owner pasted under Connect. Tests pass `request`."""
 
     def __init__(self, repo: str, token: str, request: Callable | None = None):
-        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo or ""):
+        if repo != "" and not re.fullmatch(r"[\w.-]+/[\w.-]+", repo or ""):
             raise LauncherError("Enter the repository as owner/name, for example my-org/my-atlas.")
         if not token:
             raise LauncherError("No GitHub key: create one under Connect (repository contents and pull requests: "

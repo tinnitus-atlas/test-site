@@ -19,8 +19,9 @@ if [ -z "${CONFIG:-}" ] && [ "${NO_GIT:-0}" != "1" ] && command -v gh >/dev/null
 fi
 TAG="${SECTION_TAG:-}"
 BS="${BRANCH_SECTION:-}"
-CONFIG="${CONFIG:-kit.tinnitus.yaml}"
-RECORDS="${RECORDS:-records/tinnitus.records.json}"
+[ -n "${CONFIG:-}" ] || eval "$(python3 -m kgkit.hub env 2>/dev/null | grep -E '^export (CONFIG|RECORDS)=')"
+CONFIG="${CONFIG:-kit.yaml}"
+RECORDS="${RECORDS:-records/records.json}"
 REPORTS="${REPORTS:-reports}"
 LOG="$REPORTS/rereview.log"
 mkdir -p "$REPORTS"

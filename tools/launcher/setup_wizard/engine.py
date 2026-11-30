@@ -107,10 +107,12 @@ def manifest(app_name: str, repo: str, base_url: str) -> dict:
             "description": "Merges a pull request after the owner ticks Ship it and the tests pass."}
 
 
-def create_app_form(owner: str, app_name: str, repo: str, base_url: str, state: str) -> str:
-    """A page that sends the person straight to GitHub's pre-filled 'Create GitHub App' page for the organisation."""
-    action = (f"https://github.com/organizations/{urllib.parse.quote(owner)}/settings/apps/new?"
-              + urllib.parse.urlencode({"state": state}))
+def create_app_form(owner: str, app_name: str, repo: str, base_url: str, state: str, personal: bool = False) -> str:
+    """A page that sends the person straight to GitHub's pre-filled 'Create GitHub App' page for the organisation
+    (or, for a repository owned by a personal account, the account's own page)."""
+    where = "https://github.com/settings/apps/new?" if personal else \
+        f"https://github.com/organizations/{urllib.parse.quote(owner)}/settings/apps/new?"
+    action = where + urllib.parse.urlencode({"state": state})
     value = json.dumps(manifest(app_name, repo, base_url)).replace("&", "&amp;").replace('"', "&quot;")
     return ("<!doctype html><meta charset='utf-8'><title>Opening GitHub</title>"
             f"<form id='f' method='post' action='{action}'><input type='hidden' name='manifest' value=\"{value}\">"

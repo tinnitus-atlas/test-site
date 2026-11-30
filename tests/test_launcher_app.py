@@ -136,3 +136,113 @@ def test_server_refuses_other_hosts_and_missing_token(app):
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(req)
     assert e.value.code == 403
+
+
+def test_new_site_flow_in_the_browser(app, monkeypatch):
+    """Create a new site: topic, key, repository filled in one commit, hosting values, live check, first run."""
+    url, state = app
+    made = {"blobs": 0, "tree": None, "ref": None, "repo": None, "dispatch": False, "perm": None}
+
+    def gh_request(self, method, path, body=None):
+        if path == "/user":
+            return {"login": "someone"}
+        if method == "GET" and path == "/repos/someone/visceral-fat":
+            return None
+        if method == "POST" and path == "/user/repos":
+            made["repo"] = body
+            return {"full_name": "someone/visceral-fat"}
+        if method == "GET" and path.endswith("/git/ref/heads/main"):
+            return {"object": {"sha": "c0"}}
+        if method == "GET" and "/git/commits/" in path:
+            return {"tree": {"sha": "t0"}}
+        if method == "POST" and path.endswith("/git/blobs"):
+            made["blobs"] += 1
+            return {"sha": f"b{made['blobs']}"}
+        if method == "POST" and path.endswith("/git/trees"):
+            made["tree"] = body
+            return {"sha": "t1"}
+        if method == "POST" and path.endswith("/git/commits"):
+            return {"sha": "c1"}
+        if method == "PATCH" and path.endswith("/git/refs/heads/main"):
+            made["ref"] = body
+            return {}
+        if method == "PUT" and path.endswith("/actions/permissions/workflow"):
+            made["perm"] = body
+            return {}
+        if method == "POST" and path.endswith("/dispatches"):
+            made["dispatch"] = True
+            return {}
+        if "nightly.yml/runs" in path:
+            return {"workflow_runs": [{"created_at": "2026-12-01T10:00:00Z", "status": "completed", "conclusion": "success", "html_url": "r"}]}
+        return None
+    monkeypatch.setattr(engine.GitHub, "__init__", lambda self, repo, token, request=None: (setattr(self, "repo", repo), setattr(self, "token", token), setattr(self, "request", lambda m, p, b=None: gh_request(self, m, p, b)))[0])
+    monkeypatch.setattr(engine, "site_live", lambda address, get=None: True)
+    store.save({"model_url": "http://localhost:1234/v1", "model_name": "m", "repo": "o/atlas"})
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path="/usr/bin/google-chrome") if Path("/usr/bin/google-chrome").exists() else p.chromium.launch()
+        page = b.new_page()
+        page.goto(url + "#new")
+        page.click("[data-mode=site]")
+        page.fill("#tp", "visceral fat")
+        page.fill("#sid", "visceral-fat")
+        page.click("#propose")
+        page.wait_for_selector("#sk", timeout=15000)
+        page.fill("#sk", "github_pat_" + "x" * 40)
+        page.click("#sitekey")
+        page.wait_for_selector("text=Signed in as someone", timeout=15000)
+        page.click("#sitegh")
+        page.wait_for_selector("text=Repository ready", timeout=30000)
+        assert made["repo"]["name"] == "visceral-fat" and made["repo"]["auto_init"] is True and made["repo"]["private"] is True
+        paths = {e["path"]: e["mode"] for e in made["tree"]["tree"]}
+        assert "topics/visceral-fat/kit.yaml" in paths and "hub.yaml" in paths and "kgkit/hub.py" in paths
+        assert paths["run_nightly.sh"] == "100755" and not any(p.startswith(("records/", "tests/", "reports/")) for p in paths)
+        assert "kit.tinnitus.yaml" not in paths and made["ref"] == {"sha": "c1"}
+        assert made["perm"]["default_workflow_permissions"] == "write"
+        assert page.is_visible("text=pip install pyyaml==6.0.2 && python3 site/build_site.py --out public")
+        page.click("#sitelive")
+        page.wait_for_selector("text=Live at https://visceral-fat.pages.dev", timeout=15000)
+        page.click("#siterun")
+        page.wait_for_selector("#siterunst:not([disabled])", timeout=15000)
+        assert made["dispatch"]
+        page.click("#siterunst")
+        page.wait_for_selector("text=open the run", timeout=15000)
+        b.close()
+
+
+def test_new_site_files_are_complete_and_topic_clean():
+    """The files of a new site build a working site of their own, with nothing of this repository's topic."""
+    import subprocess
+    import yaml as _yaml
+    from launcher import template
+    p = engine.check(engine.propose("visceral fat", lambda prompt: ANSWER, section_id="visceral-fat"),
+                     lambda u: next(({"_embedded": {"terms": [v]}} for k, v in TERMS.items() if k in u), {"_embedded": {"terms": []}}))
+    files = engine.site_files(p, template.local_files(), engine.local_reader(ROOT), "someone/visceral-fat",
+                              "https://visceral-fat.pages.dev", "2026-12-01")
+    with tempfile_dir() as t:
+        for path, data in files.items():
+            (t / path).parent.mkdir(parents=True, exist_ok=True)
+            (t / path).write_bytes(data)
+        r = subprocess.run([sys.executable, "site/build_site.py", "--out", str(t / "public")], cwd=t, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        admin = _yaml.safe_load((t / "public/admin/config.yml").read_text())
+        assert admin["backend"]["repo"] == "someone/visceral-fat" and admin["site_url"] == "https://visceral-fat.pages.dev"
+        assert [c["files"][0]["file"] for c in admin["collections"]] == ["topics/visceral-fat/records.json", "topics/visceral-fat/fields.yaml"]
+        cfg = _yaml.safe_load((t / "topics/visceral-fat/kit.yaml").read_text())
+        assert cfg["site"]["repo_url"] == "https://github.com/someone/visceral-fat" and cfg["site"]["contact_email"] == ""
+        env = subprocess.run([sys.executable, "-m", "kgkit.hub", "env"], cwd=t, capture_output=True, text=True,
+                             env={"PYTHONPATH": str(t), "PATH": "/usr/bin:/bin"})
+        assert "topics/visceral-fat/kit.yaml" in env.stdout
+        leaks = [p for p, d in files.items() if template.is_text(d) and b"tinnitus" in d.lower()
+                 and not p.startswith("docs/") and p not in ("kgkit/extract.py", "kgkit/launch_check.py", "kgkit/summary_check.py",
+                                                            "export_biolink.py", "site/build_site.py", "launcher/engine.py")]
+        assert leaks == [], leaks
+
+
+class tempfile_dir:
+    def __enter__(self):
+        import tempfile
+        self.d = tempfile.TemporaryDirectory()
+        return Path(self.d.name)
+
+    def __exit__(self, *a):
+        self.d.cleanup()

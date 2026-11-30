@@ -1,7 +1,7 @@
 # Launcher: stand up a new condition site in a few clicks
 
 Goal: anyone can create a cited, nightly-checked site like this one for another condition or topic, without
-the command line. Status: specification (26 Nov 2026). Nothing built yet beyond the Ship it setup wizard.
+the command line. Status (1 Dec 2026): built as a local app in `launcher/` (see its README): new section in a hub, and a new standalone site in five steps. Payment and the double-click app come next.
 
 ## What the person sees
 One page with five steps, each with a Connect button, a field to paste what it asks for, and a check mark when

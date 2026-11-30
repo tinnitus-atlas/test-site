@@ -3,8 +3,7 @@
 # the proposals, and write reports/nightly.md for the scheduler to post.
 #
 # Env (all optional):
-#   CONFIG   default kit.tinnitus.yaml
-#   RECORDS  default records/tinnitus.records.json
+#   CONFIG, RECORDS  default: the hub's main section (hub.yaml)
 #   REPORTS, OUT, SECTION_TAG, BRANCH_SECTION  set per hub section by tools/each_section.sh (python3 -m kgkit.hub env);
 #            empty for the main section, which keeps its original names
 #   NO_GIT=1 skip git pull, branch and pull request (local runs and tests)
@@ -12,8 +11,10 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
-CONFIG="${CONFIG:-kit.tinnitus.yaml}"
-RECORDS="${RECORDS:-records/tinnitus.records.json}"
+# Default: the hub's main section (hub.yaml); tools/each_section.sh sets these for every section.
+[ -n "${CONFIG:-}" ] || eval "$(python3 -m kgkit.hub env 2>/dev/null | grep -E '^export (CONFIG|RECORDS)=')"
+CONFIG="${CONFIG:-kit.yaml}"
+RECORDS="${RECORDS:-records/records.json}"
 REPORTS="${REPORTS:-reports}"
 TAG="${SECTION_TAG:-}"            # "" for the main section, "[<id>] " for another hub section
 BS="${BRANCH_SECTION:-}"          # "" or "<id>/"
