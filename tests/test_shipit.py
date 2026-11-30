@@ -370,7 +370,7 @@ def test_nightly_opens_a_fresh_review_when_todays_was_closed(tmp_path):
                     'exit 0; fi\nexit 1\n')
     stub.chmod(0o755)
     text = (ROOT / "run_nightly.sh").read_text()
-    block = text[text.index('  BRANCH="proposals/$DAY"'):text.index('  {\n    git checkout -q -B "$BRANCH"')]
+    block = text[text.index('  BRANCH="proposals/${BS}$DAY"'):text.index('  {\n    git checkout -q -B "$BRANCH"')]
     out = subprocess.run(["bash", "-c", 'DAY=2026-11-24\n' + block + '\necho "$BRANCH"'], capture_output=True,
                          text=True, env={"PATH": f"{tmp_path}:{os.environ['PATH']}"}).stdout.strip()
     assert out.startswith("proposals/2026-11-24-") and len(out) == len("proposals/2026-11-24-1530")

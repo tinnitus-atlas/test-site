@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import proposals
+from . import hub, proposals
 from .apply import get_field, report_at, run_cmd
 from .common import KitError, load_config, load_records, write_report
 from .decisions import key_of, load_history
@@ -41,15 +41,17 @@ def already_in_graph(p: dict, records: list[dict]) -> bool:
 
 
 def build(records: list[dict], cfg: dict, number: int, runner, reports_dir, only_skipped: bool, history: list[dict],
-          open_keys: set[str] | None = None) -> dict:
+          open_keys: set[str] | None = None, section: dict | None = None) -> dict:
     info = json.loads(runner(["gh", "pr", "view", str(number), "--json", "number,title,state,mergeCommit,headRefOid"]))
     commit = (info.get("mergeCommit") or {}).get("oid") or info.get("headRefOid")
     if not commit:
         raise KitError(f"pull request #{number} has no commit to read")
     if not str(info.get("title") or "").startswith("Nightly proposals"):
         raise KitError(f"pull request #{number} is not a proposals pull request")
+    if section is not None and not hub.owns_title(str(info.get("title") or ""), section):
+        raise KitError(f"pull request #{number} belongs to another section; run the re-review with that section's settings")
     runner(["git", "fetch", "-q", "origin", commit])
-    old = report_at(runner, commit).get("proposals", [])
+    old = report_at(runner, commit, section).get("proposals", [])
     decided = {h["key"]: h["decision"] for h in history if h.get("pull_request") == number}
     keep, dropped = [], {"in_graph": 0, "not_skipped": 0, "in_open_pull_request": 0}
     for p in old:
@@ -89,8 +91,9 @@ def main(argv: list[str] | None = None, runner=None) -> int:
         records = load_records(args.records)
         from .backfill import open_proposal_keys
         run = runner or run_cmd
+        sec = hub.section_for(args.config)
         res = build(records, cfg, args.pr, run, args.reports, args.only_skipped, load_history(args.records),
-                    open_proposal_keys(run))
+                    open_proposal_keys(run, sec), sec)
     except KitError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

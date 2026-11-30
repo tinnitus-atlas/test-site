@@ -5,6 +5,8 @@
 # Env (all optional):
 #   CONFIG   default kit.tinnitus.yaml
 #   RECORDS  default records/tinnitus.records.json
+#   REPORTS, OUT, SECTION_TAG, BRANCH_SECTION  set per hub section by tools/each_section.sh (python3 -m kgkit.hub env);
+#            empty for the main section, which keeps its original names
 #   NO_GIT=1 skip git pull, branch and pull request (local runs and tests)
 # Exit: 0 all clear; 1 blocking findings (records held, freshness breach or export errors); 2 the run itself failed
 set -uo pipefail
@@ -12,8 +14,12 @@ cd "$(dirname "$0")"
 
 CONFIG="${CONFIG:-kit.tinnitus.yaml}"
 RECORDS="${RECORDS:-records/tinnitus.records.json}"
-REPORTS="reports"
+REPORTS="${REPORTS:-reports}"
+TAG="${SECTION_TAG:-}"            # "" for the main section, "[<id>] " for another hub section
+BS="${BRANCH_SECTION:-}"          # "" or "<id>/"
 DAY="$(date +%Y-%m-%d)"
+# jq test for "this section's pull request": untagged titles belong to the main section, tagged ones to theirs.
+if [ -n "$TAG" ]; then MINE="(.title | contains(\"$TAG\"))"; else MINE="(.title | test(\" \\\\[[a-z0-9-]+\\\\] \") | not)"; fi
 mkdir -p "$REPORTS"
 LOG="$REPORTS/nightly.log"
 : > "$LOG"
@@ -29,7 +35,8 @@ if [ "${NO_GIT:-0}" != "1" ]; then
   # Do not apply the same proposals twice while the previous apply pull request is still open.
   OPEN_APPLY=0
   if command -v gh >/dev/null 2>&1; then
-    OPEN_APPLY="$(gh pr list --state open --search "Apply approved proposals in:title" --json number -q length 2>/dev/null || echo 0)"
+    OPEN_APPLY="$(gh pr list --state open --search "Apply approved proposals in:title" --json number,title \
+                  -q "[.[] | select($MINE)] | length" 2>/dev/null || echo 0)"
   fi
   case "$OPEN_APPLY" in
     ''|*[!0-9]*) OPEN_APPLY=0;;
@@ -54,7 +61,7 @@ if [ "${NO_GIT:-0}" != "1" ]; then
     case $APPLY_CODE in
       0)
         if [ -n "$(git status --porcelain -- "$(dirname "$RECORDS")")" ]; then
-          URL="$(tools/publish_via_pr.sh "nightly/apply-$DAY" "Apply approved proposals $DAY" "$(dirname "$RECORDS")" 2>>"$LOG")"
+          URL="$(tools/publish_via_pr.sh "nightly/${BS}apply-$DAY" "Apply approved proposals ${TAG}$DAY" "$(dirname "$RECORDS")" 2>>"$LOG")"
           case $? in
             0) APPLY_LINE="Approved proposals: applied; pull request $URL merges itself once the checks pass.$APPLY_NOTE";;
             3) APPLY_LINE="Approved proposals: applied; pull request $URL needs a manual merge (auto-merge unavailable).$APPLY_NOTE";;
@@ -79,7 +86,7 @@ HELD_DEST="$(dirname "$RECORDS")/held_records.json"
 python3 -c "import json,sys;d=json.load(open(sys.argv[1]));json.dump({'held_records':d.get('held_records',[])},open(sys.argv[2],'w'),indent=2)" \
   "$REPORTS/held_records.json" "$HELD_DEST" >>"$LOG" 2>&1
 if [ "${NO_GIT:-0}" != "1" ] && [ -n "$(git status --porcelain -- "$HELD_DEST")" ]; then
-  URL="$(tools/publish_via_pr.sh "nightly/held-$DAY" "Update held records $DAY" "$HELD_DEST" 2>>"$LOG")"
+  URL="$(tools/publish_via_pr.sh "nightly/${BS}held-$DAY" "Update held records ${TAG}$DAY" "$HELD_DEST" 2>>"$LOG")"
   case $? in
     0) HELD_LINE="Website: held list goes through pull request $URL, which merges itself once the checks pass";;
     3) HELD_LINE="Website: held list goes through pull request $URL and needs a manual merge (auto-merge unavailable)";;
@@ -94,7 +101,7 @@ if [ -n "${CHECKER_BASE_URL:-}" ] && [ -n "${CHECKER_MODEL:-}" ]; then
   SUMMARY_LINE="$(python3 -m kgkit.summary_check --config "$CONFIG" --records "$RECORDS" --state "$SC_DEST" --reports "$REPORTS" 2>>"$LOG" | tail -n 1)"
   [ -n "$SUMMARY_LINE" ] || SUMMARY_LINE="Summary check: failed to run (see reports/nightly.log)"
   if [ "${NO_GIT:-0}" != "1" ] && [ -n "$(git status --porcelain -- "$SC_DEST")" ]; then
-    URL="$(tools/publish_via_pr.sh "nightly/summary-checks-$DAY" "Update summary checks $DAY" "$SC_DEST" 2>>"$LOG")"
+    URL="$(tools/publish_via_pr.sh "nightly/${BS}summary-checks-$DAY" "Update summary checks ${TAG}$DAY" "$SC_DEST" 2>>"$LOG")"
     case $? in
       0|3) SUMMARY_LINE="$SUMMARY_LINE (website update: $URL)";;
       *) SUMMARY_LINE="$SUMMARY_LINE (could not publish the results, see reports/nightly.log)";;
@@ -102,7 +109,7 @@ if [ -n "${CHECKER_BASE_URL:-}" ] && [ -n "${CHECKER_MODEL:-}" ]; then
   fi
 fi
 
-OUT="exports" ./run_validation.sh "$RECORDS" >>"$LOG" 2>&1
+OUT="${OUT:-exports}" CONFIG="$CONFIG" ./run_validation.sh "$RECORDS" >>"$LOG" 2>&1
 EXPORT=$?
 case "$EXPORT" in
   0) EXPORT_LINE="Biolink export: valid (KGX passed)";;
@@ -113,7 +120,7 @@ esac
 
 COUNT="$(python3 -c "import json;print(json.load(open('$REPORTS/proposals.json')).get('count',0))" 2>/dev/null || echo 0)"
 {
-  echo "Nightly run $DAY"
+  echo "Nightly run ${TAG}$DAY"
   if [ "$EXPORT" -eq 0 ] || [ "$EXPORT" -eq 3 ]; then cat "$REPORTS/summary.md"
   else sed 's/^Status: all clear$/Status: Biolink export problems (checks otherwise clear)/' "$REPORTS/summary.md"; fi
   echo "$APPLY_LINE"
@@ -142,7 +149,8 @@ WAIT_LINE=""
 if [ -n "${REVIEW_WEEKDAY:-}" ] && [ "${NO_GIT:-0}" != "1" ] && [ "$COUNT" -gt 0 ]; then
   TODAY_NAME="$(date -u +%A | tr '[:upper:]' '[:lower:]')"
   OPEN_REVIEW=""
-  command -v gh >/dev/null 2>&1 && OPEN_REVIEW="$(gh pr list --state open --search "Nightly proposals in:title" --json url -q '.[0].url' 2>/dev/null || true)"
+  command -v gh >/dev/null 2>&1 && OPEN_REVIEW="$(gh pr list --state open --search "Nightly proposals in:title" --json url,title \
+    -q "[.[] | select($MINE)][0].url // empty" 2>/dev/null || true)"
   if [ -n "$OPEN_REVIEW" ]; then
     WAIT_LINE="Review pull request still open: $OPEN_REVIEW ($COUNT items collected for the next one)"
   elif [ "${FORCE_PROPOSALS:-false}" != "true" ] && [ "$TODAY_NAME" != "$(echo "$REVIEW_WEEKDAY" | tr '[:upper:]' '[:lower:]')" ]; then
@@ -152,23 +160,23 @@ fi
 if [ -n "$WAIT_LINE" ]; then
   PR_LINE="$WAIT_LINE"
 elif [ "${NO_GIT:-0}" != "1" ] && [ "$COUNT" -gt 0 ]; then
-  BRANCH="proposals/$DAY"
+  BRANCH="proposals/${BS}$DAY"
   # A review closed earlier the same day keeps its branch name: open the new one on a fresh branch, or GitHub would
   # point at the closed pull request and no new review would open.
   if command -v gh >/dev/null 2>&1; then
     OLD_STATE="$(gh pr view "$BRANCH" --json state -q .state 2>/dev/null || true)"
-    if [ -n "$OLD_STATE" ] && [ "$OLD_STATE" != "OPEN" ]; then BRANCH="proposals/$DAY-$(date -u +%H%M)"; fi
+    if [ -n "$OLD_STATE" ] && [ "$OLD_STATE" != "OPEN" ]; then BRANCH="proposals/${BS}$DAY-$(date -u +%H%M)"; fi
   fi
   {
     git checkout -q -B "$BRANCH" &&
     git add -f "$REPORTS"/*.json "$REPORTS"/proposals.md &&  # reports/ is ignored; kgkit.apply reads reports/proposals.json from the merged pull request
-    git commit -q -m "Nightly proposals $DAY ($COUNT)" &&
+    git commit -q -m "Nightly proposals ${TAG}$DAY ($COUNT)" &&
     git push -q -f origin "$BRANCH"
   } >>"$LOG" 2>&1 || PR_LINE="Pull request: could not push branch $BRANCH (see reports/nightly.log)"
   if [ "$PR_LINE" = "No pull request (no proposals)" ]; then
     if command -v gh >/dev/null 2>&1; then
       URL="$(gh pr view "$BRANCH" --json url -q .url 2>/dev/null || gh pr create --head "$BRANCH" --base main \
-             --title "Nightly proposals $DAY ($COUNT)" --body-file "$REPORTS/proposals.md" 2>>"$LOG" | tail -n 1)"
+             --title "Nightly proposals ${TAG}$DAY ($COUNT)" --body-file "$REPORTS/proposals.md" 2>>"$LOG" | tail -n 1)"
       PR_LINE="Pull request: ${URL:-could not be created (see reports/nightly.log)}"
       # One merge per review: put the record changes for pre-ticked items on the branch, so merging is going live.
       if [ "${SYNC_ON_OPEN:-0}" = "1" ] && [ -n "$URL" ]; then

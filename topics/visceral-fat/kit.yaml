@@ -92,8 +92,7 @@ codes:
   preferred:
     condition: MONDO
     related_condition: MONDO
-  other_records:
-  - ../../records/tinnitus.records.json
+  other_records: []              # empty: every other section in hub.yaml; same name must share a code
   blocking: true
 freshness:
 - kinds:

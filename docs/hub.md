@@ -14,5 +14,26 @@ repository root lists the sections.
 - Each section's settings decide its record types, codes, sources, wording and evidence fields; nothing about a
   topic is written into the engine code.
 
-Not yet per section (next steps): the nightly checks, drafting and extraction jobs still run for the main section
-only; the launcher's first run will add a section and switch it on.
+## Jobs per section
+
+Every switched-on section gets its own nightly checks, drafts, backfill chain, summary check and extraction test.
+`tools/each_section.sh <script>` runs a job once per section, main section first, with that section's settings
+(`python3 -m kgkit.hub env --id <id>`).
+
+| | Main section (`legacy_root`) | Any other section, for example `visceral-fat` |
+| --- | --- | --- |
+| Pull request titles | `Nightly proposals 2026-12-01 (5)` (unchanged) | `Nightly proposals [visceral-fat] 2026-12-01 (5)` |
+| Branches | `proposals/2026-12-01`, `nightly/apply-...` | `proposals/visceral-fat/2026-12-01`, `nightly/visceral-fat/apply-...` |
+| Reports, exports | `reports/`, `exports/` | `reports/visceral-fat/`, `exports/visceral-fat/` |
+| What a review may change | `records/`, `reports/` | its records folder's data files (.json, .jsonl) and `reports/visceral-fat/`; never its settings file |
+
+- A pull request belongs to the section named in its title tag; no tag means the main section. An unknown tag is
+  never synced or merged.
+- Each section's reviews, applied list, decision history and backfill stages are its own: one section's open review
+  never holds up another's.
+- The nightly digest is one message with a heading per section.
+- The shared-code check compares every section with every other one listed in `hub.yaml` (on or off), unless a
+  section's settings list `codes.other_records` themselves.
+- Each section's records sit in a folder of their own (for example `topics/<id>/`), so reviews are checked by folder.
+
+Still to come: the launcher's first run adds a section and switches it on.

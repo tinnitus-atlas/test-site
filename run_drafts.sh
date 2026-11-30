@@ -17,6 +17,8 @@ fi
 CONFIG="${CONFIG:-kit.tinnitus.yaml}"
 RECORDS="${RECORDS:-records/tinnitus.records.json}"
 REPORTS="${REPORTS:-reports}"
+TAG="${SECTION_TAG:-}"            # "" for the main section, "[<id>] " for another hub section (kgkit/hub.py)
+BS="${BRANCH_SECTION:-}"
 DAY="$(date -u +%Y-%m-%d)"
 LOG="$REPORTS/drafts.log"
 mkdir -p "$REPORTS"
@@ -44,7 +46,7 @@ fi
 
 # One merge per review: if a review pull request is open, add the drafts to its end instead of opening another.
 OPEN="$(gh pr list --state open --search "Nightly proposals in:title" --json number,headRefName,title \
-        -q '[.[] | select(.title | startswith("Nightly proposals 2"))][0] | "\(.number) \(.headRefName)"' 2>>"$LOG" || true)"
+        -q "[.[] | select(.title | startswith(\"Nightly proposals ${TAG}2\"))][0] | \"\\(.number) \\(.headRefName)\"" 2>>"$LOG" || true)"
 if [ -n "$OPEN" ] && [ "$OPEN" != "null null" ]; then
   NUM="${OPEN%% *}"; HEAD="${OPEN#* }"
   cp "$REPORTS/proposals.json" "$REPORTS/drafts_new.json"
@@ -62,8 +64,8 @@ if [ -n "$OPEN" ] && [ "$OPEN" != "null null" ]; then
   exit 0
 fi
 
-BRANCH="proposals/drafts-$DAY"
-TITLE="Nightly proposals drafts $DAY ($COUNT)"
+BRANCH="proposals/${BS}drafts-$DAY"
+TITLE="Nightly proposals ${TAG}drafts $DAY ($COUNT)"
 {
   git checkout -q -B "$BRANCH" &&
   git add -f "$REPORTS/proposals.json" "$REPORTS/proposals.md" "$REPORTS/draft_run.md" &&

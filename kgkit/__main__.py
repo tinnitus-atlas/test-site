@@ -131,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         elif check == "audit":
             results[check] = audit.run(records, cfg, reports)
         elif check == "codes":
-            results[check] = codes.run(records, cfg, reports, base=Path(args.config).resolve().parent)
+            results[check] = codes.run(records, cfg, reports, base=Path(args.config).resolve().parent, cfg_path=args.config)
         elif check == "freshness":
             results[check] = freshness.run(records, cfg, reports)
         elif check == "proposals":

@@ -100,7 +100,7 @@ codes:                           # read by kgkit/codes.py: standard identifiers 
   preferred:                     # kind -> vocabulary other topics link through; warning when missing
     condition: MONDO
     related_condition: MONDO
-  other_records: []              # other hub sections' records files; same name must share a code
+  other_records: []              # empty: every other section in hub.yaml; same name must share a code
   blocking: true                 # errors stop the build
 
 freshness:                       # maximum age of asOf, in days

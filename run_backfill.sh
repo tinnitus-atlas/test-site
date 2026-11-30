@@ -16,6 +16,8 @@ done
 CONFIG="${CONFIG:-kit.tinnitus.yaml}"
 RECORDS="${RECORDS:-records/tinnitus.records.json}"
 REPORTS="${REPORTS:-reports}"
+TAG="${SECTION_TAG:-}"            # "" for the main section, "[<id>] " for another hub section (kgkit/hub.py)
+BS="${BRANCH_SECTION:-}"
 DAY="$(date -u +%Y-%m-%d)"
 LOG="$REPORTS/backfill.log"
 mkdir -p "$REPORTS"
@@ -40,8 +42,8 @@ if [ "$COUNT" -eq 0 ]; then
   exit 0
 fi
 
-BRANCH="proposals/backfill-$SINCE-$UNTIL-$DAY"
-TITLE="Nightly proposals backfill $SINCE-$UNTIL days $DAY ($COUNT)"  # the window tag drives the staged chain (kgkit/backfill_plan.py)
+BRANCH="proposals/${BS}backfill-$SINCE-$UNTIL-$DAY"
+TITLE="Nightly proposals ${TAG}backfill $SINCE-$UNTIL days $DAY ($COUNT)"  # the window tag drives the staged chain (kgkit/backfill_plan.py)
 {
   git checkout -q -B "$BRANCH" &&
   git add -f "$REPORTS/proposals.json" "$REPORTS/proposals.md" "$REPORTS/feeds.json" \
