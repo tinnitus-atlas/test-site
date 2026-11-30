@@ -45,6 +45,8 @@ jobs:
           BIOLINK_DIR: /tmp/biolink-model
           REVIEW_WEEKDAY: monday
           SYNC_ON_OPEN: "1"
+          REVIEW_OWNER: ${{ vars.REVIEW_OWNER }}
+          REVIEW_BOT: ${{ vars.REVIEW_BOT }}
           FORCE_PROPOSALS: ${{ github.event_name == 'workflow_dispatch' }}
           # Summary check (kgkit/summary_check.py): an independent model; inactive while these are empty.
           CHECKER_BASE_URL: ${{ vars.CHECKER_BASE_URL }}

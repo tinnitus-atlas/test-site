@@ -1,0 +1,45 @@
+# Builds Atlas Launcher.app and installs it on a real Mac the way a person would (downloaded zip with the
+# "downloaded from the internet" flag, moved to Applications), then opens it and checks the launcher answers.
+# Runs when the launcher or the app builder changes, and on demand. The built zip is kept as a download.
+name: Launcher on a Mac
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the app
+        run: |
+          python3 -m pip install --quiet pillow pyyaml==6.0.2
+          python3 tools/launcher_app/make_app.py --out dist
+      - name: Install like a download
+        run: |
+          mkdir -p ~/Downloads
+          cp dist/Atlas-Launcher-*.zip ~/Downloads/
+          xattr -w com.apple.quarantine "0083;00000000;Safari;" ~/Downloads/Atlas-Launcher-*.zip
+          ditto -x -k ~/Downloads/Atlas-Launcher-*.zip /Applications
+          xattr -dr com.apple.quarantine "/Applications/Atlas Launcher.app"
+      - name: Open it, open it again, check it answers
+        env:
+          ATLAS_LAUNCHER_OPEN: /bin/echo
+          LAUNCHER_NO_KEYCHAIN: "1"
+        run: |
+          echo "Running natively: $(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0) (0 = yes)"
+          "/Applications/Atlas Launcher.app/Contents/MacOS/start"
+          curl -sf http://127.0.0.1:8765/ping
+          curl -sf http://127.0.0.1:8765/ | grep -q "Atlas launcher"
+          "/Applications/Atlas Launcher.app/Contents/MacOS/start"
+          grep -q "already running" ~/Library/Application\ Support/Atlas\ Launcher/app.log
+      - name: Show the app's log
+        if: always()
+        run: cat ~/Library/Application\ Support/Atlas\ Launcher/app.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: atlas-launcher-app
+          path: dist/Atlas-Launcher-*.zip

@@ -20,9 +20,10 @@ from kgkit.common import Http
 
 from . import engine, store
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 UI = Path(__file__).resolve().parent / "ui"
 TOKEN = secrets.token_urlsafe(24)
+CONTROL = secrets.token_urlsafe(24)    # for the app's starter only; written to control.json in the app's folder
 LOG: list[str] = []
 TASK = {"id": 0, "name": "", "state": "idle", "result": None, "error": ""}
 LOCK = threading.Lock()
@@ -155,7 +156,7 @@ def act_site_github(body: dict) -> dict:
     log(f"Repository ready: {repo}. Copying the engine and the topic.")
     files = engine.site_files(PROPOSAL, template.local_files(), engine.local_reader(template.ROOT), repo, site_url)
     engine.push_files(gh, files, f"Start {PROPOSAL['title']} (made by the Atlas launcher)")
-    engine.allow_automation(gh)
+    engine.allow_automation(gh, SITE.get("login") or engine.account(gh))
     SITE.update(repo=repo, project=project, address=site_url, github=True)
     log(f"{len(files)} files added; automation allowed to open review pull requests.")
     return dict(SITE)
@@ -273,8 +274,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):  # noqa: N802
         try:
-            if not self._allowed() or self.headers.get("X-Launcher-Token") != TOKEN:
+            if not self._allowed() or (self.headers.get("X-Launcher-Token") != TOKEN and self.path != "/api/quit"):
                 return self._send(403, {"error": "Reload the page: the launcher was restarted."})
+            if self.path == "/api/quit":
+                # Used by the app's starter to replace an older running version: needs the control token written to
+                # the app's own folder (readable only by this account), not the page's token.
+                if self.headers.get("X-Control-Token") != CONTROL:
+                    return self._send(403, {"error": "not allowed"})
+                self._send(200, {"ok": True})
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return None
             name = self.path.split("?")[0].removeprefix("/api/")
             if name not in ACTIONS:
                 return self._send(404, {"error": "Unknown action"})
@@ -296,6 +305,9 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args(argv)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    ctl = store.app_dir() / "control.json"
+    ctl.write_text(json.dumps({"port": args.port, "version": VERSION, "token": CONTROL}), encoding="utf-8")
+    ctl.chmod(0o600)
     print(f"Atlas launcher {VERSION}: open http://127.0.0.1:{args.port}/", flush=True)
     srv.serve_forever()
     return 0

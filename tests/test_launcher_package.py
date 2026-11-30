@@ -1,0 +1,101 @@
+"""The double-click app: built from the repository, then its starter run like a user opening it: first start,
+opening it again (reuses the running launcher), and a newer version replacing an older one."""
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+import venv
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools" / "launcher_app"))
+
+
+def build(tmp, version=None, monkeypatch=None):
+    import make_app
+    if version:
+        monkeypatch.setattr(make_app.server, "VERSION", version)
+    return make_app.build(tmp)
+
+
+def free_port():
+    import socket
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def ping(port):
+    try:
+        return urllib.request.urlopen(f"http://127.0.0.1:{port}/ping", timeout=2).read().decode()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+@pytest.fixture()
+def env(tmp_path):
+    home = tmp_path / "support"
+    home.mkdir()
+    pyver = "%d.%d" % sys.version_info[:2]
+    venv.create(home / f"python-{pyver}", system_site_packages=True, with_pip=False)   # no internet here: pyyaml comes from the system
+    opened = tmp_path / "opened.txt"
+    opener = tmp_path / "open.sh"
+    opener.write_text(f"#!/bin/sh\necho \"$1\" >> {opened}\n")
+    opener.chmod(0o755)
+    port = free_port()
+    e = {**os.environ, "ATLAS_LAUNCHER_HOME": str(home), "ATLAS_LAUNCHER_OPEN": str(opener), "ATLAS_LAUNCHER_PORT": str(port),
+         "LAUNCHER_HOME": str(home), "LAUNCHER_NO_KEYCHAIN": "1", "HOME": str(tmp_path)}
+    yield e, port, opened, home
+    ctl = home / "control.json"
+    if ctl.exists():
+        import json
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/quit", method="POST",
+                                     headers={"X-Control-Token": json.loads(ctl.read_text())["token"], "Host": "127.0.0.1"})
+        try:
+            urllib.request.urlopen(req, timeout=2)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def start(app, e):
+    return subprocess.run(["bash", str(app / "Contents/MacOS/start")], env=e, capture_output=True, text=True, timeout=60)
+
+
+def test_app_bundle_holds_the_engine_and_no_content(tmp_path, monkeypatch):
+    z = build(tmp_path / "dist")
+    names = zipfile.ZipFile(z).namelist()
+    eng = "Atlas Launcher.app/Contents/Resources/engine/"
+    assert f"{eng}launcher/server.py" in names and f"{eng}kgkit/hub.py" in names and f"{eng}hub.yaml" in names
+    assert not any(n.startswith((f"{eng}records/", f"{eng}tests/", f"{eng}reports/", f"{eng}tools/launcher_app/")) for n in names)
+    info = zipfile.ZipFile(z).getinfo("Atlas Launcher.app/Contents/MacOS/start")
+    assert (info.external_attr >> 16) & 0o111                       # the starter keeps its run permission in the zip
+    assert "Atlas Launcher.app/Contents/Resources/icon.icns" in names
+
+
+def test_starter_starts_reuses_and_replaces(tmp_path, env, monkeypatch):
+    e, port, opened, home = env
+    build(tmp_path / "dist")
+    app = tmp_path / "dist" / "Atlas Launcher.app"
+    r = start(app, e)
+    assert r.returncode == 0, r.stdout + r.stderr + (home / "app.log").read_text()
+    from launcher import server
+    assert ping(port).startswith(f"atlas-launcher {server.VERSION} ")
+    assert opened.read_text().strip().endswith(f"127.0.0.1:{port}/")
+    first = ping(port)
+    r = start(app, e)                                                 # opened again: reuses, no second launcher
+    assert r.returncode == 0 and ping(port) == first and "already running" in (home / "app.log").read_text()
+    build(tmp_path / "dist2", "9.9.9", monkeypatch)                   # a newer version replaces the running one
+    r = start(tmp_path / "dist2" / "Atlas Launcher.app", e)
+    assert r.returncode == 0, (home / "app.log").read_text()
+    for _ in range(20):
+        if ping(port).startswith("atlas-launcher 9.9.9 "):
+            break
+        time.sleep(0.5)
+    assert ping(port).startswith("atlas-launcher 9.9.9 ") and "older launcher running" in (home / "app.log").read_text()

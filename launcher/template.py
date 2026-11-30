@@ -14,7 +14,8 @@ from typing import Callable
 ROOT = Path(__file__).resolve().parents[1]
 
 EXCLUDE_PREFIXES = ("records/", "reports/", "topics/", "tests/", "docs/briefs/", "docs/wp/", "hermes/", "examples/",
-                    ".pipeline/", ".git/", ".github/workflows/tests.yml", "public/", "exports/", ".cache/")
+                    ".pipeline/", ".git/", ".github/workflows/tests.yml", "public/", "exports/", ".cache/", "dist/",
+                    "tools/launcher_app/")
 EXCLUDE_FILES = {"hub.yaml", "README.md", "docs/maxo-term-requests.md", "docs/studio-drafting.md"}
 EXCLUDE_SUFFIXES = (".pyc",)
 EXCLUDE_PARTS = ("__pycache__", ".pytest_cache")
