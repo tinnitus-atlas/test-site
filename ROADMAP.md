@@ -30,6 +30,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | --- | --- | --- |
 | Logo, refreshed look, phone layout (#43) | done (merged 27 Nov); full redesign planned in M2 | merged |
 | Editor (Sveltia CMS, option B): edits collect on an edits branch, one pull request, Ship it to publish | done (#50, live at /admin/); owner's first sign-in and test edit still to do; evidence fields screen in #63 | owner edits a record and a section in the browser and publishes with one tick |
+| Full control from the editor (owner, 30 Nov): every page text (home, About, disclaimer, privacy), menu, section titles and labels, record types, settings and the look, all saved through a pull request | planned | owner changes any visible text or setting in the browser without code |
 | Edit sections, labels and record types from the editor | next | adding a new section needs no code |
 | Summary editing in the editor | next | a summary edit reaches the site through Ship it |
 | Data dictionary page (/schema/) | done (#56, live) | every field explained |
@@ -122,9 +123,9 @@ The package has two parts that grow together: content (records, checked nightly)
 | Specification (#44, docs/launcher.md) and clickable mockup | done (#44 merged); launcher itself not built | owner approves the flow |
 | Template: engine separated from tinnitus content | done (#60 part 1, #62 part 2, merged 29-30 Nov) | a new topic is one settings file plus empty records |
 | Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
-| Topic step: settings proposed from the topic name | in review (#65): model proposal, codes checked in the Ontology Lookup Service, owner edits | sections, sources and search terms proposed for review |
-| GitHub, hosting, approvals steps (Connect buttons, checks) | planned, after the soft launch (standalone sites for paying customers; a hub section needs none) | a test account stands up a site without the command line |
-| First build and a health page per site | in review (#65): one pull request per section; Sections page with records, reviews, last nightly | nightly, backfill and review status visible per site |
+| Topic step: settings proposed from the topic name | done (#65) | sections, sources and search terms proposed for review |
+| GitHub, hosting, approvals steps (Connect buttons, checks) | in review (#66): new standalone site in five steps; first real run with a test account still to do | a test account stands up a site without the command line |
+| First build and a health page per site | done (#65 hub section; #66 new site: first run started and tracked) | nightly, backfill and review status visible per site |
 | Payment for the launcher | planned | checkout before the first build |
 
 ## M6 Products on top of the data
@@ -142,6 +143,6 @@ The package has two parts that grow together: content (records, checked nightly)
 ## App layers (decided 28 Nov: hub first; launcher built as layer 1 of a wider app)
 | Layer | What it does | Status |
 | --- | --- | --- |
-| 1 Launcher | Stand up a new Atlas: a section in the hub (owner) or a standalone site (paying customer) | next: separate the engine from the tinnitus content, then run it on the owner's next topic |
+| 1 Launcher | Stand up a new Atlas: a section in the hub (owner) or a complete standalone site (paying customer), Deploy-style: the person only creates accounts and pastes keys | next: separate the engine from the tinnitus content, then run it on the owner's next topic |
 | 2 Atlas console | Run Atlas sites day to day: review and Ship it, the Sveltia editor, nightly and backfill status, API keys and billing, health | parts exist (Ship it, editor in #50, status pages planned) |
 | 3 Console for AI-built projects on GitHub | Any repository: connect accounts, store keys, deploy, approve and publish in plain words, job health and alerts, undo, content editing (Sveltia works on any repo), one dashboard | research done 28 Nov; validate against Sly, VibeNest, Vibe Starter, CreateOS, VibeRaven before building |
