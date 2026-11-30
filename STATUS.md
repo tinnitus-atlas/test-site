@@ -2,16 +2,20 @@
 
 New chat: read this file first, then ROADMAP.md (same branch). It overrides the claude.ai status doc. Work directly in the repository (the owner's build pipeline / Claude Code loop is broken since 25 Nov: do not route work through it). Reply format: short lines (done, progress, what broke, fix, what is needed from the owner, next); details stay here.
 
+Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends with the output of `python3 tools/board.py --main <checkout of main> --short` (this branch). An item leaves the board only through a Decisions/Log line. Owner steps name the machine and the account, checked against this file first.
+
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (30 Nov 2026, 10:30 Sofia)
+## Now (30 Nov 2026, 17:00 Sofia)
 - Live test site (https://tinnitus-atlas-test.pages.dev, test mode, hidden from search engines) deploys main on every merge. Live since 28-29 Nov: Mondo code and shared-code check (#54), evidence field registry and extraction step with a record-page "What this study reports" table (#55), reference pages /schema/, /data-sources/, /freshness/, /gaps/ (#56), /changes/, /suggest/, /digest/ (#57), browser editor at /admin/ (#50).
 - Content: 10 records. Waiting on the owner: #30 (45 proposals) and #49 (backfill, 64); both still merge cleanly and need no redo for the codes check.
 - Evidence fields: 13 medical-preset fields in kit.tinnitus.yaml, all status draft. The Studio job runs the extraction test on a fixed set of 10 records (extraction.test_trials) and publishes reports/extraction/extract_run.md through its own pull request (branch studio/extraction-test-<date>). It has not run yet.
 - Studio job (tools/studio/drafting-job.sh) is a LaunchAgent: it runs only while the account that installed it is logged in (daily 09:15 and at login). CORRECTION 29 Nov 17:39: the earlier line "the job ran at 12:28 UTC" was wrong. That record was #59, made by the Nightly workflow on GitHub's servers at 10:28 UTC (12:28 Sofia); the Studio was off. Checked with `gh api repos/tinnitus-atlas/test-site/pulls?state=all` and the branch list: no studio/ branch or pull request has ever existed, so the Studio job has never published anything (not verified whether it ever ran). Owner logged out and into the agent account at about 17:35 Sofia on 29 Nov; Claude checks for a studio/ branch at 18:30.
 - Engine split: part 1 (#60) merged 29 Nov 17:43 Sofia. Part 2 is #62 (jobs per section: tools/each_section.sh, title tag "[<id>]" for non-main sections, own branches/reports/exports, review file rules per section in kgkit/hub.py, shipit and review-sync; shared-code check from hub.yaml; Studio job PATH fix and heartbeat on every exit). 526 tests pass (`pytest -q`, 29 Nov 19:00 Sofia). #62 changes .github/, so the owner merges it by hand after ticking.
 - #61 (no hover underline on the site name) merged 29 Nov 19:46 Sofia. #62 ticked 29 Nov 22:53 Sofia; Ship it left its note "merge this one yourself" (workflow files), so it waits on the owner's Merge pull request button (checked 30 Nov 09:46 Sofia, `gh api repos/tinnitus-atlas/test-site/pulls/62`).
-- #63 opened 30 Nov (stacked on #62): editor screen "Evidence fields" (fields.tinnitus.yaml, named by fields_file) and a Ship it guard that refuses any editor save that removes a key from a data file (kgkit/shipit.py edit_losses). Why the guard: whether the editor keeps fields it does not show could not be confirmed from its documentation (searched 30 Nov), so the risk is closed in code instead. 531 tests pass.
+- #62 merged by the owner 30 Nov. #63 rebased on main 30 Nov 16:55 (conflicts after #62's merge), plus a test fix so the nightly's summary-check pull requests can pass (they all failed one site test since 26 Nov, so none ever merged); 531 tests pass; owner must re-tick. Older summary-check pull requests #42, #47, #52, #59 are superseded by #64 (Claude's attempt to close them was refused by its safety check; owner closes them).
+- Launch check 30 Nov (`python3 -m kgkit.launch_check`): 2 blockers only: corrections address (contact_email) and test mode off. Security check 30 Nov on a build of main: site headers strict (CSP, HSTS, no framing), no keys or private paths in the output; one finding: the editor page loads its script from unpkg.com without an integrity hash, so a compromised unpkg could read an editor's GitHub key (fix: self-host the pinned file or add the hash; before anyone but the owner uses the editor).
+- #63 (first opened 30 Nov, stacked on #62): editor screen "Evidence fields" (fields.tinnitus.yaml, named by fields_file) and a Ship it guard that refuses any editor save that removes a key from a data file (kgkit/shipit.py edit_losses). Why the guard: whether the editor keeps fields it does not show could not be confirmed from its documentation (searched 30 Nov), so the risk is closed in code instead. 531 tests pass.
 - Studio check 30 Nov 09:46 Sofia: still no studio/ branch and no studio-status branch (`gh api repos/tinnitus-atlas/test-site/branches`). Waiting on the owner's three Studio answers (sent 29 Nov).
 - Studio check 29 Nov 18:37 Sofia (`gh api repos/tinnitus-atlas/test-site/branches`): still no studio/ branch an hour after the owner's log-in. Likely causes, ranked (guesses): (1) the scheduled job is not installed in the logged-in account, or that account has no ~/.config/kg-drafting.env; (2) under the scheduler the job could not find gh/python3 from Homebrew (fixed in #62, but only reaches the Studio once its clone updates); (3) LM Studio's server was not running, so the job stopped before its report step (now reported by the heartbeat in #62). Visceral fat section (topics/visceral-fat/, outcome-led, UBERON:0035818 central record) is listed and switched off.
 - Working scope (owner, 29 Nov): neglected, understudied, rare or misunderstood conditions first, plus owner-picked showcases such as tinnitus, aimed at surprising cross-condition connections; mission options A/B/C on hold. Claude suggested a fragmentation-based wording ("conditions that fall between specialties"); owner has not chosen.
@@ -23,7 +27,8 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - Every reply after a merge gives the live links to what changed and says which parts stay empty until a job runs.
 - Clash check: the pr-clash-check skill runs before every new pull request and before asking the owner to tick Ship it.
 
-## Next (in order)
+## Next (in order; launch first, owner 30 Nov: "launch the product already")
+0. LAUNCH: owner gives a role address for corrections (a new mailbox, not personal) -> Claude opens the launch pull request (contact_email set, test_site false) -> owner ticks -> site public on the pages.dev address as a pilot. Domain later.
 1. Owner: tick #61; tick and merge #62 (Merge pull request button; Ship it cannot merge workflow changes). Done: #60. Claude: before every new pull request run `python3 tools/pr_overlap.py` (after #60 merges) and stack or combine on conflict.
 2. Done in #62: engine split part 2. Owner, once on the Studio: three checks (which account runs the job, settings file present in that account, LM Studio server on); the fixes in #62 reach the Studio by themselves at its next run that gets past the model-server check (the job updates its copy of the repository then). Steps sent to the owner 29 Nov 19:15.
 3. Claude, once a Studio run reports: read the first extraction test report, judge each field (pass rate, faithful quotes), propose which fields go active.
@@ -39,11 +44,12 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Item | Waiting on | Since |
 | --- | --- | --- |
 | Press Merge pull request on #62 (ticked; Ship it cannot merge workflow changes), then tick #63 | owner | 30 Nov |
-| Studio: LM Studio server on; org.kg.drafting.plist in ~/Library/LaunchAgents? kg-drafting.env in ~/.config? (agent account) | owner | 29 Nov |
+| Studio: in EACH account (admin and agent) look in ~/Library/LaunchAgents for org.kg.drafting.plist and in ~/.config for kg-drafting.env; LM Studio runs in the admin account only (owner, 30 Nov) | owner | 29 Nov |
+| Corrections address for launch (role mailbox) | owner | 30 Nov |
+| Close superseded summary-check pull requests #42, #47, #52, #59 | owner | 30 Nov |
 | Site redesign timing: before (A) or right after (B) launch | owner | 29 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
 | GitHub fine-grained key and first test edit at /admin/ | owner | 28 Nov |
-| Summary-check pull requests #42, #47, #52, #59 (Studio bot) | auto-merge or owner close | 26-29 Nov |
 | Extraction test report (first run after #55): no Studio run has ever published | Studio, then Claude | 29 Nov |
 | Studio job account: which account holds the LaunchAgent; keep it logged in | owner | 29 Nov |
 | Readiness report never reaches the studio-status branch | Claude (code fix) | 25 Nov |
@@ -59,6 +65,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 30 Nov 17:00: owner merged #62; #63 rebased (conflicts) plus a test fix that was blocking every summary-check pull request. Friction: Claude keeps dropping built/planned items (editor, launcher, launch) and gave LM Studio steps for the wrong account. Fix: tools/board.py (launch blockers, stale roadmap rows, everything in flight, owner items, open pull requests) ends every reply; ROADMAP.md had 17 stale rows, fixed. Launch check: 2 blockers; security check done (one finding: editor script integrity).
 - 30 Nov 10:30: morning check: #61 merged, #62 ticked but needs the owner's Merge button, Studio still silent (no report to judge). Built #63 (evidence fields editor screen and the no-data-loss guard; 531 tests). Nightly digest comparison waits until #62 is merged. Next for Claude: launcher first run for visceral fat (step 5).
 - 29 Nov 19:10: #61 opened (no underline on the site name when hovered). #62 opened: engine split part 2 (jobs per section), with the Studio PATH fix and heartbeat; 526 tests pass. Studio still silent at 18:37. Owner's design complaint logged (friction); front-end redesign added to the roadmap after the launch-critical items.
 - 29 Nov 17:45: new chat took over. Owner ticked #60 (tests green). Correction: the 12:28 record was GitHub's Nightly workflow (#59), not the Studio; the Studio has never published a pull request. Rules added (run attribution, time zones, live links after merges, clash-check skill). Owner could not find the new pages: all are footer links only. Friction rows and two Registry seeds added.

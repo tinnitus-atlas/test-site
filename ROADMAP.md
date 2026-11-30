@@ -1,6 +1,6 @@
 # Tinnitus Atlas and the condition-site package: roadmap and feature list
 
-Updated 27 Nov 2026. Status words: done, in review (pull request open), next, planned, decision (waits on the owner).
+Updated 30 Nov 2026 (tools/board.py flags rows whose pull request merged but are not marked done). Status words: done, in review (pull request open), next, planned, decision (waits on the owner).
 The package has two parts that grow together: content (records, checked nightly) and the platform
 (site, editor, API, launcher) that any new topic reuses.
 
@@ -11,7 +11,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Local drafting on the Studio (Qwen), daily schedule | done (26 Nov) | drafts appear in the Monday review |
 | Summary check with a second local model (Gemma 4 26B A4B) | next | model downloaded, CHECKER_MODEL set, first check in a run log |
 | Review of #30 (45 proposals) | decision | owner ticks items and Ship it |
-| Backfill fix: review text within GitHub limits (#46) | in review | merged, backfill re-run opens its review |
+| Backfill fix: review text within GitHub limits (#46) | done (merged 27 Nov) | merged, backfill re-run opens its review |
 | Backfill chain 6, 12, 24 months back | next | three backfill reviews merged |
 | Readiness check publishes from the Studio | next | studio-status branch shows today's report |
 | Records gate G1: about 150 verified records | planned | launch check counts 150 |
@@ -28,17 +28,17 @@ The package has two parts that grow together: content (records, checked nightly)
 ## M3 Site and editing
 | Feature | Status | Done when |
 | --- | --- | --- |
-| Logo, refreshed look, phone layout (#43) | in review | merged |
-| Editor (Sveltia CMS, option B): edits collect on an edits branch, one pull request, Ship it to publish | next | owner edits a record and a section in the browser and publishes with one tick |
+| Logo, refreshed look, phone layout (#43) | done (merged 27 Nov); full redesign planned in M2 | merged |
+| Editor (Sveltia CMS, option B): edits collect on an edits branch, one pull request, Ship it to publish | done (#50, live at /admin/); owner's first sign-in and test edit still to do; evidence fields screen in #63 | owner edits a record and a section in the browser and publishes with one tick |
 | Edit sections, labels and record types from the editor | next | adding a new section needs no code |
 | Summary editing in the editor | next | a summary edit reaches the site through Ship it |
-| Data dictionary page (/schema/) | in review (#56) | every field explained |
-| Data sources page (/data-sources/) | in review (#56); licences not yet listed | every feed listed with its licence and schedule |
-| Recent changes and changelog pages | in review (#57) | human pages built from the changes feed |
-| Re-check dates page (/freshness/) | in review (#56) | every record's last and next check |
-| Suggest-an-edit form | in review (#57): pre-filled public issue, nothing stored | a visitor's suggestion arrives as an issue or review item |
-| What's missing page (/gaps/) | in review (#56) | lists empty sections and thin evidence |
-| Email digest (newsletter) | in review (#57): page, email text and HTML; sending needs an email service, vetting card first | weekly email built from the changes feed |
+| Data dictionary page (/schema/) | done (#56, live) | every field explained |
+| Data sources page (/data-sources/) | done (#56, live); licences not yet listed | every feed listed with its licence and schedule |
+| Recent changes and changelog pages | done (#57, live) | human pages built from the changes feed |
+| Re-check dates page (/freshness/) | done (#56, live) | every record's last and next check |
+| Suggest-an-edit form | done (#57, live): pre-filled public issue, nothing stored | a visitor's suggestion arrives as an issue or review item |
+| What's missing page (/gaps/) | done (#56, live) | lists empty sections and thin evidence |
+| Email digest (newsletter) | partly (#57): page and email text live; sending needs an email service (vetting card first) | weekly email built from the changes feed |
 | Compare, query builder, timeline views | later | |
 | New content sections like onco.cc (technologies, people, institutions, glossary, roadmaps, bottlenecks, ideas, key papers) | later | added as kinds in the settings file once records exist |
 
@@ -46,7 +46,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Feature | Status | Done when |
 | --- | --- | --- |
 | Open files: records, index, graph, Biolink KGX, llms.txt, per-record text pages | done | |
-| Changes feed, trials, relations, sources, RIS/BibTeX, CSV, OpenAPI, /api/ guide (#45) | in review | merged |
+| Changes feed, trials, relations, sources, RIS/BibTeX, CSV, OpenAPI, /api/ guide (#45) | done (merged 28 Nov), live | merged |
 | Keyed API: self-serve key page, usage limits, commercial licence terms, payment (Cloudflare Worker + Stripe) | next (moved up by the owner, 27 Nov) | a buyer gets a key, calls the API, usage is counted, payment works in test mode |
 | Hosted AI connector (MCP over the web, no install) | planned | any AI tool connects with a URL |
 | Notifications to other systems (webhooks) | planned | a subscriber receives a call on each change |
@@ -56,9 +56,9 @@ The package has two parts that grow together: content (records, checked nightly)
 ## M4a Evidence model (owner, 28 Nov: settle before the keyed API)
 | Feature | Status | Done when |
 | --- | --- | --- |
-| Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | in review (#54) | every condition record has a Mondo exact or close match; check fails the build on a missing code |
-| Evidence block on trial and paper records (field registry and extraction: #55; daily test on 10 records): population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | next | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
-| Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | next | owner adds one field in /admin/ and the next nightly fills it |
+| Mondo code on every condition record (tinnitus is HP:0000360, a phenotype code, today) and a shared-code check across hub sections | done (#54) | every condition record has a Mondo exact or close match; check fails the build on a missing code |
+| Evidence block on trial and paper records (field registry and extraction: #55; daily test on 10 records): population, intervention, comparison, outcomes, subgroup results, direction of effect, adverse events, what did not work, surprising findings, authors' limitations, recommended future research, study design, sample size, funding and conflicts; each with a supporting quote | partly: built (#55), all 13 fields draft; waits on the first Studio extraction report | 10 papers extracted, second-model check passes, fields shown on record pages and in the API |
+| Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | in review (#63) | owner adds one field in /admin/ and the next nightly fills it |
 | Collections: saved filters across hub sections (by mechanism, body system, audience, any field including facts keys) | planned | one collection page built from a saved filter |
 | Cross-condition page: same treatment or same mechanism across sections | planned | page lists shared links once a second section exists |
 | Hosted MCP connector plus a natural-language query tool (read-only, rate-limited, behind the keyed API); local mcp/server.py exists today | planned (moved next to the keyed API) | an AI tool connects with a URL and a key and answers with record links |
@@ -119,8 +119,8 @@ The package has two parts that grow together: content (records, checked nightly)
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
 | --- | --- | --- |
-| Specification (#44, docs/launcher.md) and clickable mockup | in review | owner approves the flow |
-| Template: engine separated from tinnitus content | part 1 in review (#60: hub file, hub build, topic-neutral code); part 2 next (jobs per section) | a new topic is one settings file plus empty records |
+| Specification (#44, docs/launcher.md) and clickable mockup | done (#44 merged); launcher itself not built | owner approves the flow |
+| Template: engine separated from tinnitus content | done (#60 part 1, #62 part 2, merged 29-30 Nov) | a new topic is one settings file plus empty records |
 | Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
 | Topic step: settings proposed from the topic name | planned | sections, sources and search terms proposed for review |
 | GitHub, hosting, approvals steps (Connect buttons, checks) | planned | a test account stands up a site without the command line |
