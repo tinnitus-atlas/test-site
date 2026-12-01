@@ -132,6 +132,8 @@ The package has two parts that grow together: content (records, checked nightly)
 | Editor step in the launcher: a Connect button for the editor's own key (Contents: read and write on the new repository only) and a link to sign in at /admin/ | planned (next, small) | a new site's owner edits a record from the browser on day one |
 | Engine updates for sites made earlier: the engine moves to its own public template repository; each site gets a pull request when the engine changes (its owner ticks it) | decision (owner) | a fix made once reaches every site through one pull request each |
 | Drafting model for new sites: optional step to connect a model server (local or hosted) for drafts and evidence extraction | planned | a new site drafts entries without the owner's own computer |
+| Launcher flow and layout, agreed with the owner (owner, 1 Dec: after the functional test). Points raised: open on "Create a new site" for first-time users; the model is used only to draft a section's settings, so make it optional (type the settings or bring them from elsewhere); one model connection shared by section drafting and the site's summaries, and say so on screen | to discuss (after the soft-launch test) | owner approves the flow on a mockup |
+| Editor display broken (owner, 1 Dec): icons show as words ("arrow_back"), labels spill out of their boxes, menus disordered. Likely cause, unverified: the editor page's security rules block the editor's icon font. Fix together with self-hosting the pinned editor file (closes the integrity finding) | in progress (Claude) | editor opens with icons and readable menus on the owner's Mac |
 
 ## M6 Products on top of the data
 | Feature | Status | Done when |
