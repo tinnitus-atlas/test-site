@@ -52,18 +52,45 @@ case "$PING" in
     sleep 1;;
 esac
 
-# 4. Python 3.10 or newer.
+# 4. Python: the private copy inside the app (nothing to install). Copied out of the app once per version, with
+#    macOS's "downloaded from the internet" flag cleared (the person already allowed the app with Open Anyway).
 PY=""
-for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
-  [ -n "$c" ] && [ -x "$c" ] || continue
-  if "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then PY="$c"; break; fi
-done
+BUNDLED=""
+CHIP="$(uname -m)"
+RT_SRC="$HERE/../Resources/python-$CHIP"
+if [ -x "$RT_SRC/bin/python3" ]; then
+  RUNTIME="$SUPPORT/runtime-$VERSION-$CHIP"
+  if [ ! -x "$RUNTIME/bin/python3" ]; then
+    log "copying the app's own Python to $RUNTIME"
+    rm -rf "$RUNTIME.tmp"
+    if command -v ditto >/dev/null 2>&1; then ditto "$RT_SRC" "$RUNTIME.tmp"; else cp -R "$RT_SRC" "$RUNTIME.tmp"; fi \
+      && { command -v xattr >/dev/null 2>&1 && xattr -dr com.apple.quarantine "$RUNTIME.tmp" 2>/dev/null; true; } \
+      && mv "$RUNTIME.tmp" "$RUNTIME" \
+      || { say "Could not unpack the launcher's own Python. Details: $LOG"; exit 1; }
+    for old in "$SUPPORT"/runtime-*; do [ "$old" = "$RUNTIME" ] || rm -rf "$old"; done
+  fi
+  if "$RUNTIME/bin/python3" -c 'import sys, yaml; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >> "$LOG" 2>&1; then
+    PY="$RUNTIME/bin/python3"; BUNDLED=1
+    # The private Python trusts the same web certificates as the Mac itself (needed to reach GitHub and Cloudflare).
+    if [ -z "${SSL_CERT_FILE:-}" ] && [ -f /etc/ssl/cert.pem ]; then export SSL_CERT_FILE=/etc/ssl/cert.pem; fi
+  else
+    log "the app's own Python did not start: falling back to a Python on this Mac"
+  fi
+fi
+
+# 4b. Fallback (an app built without its own Python, or one that would not start): Python 3.10 or newer on this Mac.
+if [ -z "$PY" ]; then
+  for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
+    [ -n "$c" ] && [ -x "$c" ] || continue
+    if "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then PY="$c"; break; fi
+  done
+fi
 if [ -z "$PY" ]; then
   say "Atlas Launcher needs Python 3.10 or newer. Install it from python.org (Downloads), then open Atlas Launcher again."
   "$OPEN_CMD" "https://www.python.org/downloads/macos/" 2>/dev/null
   exit 1
 fi
-log "python: $PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
+log "python: ${BUNDLED:+bundled }$PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
 
 # 5. The engine of this version, copied out of the app (macOS may remove a temporary app copy while it runs).
 ENGINE="$SUPPORT/engine-$VERSION"
@@ -72,19 +99,23 @@ if [ ! -f "$ENGINE/launcher/server.py" ]; then
   rm -rf "$ENGINE.tmp" && cp -R "$HERE/../Resources/engine" "$ENGINE.tmp" && mv "$ENGINE.tmp" "$ENGINE"
 fi
 
-# 6. A private Python environment with the one library the engine needs.
-PYVER="$("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
-VENV="$SUPPORT/python-$PYVER"
-if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import yaml' 2>/dev/null; then
-  log "preparing the Python environment in $VENV"
-  "$PY" -m venv "$VENV" >> "$LOG" 2>&1 && "$VENV/bin/python" -m pip install -q pyyaml==6.0.2 >> "$LOG" 2>&1 \
-    || { say "Could not prepare Python for the launcher (needs the internet once). Details: $LOG"; exit 1; }
+# 6. Fallback only: a private Python environment with the one library the engine needs (needs the internet once).
+RUN_PY="$PY"
+if [ -z "$BUNDLED" ]; then
+  PYVER="$("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+  VENV="$SUPPORT/python-$PYVER"
+  RUN_PY="$VENV/bin/python"
+  if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import yaml' 2>/dev/null; then
+    log "preparing the Python environment in $VENV"
+    "$PY" -m venv "$VENV" >> "$LOG" 2>&1 && "$VENV/bin/python" -m pip install -q pyyaml==6.0.2 >> "$LOG" 2>&1 \
+      || { say "Could not prepare Python for the launcher (needs the internet once). Details: $LOG"; exit 1; }
+  fi
 fi
 
 # 7. Start it and open the browser once it answers.
 log "starting launcher $VERSION on port $PORT"
 cd "$ENGINE" || { say "The launcher files are missing in $ENGINE."; exit 1; }
-nohup "$VENV/bin/python" -m launcher.server --port "$PORT" >> "$LOG" 2>&1 < /dev/null &
+nohup "$RUN_PY" -m launcher.server --port "$PORT" >> "$LOG" 2>&1 < /dev/null &
 for _ in $(seq 1 40); do
   if /usr/bin/curl -s --max-time 1 "${URL}ping" 2>/dev/null | grep -q "^atlas-launcher $VERSION "; then
     log "ready: opening $URL"; "$OPEN_CMD" "$URL"; exit 0

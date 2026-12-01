@@ -2,8 +2,8 @@
 """Build "Atlas Launcher.app" (a double-click Mac app) and a zip of it, from this repository, on any computer.
 
 The app holds the launcher, the engine a new site starts from, and the base settings new topics are made from.
-Its starter (Contents/MacOS/start) finds Python 3.10 or newer, keeps the engine and a private Python environment
-in ~/Library/Application Support/Atlas Launcher, reuses a launcher that is already running at the same version,
+Its starter (Contents/MacOS/start) uses the app's own Python (added by bundle_python.py; otherwise Python 3.10 or
+newer on the Mac), keeps the engine in ~/Library/Application Support/Atlas Launcher, reuses a launcher that is already running at the same version,
 replaces an older one, and opens the launcher in the browser.
 
 Usage: python3 tools/launcher_app/make_app.py [--out dist]

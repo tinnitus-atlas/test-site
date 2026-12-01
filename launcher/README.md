@@ -22,9 +22,12 @@ The **Sections** page shows every section, its records, the reviews waiting for 
 
 Download **Atlas-Launcher-<version>.dmg** from the repository's Releases page, double-click it, drag Atlas Launcher onto Applications and open it from there. The first time,
 macOS asks whether to open an app downloaded from the internet: click Open (or, if macOS blocks it, System
-Settings > Privacy & Security > Open Anyway). The app needs Python 3.10 or newer (python.org) and the internet once,
-to prepare its own Python environment; it then opens the launcher in your browser. Opening it again reuses the
-running launcher. Build the app from this repository with `python3 tools/launcher_app/make_app.py`.
+Settings > Privacy & Security > Open Anyway). Nothing else to install: the app carries its own Python (Apple silicon
+and Intel), and it opens the launcher in your browser. Opening it again reuses the running launcher. Build the app
+from this repository with `python3 tools/launcher_app/make_app.py`, then add its own Python with
+`python3 tools/launcher_app/bundle_python.py --app "dist/Atlas Launcher.app"` (downloads pinned, fingerprint-checked
+builds from python-build-standalone and PyYAML at its pinned release commit). An app built without that step falls
+back to Python 3.10 or newer on the Mac.
 
 Without the app: `python3 -m launcher.server`, then open http://127.0.0.1:8765/.
 
