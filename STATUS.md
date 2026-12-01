@@ -6,7 +6,8 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (handoff 1 Dec 2026, 02:50 Sofia [00:50 UTC]; verified against main ede65ae and `gh api` the same minute)
+## Now (1 Dec 2026, 03:40 Sofia [01:40 UTC]; main ede65ae)
+- Owner opened launcher 0.2.0: it stopped with "needs Python 3.10 or newer". Fix in #68 (https://github.com/tinnitus-atlas/test-site/pull/68): the app carries its own fingerprint-checked Python (Apple silicon and Intel) and PyYAML, installs nothing, version 0.3.0. Changes .github/, so the owner merges with bypass + Squash and merge. Vetting card (python-build-standalone) in the Registry tab: approval = his Ship it tick on #68.
 - Live test site https://tinnitus-atlas-test.pages.dev (test mode, hidden from search engines) deploys main on every merge. 10 records. Launch check (`python3 -m kgkit.launch_check`): 2 blockers only, both deliberately last: corrections address (contact_email) and test mode off (test_site: false).
 - Merged and live: #50-#58 (editor at /admin/, codes check, evidence fields, reference pages, changes/suggest/digest), #60/#62 (hub with sections; jobs per section), #61, #63 (evidence-fields editor screen + no-data-loss guard), #64, #65 (launcher: add a hub section), #66 (launcher: new standalone site in five steps), #67 (double-click Mac app; new sites trust their own owner/bot).
 - Launcher app: release "Atlas Launcher 0.2.0" published from main: https://github.com/tinnitus-atlas/test-site/releases/download/launcher-v0.2.0/Atlas-Launcher-0.2.0.dmg (.dmg, unsigned by owner decision; first open needs System Settings > Privacy & Security > Open Anyway). Real-Mac check (workflow "Launcher on a Mac") opens the .dmg, drags the app to Applications, starts it twice. Not yet opened by the owner. Never yet run against real GitHub/Cloudflare with a test account: unverified are the GitHub key pre-fill link, a fine-grained key creating repositories (fallback message exists) and the Cloudflare click path.
@@ -24,7 +25,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - Clash check: the pr-clash-check skill runs before every new pull request and before asking the owner to tick Ship it.
 
 ## Next (in order; owner 30 Nov: soft launch first, domain and corrections email last; hub look agreed before the public launch)
-1. Owner (his Mac, his own account, browser): download the .dmg above, drag to Applications, Open Anyway, open it; say what he sees. Claude: fix anything he hits.
+1. Owner: tick #68 (bypass + Squash and merge). Then (his Mac, his own account, browser) download Atlas-Launcher-0.3.0.dmg from Releases, drag to Applications, Open Anyway, open it; say what he sees. Claude: fix anything he hits.
 2. Owner: create the launcher GitHub key (steps in the launcher's GitHub screen), kept in the keychain or a password manager, never in chat.
 3. Claude + owner: launcher run for the visceral fat section (Studio, admin account, where LM Studio runs): starter records with verified codes and sources, urgent-care wording from a verified public-health source, switch the section on. Then the hub front page is reviewed and the redesign agreed.
 4. Claude: editor step in the launcher (new sites get /admin/ set up) and the editor integrity fix (self-host the pinned Sveltia file).
@@ -40,7 +41,9 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Studio: admin account logged in with LM Studio server on, plus the agent account (job installed there) via Fast User Switching or the 09:15 run | owner | 30 Nov |
 | Corrections address: last step before the public launch, with the domain (owner, 30 Nov) | owner (later) | 30 Nov |
 | Decide: Ship it merges the bot's data pull requests (summary checks, held list, apply) without a tick; until then the owner merges them by hand (bypass rules) | owner | 30 Nov |
-| Open the launcher app (.dmg release 0.2.0) and report | owner | 1 Dec |
+| Merge #68 (launcher carries its own Python; approves the python-build-standalone vetting card) | owner | 1 Dec |
+| Open the launcher app (.dmg release 0.3.0 after #68) and report | owner | 1 Dec |
+| Bundled Python trusts macOS's certificate list only; company keychain certificates not covered (fix if a tester hits it: read the keychain at start) | Claude (if needed) | 1 Dec |
 | Engine template repository: now or after the soft launch | owner | 30 Nov |
 | GitHub key for the launcher (owner creating it) | owner | 30 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
@@ -60,6 +63,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 1 Dec 03:40: owner: launcher 0.2.0 asked him to install Python; he wants nothing to install. #68 opened: app carries its own Python (python-build-standalone 20261124, CPython 3.13.18, arm64 + x86_64, SHA-256 pinned; PyYAML 6.0.2 from commit 41309b0), starter uses it first, clears the download flag, trusts /etc/ssl/cert.pem; Mac workflow fails if any other Python is used. 26 launcher tests pass locally; real-Mac check running. Friction row, vetting card and product seed (zero-install Mac packaging) added to the Portfolio doc. Session-start check: many cross-project fix cards remain "proposed" in the Friction tracker; none new for this project except #68's.
 - 1 Dec 02:50: #67 merged by the owner (bypass + squash, 00:38 UTC). Release launcher-v0.2.0 published with Atlas-Launcher-0.2.0.dmg (checked `gh api .../releases`). Handoff: Now and Next rewritten from verified facts; carry-on doc refreshed.
 - 1 Dec 02:37: owner decision: the launcher app stays unsigned for now (no Apple developer program until the paid launch; testers use Open Anyway). Workflow-changing PRs: owner merges with 'Merge without waiting for requirements to be met (bypass rules)' + squash; this is the expected owner override, not a fault.
 - 1 Dec 02:40: owner: the inner zip also failed in Archive Utility. #67 now ships a disk image (.dmg: app plus an Applications shortcut), the standard Mac download; real-Mac check green (opened the .dmg, dragged the app to Applications, started twice). #67 is blocked only because it changes workflows: Ship it posted 'merge this one yourself' — owner presses Merge pull request. Release appears after that merge.
