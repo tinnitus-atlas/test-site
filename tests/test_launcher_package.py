@@ -216,3 +216,24 @@ def test_opening_the_app_twice_at_once_starts_one_launcher(tmp_path, env):
     assert codes == [0, 0], log
     assert "Address already in use" not in log and log.count("starting launcher") == 1
     assert len(opened.read_text().split()) == 2                      # both opens reach the browser
+
+
+def test_start_waits_for_a_live_start_and_takes_over_a_dead_ones_lock(tmp_path, env):
+    """A start still preparing holds the lock: the next one waits for it. A lock left by a crashed start is taken over."""
+    e, port, opened, home = env
+    build(tmp_path / "dist")
+    app = tmp_path / "dist" / "Atlas Launcher.app"
+    lock = home / "start.lock"
+    dead = subprocess.Popen(["true"]); dead.wait()                  # a process id that no longer runs
+    lock.mkdir(); (lock / "pid").write_text(str(dead.pid))
+    r = start(app, e)
+    log = (home / "app.log").read_text()
+    assert r.returncode == 0 and f"left-over start lock from {dead.pid}" in log, log
+    import threading
+    holder = subprocess.Popen(["sleep", "3"])                         # a live start that finishes in 3 seconds
+    threading.Thread(target=holder.wait, daemon=True).start()        # reaped when it ends, as the system does
+    lock.mkdir(); (lock / "pid").write_text(str(holder.pid))
+    t = time.time()
+    r = start(app, e)
+    assert r.returncode == 0 and time.time() - t >= 2.5               # it waited for the live one
+    assert not lock.exists()                                          # and cleaned up after itself
