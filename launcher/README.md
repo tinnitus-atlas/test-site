@@ -20,7 +20,7 @@ The **Sections** page shows every section, its records, the reviews waiting for 
 
 ## Run it
 
-Download **Atlas Launcher** (a zip with the app), move the app to Applications and open it. The first time,
+Download **Atlas-Launcher-<version>.dmg** from the repository's Releases page, double-click it, drag Atlas Launcher onto Applications and open it from there. The first time,
 macOS asks whether to open an app downloaded from the internet: click Open (or, if macOS blocks it, System
 Settings > Privacy & Security > Open Anyway). The app needs Python 3.10 or newer (python.org) and the internet once,
 to prepare its own Python environment; it then opens the launcher in your browser. Opening it again reuses the
