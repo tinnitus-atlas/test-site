@@ -40,10 +40,12 @@ esac
 
 # 2b. One start at a time: opening the app twice quickly must not start two launchers on the same port.
 LOCK="$SUPPORT/start.lock"
-if ! mkdir "$LOCK" 2>/dev/null; then
-  log "another start is in progress: waiting for it"
+if mkdir "$LOCK" 2>/dev/null; then
+  log "start lock taken ($$)"
+else
+  log "another start is in progress: waiting for it ($$)"
   for _ in $(seq 1 60); do [ -d "$LOCK" ] || break; sleep 0.5; done
-  if ! mkdir "$LOCK" 2>/dev/null; then log "left-over start lock: taking it over"; fi
+  if mkdir "$LOCK" 2>/dev/null; then log "start lock taken ($$)"; else log "left-over start lock: taking it over ($$)"; fi
 fi
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
