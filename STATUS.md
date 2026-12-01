@@ -6,17 +6,18 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (handoff 1 Dec 2026, 13:40 Sofia; verified against main eca33cb and `gh api` the same minute)
+## Now (1 Dec 2026, 15:40 Sofia [13:40 UTC]; main eca33cb)
 - REPLY RULE (owner, STRICT): board-consultant replies of a few lines: what the owner must decide or do, with links. No mechanics. Never repeat PR descriptions: "details: description of #N".
 - Live test site https://tinnitus-atlas-test.pages.dev (test mode). Launch check: 2 blockers, both deliberately last (contact_email, test_site: false).
-- Merged 1 Dec: #67-#69, #72 (launcher app: .dmg, own Python, free port, start lock), #71 (editor icons and menus fixed: fonts were blocked; owner confirmed usable), #73 (flaky launcher test fixed).
-- Launcher app: release 0.3.1 published and works on the owner's Mac (https://github.com/tinnitus-atlas/test-site/releases). 0.3.2 (#72) merged but not yet released: the release run stops on GitHub's rate limit until #70 merges.
-- Open PRs: #70 (release check fix; updated from main 13:40; owner merges with bypass rules + Squash and merge once green), #30 and #49 (proposal reviews, owner).
-- Decision 1 Dec (owner): option A. The launcher sets up and launches (accounts and keys only); everything else from the editor (content, settings without secrets, approvals). Launcher flow and layout to be agreed after the functional test.
-- Not started yet (was announced at 05:00, not begun): launcher steps for the editor key and the model key.
-- Studio drafting job: never published (no studio/ branch, 13:40). Needs the agent account logged in plus the admin account with LM Studio's server on.
-- Rule 9 gap: python-build-standalone (bundled in the app by #68) has no vetting card yet.
-- Two chats worked this project in parallel on 1 Dec (#68 came from the other one). Keep one chat at a time (owner decision pending).
+- Launcher app: 0.3.1 released and works on the owner's Mac. 0.3.2 (#72) merged, not released (release run waits on #70).
+- #70 (release check fix): its one failing check is a real start race in the app (two starts at the same instant both went on); fixed in #74. The owner can merge #70 now with bypass rules + Squash and merge.
+- #74 (launcher 0.4.0, https://github.com/tinnitus-atlas/test-site/pull/74): new-site steps 4 Editor and 5 Model (hosted service or this computer), nightly drafting on GitHub's servers only where DRAFTING_ON_GITHUB=true, start race fix. 558 tests pass locally. Owner merges with bypass rules + Squash and merge.
+- Owner created the launcher's GitHub key (1 Dec). Visceral fat launch = owner runs "Add a section" in the launcher (steps in the reply of 1 Dec 15:40 and below in Next 1); then ticks Ship it on the pull request it opens.
+- Owner direction 1 Dec: model options everywhere must cover both a hosted API (OpenRouter or any provider) and a local model. Connect screen accepts both; new-site Model step offers both (local nightly job: next).
+- Gap: PyNaCl (encryption for GitHub secrets) is not in the packaged app: step 6 (Ship it setup) fails inside the app, and the model key is pasted on GitHub's page. Fix waits on the owner's approval of the PyNaCl vetting card (Registry, 24 Nov).
+- Correction to the 13:40 handoff: python-build-standalone HAS a vetting card (Registry tab, added 1 Dec 03:40; approval = the owner's merge of #68, done).
+- Two chats worked this project in parallel on 1 Dec. Keep one chat at a time (owner decision pending).
+- Studio drafting job: never published (no studio/ branch).
 
 ## Rules added 29 Nov 17:39 (friction)
 - A run is credited to a machine only by its branch prefix (studio/ = the Studio, nightly/ = GitHub's servers) and the command that showed it. Any Studio claim without a studio/ branch is written "not verified".
@@ -25,11 +26,11 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - Clash check: the pr-clash-check skill runs before every new pull request and before asking the owner to tick Ship it.
 
 ## Next (in order)
-1. Owner: merge #70 when green (bypass rules + Squash and merge). Claude: confirm release 0.3.2 publishes.
-2. Claude: launcher step "Connect the editor" (editor-only key, Contents read and write on the new repository; link to /admin/). Then "Connect a model" (hosted model address, name, key, stored as the repository's DRAFTER_*/CHECKER_* settings and secret, which .github/workflows/drafting.yml and run_nightly.sh already read).
-3. Owner: create the launcher's GitHub key (launcher, GitHub step). Claude + owner: functional test of "add a section", then launch visceral fat.
-4. Claude: vetting card for python-build-standalone (owner approves).
-5. Next iteration: approve/reject nightly proposals inside the editor; non-secret settings editable in the editor; editor upgrade and self-hosting; agree the launcher flow and layout.
+1. Owner (the Mac where the launcher's GitHub key is saved, his own account): Atlas Launcher > Connect: model address and name (hosted with a key, e.g. https://openrouter.ai/api/v1, or the Studio's LM Studio) > Save and check. Then New section > "Add a section to this hub": Topic "visceral fat", Standard code "UBERON:0035818", Short address name "visceral-fat" > Propose > review (central record must say exact) > Create the pull request > tick Ship it on it. Claude: fix anything he hits; after merge, live links.
+2. Owner: merge #70 and #74 (bypass rules + Squash and merge). Claude: confirm release 0.4.0 publishes.
+3. Owner decision: approve PyNaCl (vetting card, Registry 24 Nov) so the app saves keys itself and step 6 works in the app.
+4. Claude: local nightly drafting job installed by the launcher (new sites with a local model); summary-check model in the Model step.
+5. Next iteration: approve/reject nightly proposals inside the editor; non-secret settings editable in the editor; editor upgrade and self-hosting; agree the launcher flow and layout after the functional test.
 6. Owner decisions pending: Ship it auto-merging bot data PRs; engine template repository timing; one chat per project.
 7. Public launch last: domain, corrections address, test mode off, security check.
 
@@ -39,11 +40,12 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Studio: admin account logged in with LM Studio server on, plus the agent account (job installed there) via Fast User Switching or the 09:15 run | owner | 30 Nov |
 | Corrections address: last step before the public launch, with the domain (owner, 30 Nov) | owner (later) | 30 Nov |
 | Decide: Ship it merges the bot's data pull requests (summary checks, held list, apply) without a tick; until then the owner merges them by hand (bypass rules) | owner | 30 Nov |
-| Merge #68 (launcher carries its own Python; approves the python-build-standalone vetting card) | owner | 1 Dec |
-| Open the launcher app (.dmg release 0.3.0 after #68) and report | owner | 1 Dec |
+| Merge #70 and #74 (bypass rules + Squash and merge) | owner | 1 Dec |
+| Visceral fat: run "Add a section" in the launcher and tick Ship it on its pull request | owner | 1 Dec |
+| Approve PyNaCl (app saves keys itself; Ship it setup inside the app) | owner | 24 Nov / 1 Dec |
+| Local nightly drafting job for new sites (launcher installs it) | Claude | 1 Dec |
 | Bundled Python trusts macOS's certificate list only; company keychain certificates not covered (fix if a tester hits it: read the keychain at start) | Claude (if needed) | 1 Dec |
 | Engine template repository: now or after the soft launch | owner | 30 Nov |
-| GitHub key for the launcher (owner creating it) | owner | 30 Nov |
 | Review #30 and #49 | owner | 24 / 28 Nov |
 | GitHub fine-grained key and first test edit at /admin/ | owner | 28 Nov |
 | Extraction test report (first run after #55): no Studio run has ever published | Studio, then Claude | 29 Nov |
@@ -61,6 +63,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 1 Dec 15:40: owner: created the launcher's GitHub key; #70 blocked by one check; asked for the editor-key and model-key steps, both hosted and local model options, and to finish unprompted after the limit resets. #70's failing check was a real start race (both starts took the lock); fixed in #74 with the editor and model steps (launcher 0.4.0; 558 tests pass locally). Visceral fat needs the owner's run of "Add a section" (his key lives in his Mac's keychain; this workspace cannot reach the Ontology Lookup Service). Gap found: PyNaCl missing in the packaged app (step 6 and saving secrets); roadmap rows added.
 - 1 Dec 13:40: #73 merged; #70 updated from main. Handoff: Now and Next rewritten from verified facts; carry-on.md refreshed.
 - 1 Dec 05:00: #71 merged (editor fonts). #70 still blocked by the double-open launcher test failing on GitHub's machines (passes locally and on the real Mac). #73 runs that test the way the app ships (own Python) and prints the full log on failure; green. Next: owner ticks #73, Claude updates #70, owner bypass-merges #70.
 - 1 Dec 04:40: owner decision: control split option A (launcher = accounts and keys; editor = everything else). Friction: replies too long, repeated PR content; reply rule written into carry-on.md and project memory. #72 merged; #70 and #71 brought up to date (owner re-ticks #71; #70 bypass).
