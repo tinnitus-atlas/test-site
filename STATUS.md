@@ -6,13 +6,13 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (1 Dec 2026, 15:40 Sofia [13:40 UTC]; main eca33cb)
+## Now (1 Dec 2026, 14:50 Sofia [12:50 UTC]; main eca33cb)
 - REPLY RULE (owner, STRICT): board-consultant replies of a few lines: what the owner must decide or do, with links. No mechanics. Never repeat PR descriptions: "details: description of #N".
 - Live test site https://tinnitus-atlas-test.pages.dev (test mode). Launch check: 2 blockers, both deliberately last (contact_email, test_site: false).
 - Launcher app: 0.3.1 released and works on the owner's Mac. 0.3.2 (#72) merged, not released (release run waits on #70).
 - #70 (release check fix): its one failing check is a real start race in the app (two starts at the same instant both went on); fixed in #74. The owner can merge #70 now with bypass rules + Squash and merge.
 - #74 (launcher 0.4.0, https://github.com/tinnitus-atlas/test-site/pull/74): new-site steps 4 Editor and 5 Model (hosted service or this computer), nightly drafting on GitHub's servers only where DRAFTING_ON_GITHUB=true, start race fix. 558 tests pass locally. Owner merges with bypass rules + Squash and merge.
-- Owner created the launcher's GitHub key (1 Dec). Visceral fat launch = owner runs "Add a section" in the launcher (steps in the reply of 1 Dec 15:40 and below in Next 1); then ticks Ship it on the pull request it opens.
+- Owner created the launcher's GitHub key (1 Dec). Visceral fat launch = owner runs "Add a section" in the launcher (steps in the reply of 1 Dec 14:50 and below in Next 1); then ticks Ship it on the pull request it opens.
 - Owner direction 1 Dec: model options everywhere must cover both a hosted API (OpenRouter or any provider) and a local model. Connect screen accepts both; new-site Model step offers both (local nightly job: next).
 - Gap: PyNaCl (encryption for GitHub secrets) is not in the packaged app: step 6 (Ship it setup) fails inside the app, and the model key is pasted on GitHub's page. Fix waits on the owner's approval of the PyNaCl vetting card (Registry, 24 Nov).
 - Correction to the 13:40 handoff: python-build-standalone HAS a vetting card (Registry tab, added 1 Dec 03:40; approval = the owner's merge of #68, done).
@@ -63,7 +63,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
-- 1 Dec 15:40: owner: created the launcher's GitHub key; #70 blocked by one check; asked for the editor-key and model-key steps, both hosted and local model options, and to finish unprompted after the limit resets. #70's failing check was a real start race (both starts took the lock); fixed in #74 with the editor and model steps (launcher 0.4.0; 558 tests pass locally). Visceral fat needs the owner's run of "Add a section" (his key lives in his Mac's keychain; this workspace cannot reach the Ontology Lookup Service). Gap found: PyNaCl missing in the packaged app (step 6 and saving secrets); roadmap rows added.
+- 1 Dec 14:50: owner: created the launcher's GitHub key; #70 blocked by one check; asked for the editor-key and model-key steps, both hosted and local model options, and to finish unprompted after the limit resets. #70's failing check was a real start race (both starts took the lock); fixed in #74 with the editor and model steps (launcher 0.4.0; 558 tests pass locally). Visceral fat needs the owner's run of "Add a section" (his key lives in his Mac's keychain; this workspace cannot reach the Ontology Lookup Service). Gap found: PyNaCl missing in the packaged app (step 6 and saving secrets); roadmap rows added.
 - 1 Dec 13:40: #73 merged; #70 updated from main. Handoff: Now and Next rewritten from verified facts; carry-on.md refreshed.
 - 1 Dec 05:00: #71 merged (editor fonts). #70 still blocked by the double-open launcher test failing on GitHub's machines (passes locally and on the real Mac). #73 runs that test the way the app ships (own Python) and prints the full log on failure; green. Next: owner ticks #73, Claude updates #70, owner bypass-merges #70.
 - 1 Dec 04:40: owner decision: control split option A (launcher = accounts and keys; editor = everything else). Friction: replies too long, repeated PR content; reply rule written into carry-on.md and project memory. #72 merged; #70 and #71 brought up to date (owner re-ticks #71; #70 bypass).
