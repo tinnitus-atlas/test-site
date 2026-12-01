@@ -39,8 +39,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | --- | --- | --- |
 | Studio: admin account logged in with LM Studio server on, plus the agent account (job installed there) via Fast User Switching or the 09:15 run | owner | 30 Nov |
 | Corrections address: last step before the public launch, with the domain (owner, 30 Nov) | owner (later) | 30 Nov |
-| Decide: Ship it merges the bot's data pull requests (summary checks, held list, apply) without a tick; until then merge #64 by hand | owner | 30 Nov |
-
+| Decide: Ship it merges the bot's data pull requests (summary checks, held list, apply) without a tick; until then the owner merges them by hand (bypass rules) | owner | 30 Nov |
 | Open the launcher app (.dmg release 0.2.0) and report | owner | 1 Dec |
 | Engine template repository: now or after the soft launch | owner | 30 Nov |
 | GitHub key for the launcher (owner creating it) | owner | 30 Nov |
