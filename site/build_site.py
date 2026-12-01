@@ -110,10 +110,14 @@ SECURITY_HEADERS = security_headers()
 CORS = "/api/*\n  Access-Control-Allow-Origin: *\n/context/*\n  Access-Control-Allow-Origin: *\n"
 # The editor page (/admin/) loads the pinned Sveltia CMS script from unpkg and talks to GitHub from the browser, so it
 # gets its own policy; this rule comes after /* so its "!" removes the site-wide policy first.
+# Fonts: the pinned editor (0.173.0) loads its icon font and UI fonts from Google Fonts (newer versions use jsDelivr);
+# without them its icons show as words ("arrow_back") and the layout breaks. Allowed on /admin/ only.
 ADMIN_HEADERS = ("/admin/*\n  ! Content-Security-Policy\n"
                  "  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; "
-                 "style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https:; font-src 'self' data: https:; "
-                 "connect-src 'self' https://api.github.com https://*.githubusercontent.com https://unpkg.com; worker-src 'self' blob:; "
+                 "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; img-src 'self' data: blob: https:; "
+                 "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+                 "connect-src 'self' blob: data: https://api.github.com https://*.githubusercontent.com https://unpkg.com https://www.githubstatus.com; "
+                 "worker-src 'self' blob:; "
                  "frame-ancestors 'none'; base-uri 'self'; object-src 'none'\n  X-Robots-Tag: noindex, nofollow\n")
 
 

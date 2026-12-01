@@ -305,3 +305,13 @@ def test_editor_save_that_drops_data_is_never_merged():
                          touches_workflows=False, tests="success")[0] == "merge"
     assert shipit.edit_losses(None, dict(pr, head=dict(pr["head"], ref="other")), {}) == []
     assert shipit.edit_losses(None, pr, {}) == ["(could not find where the edit started)"]   # fails closed
+
+
+def test_editor_page_allows_the_editors_fonts_only_there():
+    """The pinned editor loads its icon font from Google Fonts; blocked, its icons show as words ("arrow_back")."""
+    sys.path.insert(0, str(ROOT / "site"))
+    from build_site import ADMIN_HEADERS, SECURITY_HEADERS
+    admin_csp = [line for line in ADMIN_HEADERS.splitlines() if line.strip().startswith("Content-Security-Policy:")][0]
+    assert "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com" in admin_csp
+    assert "https://fonts.gstatic.com" in admin_csp and "https://cdn.jsdelivr.net" in admin_csp
+    assert "fonts.googleapis.com" not in SECURITY_HEADERS            # the public pages stay as strict as before
