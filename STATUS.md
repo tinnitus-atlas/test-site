@@ -6,17 +6,17 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (1 Dec 2026, 03:40 Sofia [01:40 UTC]; main ede65ae)
-- Owner opened launcher 0.2.0: it stopped with "needs Python 3.10 or newer". Fix in #68 (https://github.com/tinnitus-atlas/test-site/pull/68): the app carries its own fingerprint-checked Python (Apple silicon and Intel) and PyYAML, installs nothing, version 0.3.0. Changes .github/, so the owner merges with bypass + Squash and merge. Vetting card (python-build-standalone) in the Registry tab: approval = his Ship it tick on #68.
-- Live test site https://tinnitus-atlas-test.pages.dev (test mode, hidden from search engines) deploys main on every merge. 10 records. Launch check (`python3 -m kgkit.launch_check`): 2 blockers only, both deliberately last: corrections address (contact_email) and test mode off (test_site: false).
-- Merged and live: #50-#58 (editor at /admin/, codes check, evidence fields, reference pages, changes/suggest/digest), #60/#62 (hub with sections; jobs per section), #61, #63 (evidence-fields editor screen + no-data-loss guard), #64, #65 (launcher: add a hub section), #66 (launcher: new standalone site in five steps), #67 (double-click Mac app; new sites trust their own owner/bot).
-- Launcher app: releases 0.2.0 and 0.3.0 (#68: carries its own Python) published; 0.3.0 failed on the owner's Mac with 'Address already in use'; fix in #69 (0.3.1). Download page: https://github.com/tinnitus-atlas/test-site/releases (.dmg, unsigned by owner decision; first open needs System Settings > Privacy & Security > Open Anyway). Real-Mac check (workflow "Launcher on a Mac") opens the .dmg, drags the app to Applications, starts it twice. Not yet opened by the owner. Never yet run against real GitHub/Cloudflare with a test account: unverified are the GitHub key pre-fill link, a fine-grained key creating repositories (fallback message exists) and the Cloudflare click path.
-- Tests: CI "tests" green on #67's last commit bc1406d; last local full run 549 pass (1 Dec 00:15).
-- Open pull requests: #30 (45 proposals) and #49 (backfill, 64): owner reviews.
-- Studio job: never published (`gh api .../branches`: no studio/ or studio-status branch, 1 Dec 02:50). Job is installed in the AGENT account; LM Studio runs in the ADMIN account (reached by localhost + key, as Hermes does). A run needs both accounts logged in with LM Studio's server on (agent login, or the 09:15 run). Owner cannot pick the agent account on the lock screen: use Fast User Switching (System Settings > Control Center > Fast User Switching > Show in Menu Bar).
-- Bot data pull requests (summary checks, held list, apply) cannot merge under the owner-only rule (no Ship it box): owner decision pending; meanwhile he merges them by hand (bypass rules).
-- Security finding open: the editor (/admin/) loads its script from unpkg.com without an integrity hash; fix (self-host or hash) before anyone but the owner uses the editor.
-- Merging: pull requests that change .github/ are refused by Ship it ("merge this one yourself"); the owner ticks "Merge without waiting for requirements to be met (bypass rules)" then Squash and merge. That is the expected owner override.
+## Now (handoff 1 Dec 2026, 13:40 Sofia; verified against main eca33cb and `gh api` the same minute)
+- REPLY RULE (owner, STRICT): board-consultant replies of a few lines: what the owner must decide or do, with links. No mechanics. Never repeat PR descriptions: "details: description of #N".
+- Live test site https://tinnitus-atlas-test.pages.dev (test mode). Launch check: 2 blockers, both deliberately last (contact_email, test_site: false).
+- Merged 1 Dec: #67-#69, #72 (launcher app: .dmg, own Python, free port, start lock), #71 (editor icons and menus fixed: fonts were blocked; owner confirmed usable), #73 (flaky launcher test fixed).
+- Launcher app: release 0.3.1 published and works on the owner's Mac (https://github.com/tinnitus-atlas/test-site/releases). 0.3.2 (#72) merged but not yet released: the release run stops on GitHub's rate limit until #70 merges.
+- Open PRs: #70 (release check fix; updated from main 13:40; owner merges with bypass rules + Squash and merge once green), #30 and #49 (proposal reviews, owner).
+- Decision 1 Dec (owner): option A. The launcher sets up and launches (accounts and keys only); everything else from the editor (content, settings without secrets, approvals). Launcher flow and layout to be agreed after the functional test.
+- Not started yet (was announced at 05:00, not begun): launcher steps for the editor key and the model key.
+- Studio drafting job: never published (no studio/ branch, 13:40). Needs the agent account logged in plus the admin account with LM Studio's server on.
+- Rule 9 gap: python-build-standalone (bundled in the app by #68) has no vetting card yet.
+- Two chats worked this project in parallel on 1 Dec (#68 came from the other one). Keep one chat at a time (owner decision pending).
 
 ## Rules added 29 Nov 17:39 (friction)
 - A run is credited to a machine only by its branch prefix (studio/ = the Studio, nightly/ = GitHub's servers) and the command that showed it. Any Studio claim without a studio/ branch is written "not verified".
@@ -24,16 +24,14 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - Every reply after a merge gives the live links to what changed and says which parts stay empty until a job runs.
 - Clash check: the pr-clash-check skill runs before every new pull request and before asking the owner to tick Ship it.
 
-## Next (in order; owner 30 Nov: soft launch first, domain and corrections email last; hub look agreed before the public launch)
-1. Owner: tick #68 (bypass + Squash and merge). Then (his Mac, his own account, browser) download Atlas-Launcher-0.3.0.dmg from Releases, drag to Applications, Open Anyway, open it; say what he sees. Claude: fix anything he hits.
-2. Owner: create the launcher GitHub key (steps in the launcher's GitHub screen), kept in the keychain or a password manager, never in chat.
-3. Claude + owner: launcher run for the visceral fat section (Studio, admin account, where LM Studio runs): starter records with verified codes and sources, urgent-care wording from a verified public-health source, switch the section on. Then the hub front page is reviewed and the redesign agreed.
-4. Claude: editor step in the launcher (new sites get /admin/ set up) and the editor integrity fix (self-host the pinned Sveltia file).
-5. Claude: first real new-site run with a test account (verifies the three unverified points above).
-6. Owner decisions: Ship it merges bot data PRs (yes/no); engine template repository now or after the soft launch (suggested after).
-7. Studio: first run (agent account + admin with LM Studio on). Claude then reads the extraction test report and proposes which evidence fields go active; fixes the readiness heartbeat if studio-status still never appears.
-8. Later (ROADMAP): full editor control (edit everything), email digest service (vetting cards first), keyed API, payment for the hosted launcher.
-9. Public launch, last: domain, corrections address, test mode off; security check before the public pilot.
+## Next (in order)
+1. Owner: merge #70 when green (bypass rules + Squash and merge). Claude: confirm release 0.3.2 publishes.
+2. Claude: launcher step "Connect the editor" (editor-only key, Contents read and write on the new repository; link to /admin/). Then "Connect a model" (hosted model address, name, key, stored as the repository's DRAFTER_*/CHECKER_* settings and secret, which .github/workflows/drafting.yml and run_nightly.sh already read).
+3. Owner: create the launcher's GitHub key (launcher, GitHub step). Claude + owner: functional test of "add a section", then launch visceral fat.
+4. Claude: vetting card for python-build-standalone (owner approves).
+5. Next iteration: approve/reject nightly proposals inside the editor; non-secret settings editable in the editor; editor upgrade and self-hosting; agree the launcher flow and layout.
+6. Owner decisions pending: Ship it auto-merging bot data PRs; engine template repository timing; one chat per project.
+7. Public launch last: domain, corrections address, test mode off, security check.
 
 ## Open loops (nothing leaves this list without a decision)
 | Item | Waiting on | Since |
@@ -63,6 +61,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 1 Dec 13:40: #73 merged; #70 updated from main. Handoff: Now and Next rewritten from verified facts; carry-on.md refreshed.
 - 1 Dec 05:00: #71 merged (editor fonts). #70 still blocked by the double-open launcher test failing on GitHub's machines (passes locally and on the real Mac). #73 runs that test the way the app ships (own Python) and prints the full log on failure; green. Next: owner ticks #73, Claude updates #70, owner bypass-merges #70.
 - 1 Dec 04:40: owner decision: control split option A (launcher = accounts and keys; editor = everything else). Friction: replies too long, repeated PR content; reply rule written into carry-on.md and project memory. #72 merged; #70 and #71 brought up to date (owner re-ticks #71; #70 bypass).
 - 1 Dec 04:25: #70 and #71 blocked by the double-open test failing on GitHub's machines (second start gave up after 30 s while the first prepared Python). #72 (0.3.2): the lock waits while its holder runs; crashed-start locks are taken over; port retry. Owner: editor now usable after #71's preview. Owner direction: launcher sets up and launches, everything else from the editor, no Claude needed; asked for proposals with Approve buttons in the editor (next iteration). Roadmap rows added (control split to approve, proposals in the editor, drafting step via repository settings, local-run switch).
