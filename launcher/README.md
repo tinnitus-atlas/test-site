@@ -2,12 +2,20 @@
 
 Two things, from one local app:
 
-- **Create a new site**: a complete Atlas site of its own (repository, nightly checks, editor, website) in five
-  steps. The person creates the accounts (GitHub, Cloudflare) and pastes the keys; the launcher does the rest:
+- **Create a new site**: a complete Atlas site of its own (repository, nightly checks, editor, website) in seven
+  steps. The person creates the accounts (GitHub, Cloudflare, a model service if wanted) and pastes the keys; the
+  launcher does the rest:
   1. Topic (as below). 2. GitHub: checks the key, creates the repository and fills it with the engine and the topic
-  in one commit, and lets its automation open review pull requests. 3. Hosting: the exact values to paste into
-  Cloudflare Pages (free plan), then checks that the site answers. 4. Approvals (optional): the Ship it setup for
-  one-tick publishing. 5. First build: starts the first nightly run and shows its progress.
+  in one commit, makes the editor's `edits` branch, and lets its automation open review pull requests. 3. Hosting:
+  the exact values to paste into Cloudflare Pages (free plan), then checks that the site answers. 4. Editor: a
+  pre-filled GitHub page for the editor's own key (Contents read and write, this repository only), a check that the
+  key opens the repository (the key is not kept), and the link to sign in at /admin/. 5. Model: where summaries are
+  drafted. A hosted service (any OpenAI-compatible one, for example OpenRouter): tested from the launcher, address
+  and model saved as repository variables, the key saved by the person as the repository secret `DRAFTER_API_KEY`
+  on GitHub's page (the launcher checks it is there), drafting every night on GitHub's servers, and "Draft now". A
+  model on this computer (for example LM Studio or Ollama): tested and recorded; the nightly job for this computer
+  comes in the next version. 6. Approvals (optional): the Ship it setup for one-tick publishing. 7. First build:
+  starts the first nightly run and shows its progress.
 - **Add a section to this hub** in two steps:
 
 1. **Topic**: type the topic. A language model proposes the section's title, tagline, search terms, central record,

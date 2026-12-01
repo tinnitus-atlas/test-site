@@ -356,7 +356,18 @@ def section_files(p: dict, read: Callable[[str], str | None] | Path, today: str 
 # What the key for a new site may do: create the repository, write its files and automation, open pull requests and
 # start the first nightly run. Chosen under "All repositories" because the repository does not exist yet.
 SITE_KEY_PERMISSIONS = {"administration": "write", "contents": "write", "workflows": "write",
-                        "pull_requests": "write", "actions": "write", "variables": "write"}
+                        "pull_requests": "write", "actions": "write", "variables": "write", "secrets": "read"}
+# The editor's own key: it only reads and writes the site's files (the editor saves to the edits branch). Chosen under
+# "Only select repositories" with just the site's repository, so a lost key cannot touch anything else.
+EDITOR_KEY_PERMISSIONS = {"contents": "write"}
+# Where drafting runs. "hosted": a model service reached with a key (for example OpenRouter), drafting runs every
+# night on GitHub's servers. "local": a model server on this computer (for example LM Studio or Ollama).
+MODEL_PLACES = {
+    "hosted": {"label": "A hosted model service", "url": "https://openrouter.ai/api/v1",
+               "key_page": "https://openrouter.ai/settings/keys"},
+    "local": {"label": "A model on this computer", "url": "http://localhost:1234/v1", "key_page": ""},
+}
+DRAFTER_SECRET = "DRAFTER_API_KEY"
 BUILD_COMMAND = "pip install pyyaml==6.0.2 && python3 site/build_site.py --out public"
 
 
@@ -382,6 +393,92 @@ def site_files(p: dict, engine_files: dict, read: Callable[[str], str | None], r
                                          + yaml.safe_dump(section_settings(p, base, site_url, f"https://github.com/{repo}", True),
                                                           sort_keys=False, allow_unicode=True, width=110))
     return template.new_site_files(p, engine_files, sec, repo, site_url)
+
+
+def editor_key_url(owner: str = "", repo: str = "", days: int = 90) -> str:
+    """GitHub's page for the editor's key, filled in: name, 90 days, Contents read and write. The person chooses
+    'Only select repositories' and picks the site's repository (GitHub's page cannot preselect it)."""
+    name = "Atlas editor" + (f" ({repo.split('/')[-1]})" if repo else "")
+    params = {"name": name, "description": "Signs in to the site's editor at /admin/; only this site's repository",
+              "expires_in": str(days), **EDITOR_KEY_PERMISSIONS, **({"target_name": owner} if owner else {})}
+    return "https://github.com/settings/personal-access-tokens/new?" + urllib.parse.urlencode(params)
+
+
+def ensure_branch(gh: "GitHub", name: str, source: str = "main") -> bool:
+    """Create a branch from main if it is missing (the editor saves to 'edits'). True when it was created."""
+    if gh.request("GET", f"/repos/{gh.repo}/git/ref/heads/{name}"):
+        return False
+    ref = gh.request("GET", f"/repos/{gh.repo}/git/ref/heads/{source}")
+    if not ref:
+        raise LauncherError(f"The repository has no {source} branch yet. Wait a few seconds and try again.")
+    gh.request("POST", f"/repos/{gh.repo}/git/refs", {"ref": f"refs/heads/{name}", "sha": ref["object"]["sha"]})
+    return True
+
+
+def check_editor_key(repo: str, key: str, request: Callable | None = None) -> dict:
+    """Check the editor's key opens the site's repository and its edits branch. The key is not kept: the person pastes
+    it again at the editor's sign-in page."""
+    key = (key or "").strip()
+    if len(key) < 20 or any(c.isspace() for c in key):
+        raise LauncherError("That does not look like a GitHub key. Copy the whole key and paste it again.")
+    gh = GitHub(repo, key, request)
+    if not gh.get(""):
+        raise LauncherError(f"This key cannot open {repo}. On GitHub's key page choose 'Only select repositories', "
+                            f"pick {repo.split('/')[-1]}, keep Contents on Read and write, and create the key again.")
+    return {"repo": repo, "edits": bool(gh.get("/git/ref/heads/edits"))}
+
+
+def set_variable(gh: "GitHub", name: str, value: str) -> None:
+    """Create or update a repository variable (settings the nightly jobs read; never secrets)."""
+    if gh.request("GET", f"/repos/{gh.repo}/actions/variables/{name}"):
+        gh.request("PATCH", f"/repos/{gh.repo}/actions/variables/{name}", {"name": name, "value": value})
+    else:
+        gh.request("POST", f"/repos/{gh.repo}/actions/variables", {"name": name, "value": value})
+
+
+def check_model_settings(where: str, base_url: str, model: str) -> tuple[str, str]:
+    if where not in MODEL_PLACES:
+        raise LauncherError("Choose where the model runs: a hosted service or this computer.")
+    base_url, model = (base_url or "").strip().rstrip("/"), (model or "").strip()
+    parsed = urllib.parse.urlparse(base_url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise LauncherError("Enter the model service address, for example https://openrouter.ai/api/v1.")
+    if where == "hosted" and parsed.scheme != "https":
+        raise LauncherError("A hosted model service must be reached over https (the key travels with each request).")
+    if not model or any(c.isspace() for c in model):
+        raise LauncherError("Enter the model's name exactly as the service lists it, for example qwen/qwen3-32b.")
+    return base_url, model
+
+
+def model_setup(gh: "GitHub", where: str, base_url: str, model: str) -> dict:
+    """Record the drafting model on the site's repository. Hosted: the nightly drafting runs on GitHub's servers with
+    this address and model (the key is a repository secret the person saves on GitHub's page). Local: drafting on
+    GitHub's servers stays off; drafting runs on the computer that has the model."""
+    base_url, model = check_model_settings(where, base_url, model)
+    if where == "hosted":
+        set_variable(gh, "DRAFTER_BASE_URL", base_url)
+        set_variable(gh, "DRAFTER_MODEL", model)
+    set_variable(gh, "DRAFTING_ON_GITHUB", "true" if where == "hosted" else "false")
+    return {"where": where, "url": base_url, "model": model}
+
+
+def secret_page(repo: str) -> str:
+    return f"https://github.com/{repo}/settings/secrets/actions/new"
+
+
+def secret_saved(gh: "GitHub", name: str = DRAFTER_SECRET) -> bool | None:
+    """True when the repository has the secret (its value is never readable), False when not, None when the key may
+    not look (then the person checks on GitHub's page)."""
+    try:
+        return bool(gh.request("GET", f"/repos/{gh.repo}/actions/secrets/{name}"))
+    except LauncherError:
+        return None
+
+
+def draft_now(gh: "GitHub") -> None:
+    """Start the drafting run on GitHub's servers now instead of waiting for the night."""
+    gh.request("POST", f"/repos/{gh.repo}/actions/workflows/drafting.yml/dispatches",
+               {"ref": "main", "inputs": {"mode": "draft"}})
 
 
 def account(gh: "GitHub") -> str:
@@ -438,10 +535,7 @@ def allow_automation(gh: "GitHub", owner_login: str = "") -> None:
     for name, value in (("REVIEW_OWNER", owner_login), ("REVIEW_BOT", "github-actions[bot]")):
         if not value:
             continue
-        if gh.request("GET", f"/repos/{gh.repo}/actions/variables/{name}"):
-            gh.request("PATCH", f"/repos/{gh.repo}/actions/variables/{name}", {"name": name, "value": value})
-        else:
-            gh.request("POST", f"/repos/{gh.repo}/actions/variables", {"name": name, "value": value})
+        set_variable(gh, name, value)
 
 
 def hosting_steps(repo: str, project: str) -> dict:

@@ -199,3 +199,51 @@ def test_launcher_code_is_publish_clean():
     import re
     text = (ROOT / "launcher" / "engine.py").read_text()
     assert not re.search(r"/Users/|/home/[a-z]|192\.168\.|100\.\d+\.\d+\.\d+|ghp_|github_pat_", text)
+
+
+def test_model_step_hosted_or_local():
+    from launcher import engine
+    """Hosted: drafting runs on GitHub's servers with the address and model as repository variables. Local: drafting on
+    GitHub's servers stays off. A hosted service must use https; the model name is required."""
+    calls = []
+
+    def req(method, path, body=None):
+        calls.append((method, path, body))
+        return None
+    gh = engine.GitHub("o/site", "k" * 30, req)
+    out = engine.model_setup(gh, "hosted", "https://openrouter.ai/api/v1/", "qwen/qwen3-32b")
+    posted = {b["name"]: b["value"] for m, _, b in calls if m == "POST"}
+    assert out["url"] == "https://openrouter.ai/api/v1"
+    assert posted == {"DRAFTER_BASE_URL": "https://openrouter.ai/api/v1", "DRAFTER_MODEL": "qwen/qwen3-32b", "DRAFTING_ON_GITHUB": "true"}
+    calls.clear()
+    engine.model_setup(gh, "local", "http://localhost:1234/v1", "some-model")
+    assert {b["name"]: b["value"] for m, _, b in calls if m == "POST"} == {"DRAFTING_ON_GITHUB": "false"}
+    with pytest.raises(engine.LauncherError, match="https"):
+        engine.model_setup(gh, "hosted", "http://example.org/v1", "m")
+    with pytest.raises(engine.LauncherError, match="model's name"):
+        engine.model_setup(gh, "local", "http://localhost:1234/v1", "")
+
+
+def test_editor_key_link_and_check():
+    from launcher import engine
+    url = engine.editor_key_url("someone", "someone/visceral-fat")
+    assert "contents=write" in url and "target_name=someone" in url and "administration" not in url
+    seen = {"repo": None}
+    gh_ok = lambda m, p, b=None: {"full_name": "someone/visceral-fat"} if p == "/repos/someone/visceral-fat" else ({"object": {}} if p.endswith("/edits") else None)  # noqa: E731
+    assert engine.check_editor_key("someone/visceral-fat", "github_pat_" + "x" * 40, gh_ok) == {"repo": "someone/visceral-fat", "edits": True}
+    with pytest.raises(engine.LauncherError, match="Only select repositories"):
+        engine.check_editor_key("someone/visceral-fat", "github_pat_" + "x" * 40, lambda m, p, b=None: None)
+    with pytest.raises(engine.LauncherError, match="does not look like"):
+        engine.check_editor_key("someone/visceral-fat", "short", gh_ok)
+    assert seen["repo"] is None
+
+
+def test_scheduled_drafting_runs_only_where_switched_on():
+    """The nightly drafting on GitHub's servers runs only on repositories that chose a hosted model, so a repository
+    that drafts on its own computer never drafts twice."""
+    import yaml as _yaml
+    wf = _yaml.safe_load((ROOT / ".github/workflows/drafting.yml").read_text())
+    job = wf["jobs"]["drafting"]
+    assert "vars.DRAFTING_ON_GITHUB == 'true'" in job["if"] and "schedule" in wf[True]
+    run = next(s for s in job["steps"] if s.get("name") == "Drafting")
+    assert "tools/each_section.sh ./run_drafts.sh" in run["run"] and "'draft'" in run["env"]["MODE"]

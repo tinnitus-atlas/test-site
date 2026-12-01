@@ -20,7 +20,7 @@ from kgkit.common import Http
 
 from . import engine, store
 
-VERSION = "0.3.2"
+VERSION = "0.4.0"
 UI = Path(__file__).resolve().parent / "ui"
 TOKEN = secrets.token_urlsafe(24)
 CONTROL = secrets.token_urlsafe(24)    # for the app's starter only; written to control.json in the app's folder
@@ -53,7 +53,10 @@ def act_status(_: dict) -> dict:
     s = store.load()
     out = {"version": VERSION, "settings": s, "github_key": bool(store.get_secret("github_key")),
            "model_key": bool(store.get_secret("model_key")), "site_key": bool(store.get_secret("site_key")),
-           "site_key_url": engine.site_key_url(), "proposal": PROPOSAL or None, "site": SITE or None,
+           "site_key_url": engine.site_key_url(), "model_places": engine.MODEL_PLACES,
+           "editor_key_url": engine.editor_key_url((SITE.get("repo") or "/").split("/")[0], SITE.get("repo", "")),
+           "secret_name": engine.DRAFTER_SECRET,
+           "secret_page": engine.secret_page(SITE["repo"]) if SITE.get("repo") else "", "proposal": PROPOSAL or None, "site": SITE or None,
            "hosting": engine.hosting_steps(SITE["repo"], SITE["project"]) if SITE.get("repo") else None,
            "wizard": WIZARD["url"] or None, "control": None, "errors": []}
     if s["repo"] and out["github_key"]:
@@ -157,6 +160,7 @@ def act_site_github(body: dict) -> dict:
     files = engine.site_files(PROPOSAL, template.local_files(), engine.local_reader(template.ROOT), repo, site_url)
     engine.push_files(gh, files, f"Start {PROPOSAL['title']} (made by the Atlas launcher)")
     engine.allow_automation(gh, SITE.get("login") or engine.account(gh))
+    engine.ensure_branch(gh, "edits")                  # where the editor saves its changes
     SITE.update(repo=repo, project=project, address=site_url, github=True)
     log(f"{len(files)} files added; automation allowed to open review pull requests.")
     return dict(SITE)
@@ -167,6 +171,60 @@ def act_site_live(_: dict) -> dict:
         raise engine.LauncherError("Finish step 2 first.")
     SITE["live"] = engine.site_live(SITE["address"])
     log(f"Site address {'answers' if SITE['live'] else 'does not answer yet'}: {SITE['address']}")
+    return dict(SITE)
+
+
+def _site_gh() -> engine.GitHub:
+    gh = site_github()
+    gh.repo = SITE.get("repo", "")
+    if not gh.repo:
+        raise engine.LauncherError("Finish step 2 first.")
+    return gh
+
+
+def act_site_editor_key(body: dict) -> dict:
+    """Step 4: the editor's own key. Makes sure the edits branch exists, then checks the pasted key opens the site's
+    repository. The key is not kept: it is pasted again at the editor's sign-in page."""
+    gh = _site_gh()
+    if engine.ensure_branch(gh, "edits"):
+        log("Created the edits branch (where the editor saves).")
+    res = engine.check_editor_key(gh.repo, body.get("key") or "")
+    SITE["editor"] = bool(res["edits"])
+    log(f"Editor key opens {gh.repo}; edits branch {'ready' if res['edits'] else 'missing'}.")
+    return dict(SITE)
+
+
+def act_site_model(body: dict) -> dict:
+    """Step 5: test the drafting model from this computer, then record it on the site's repository. The model key is
+    used for the test only and not kept; for a hosted model it is saved as a repository secret on GitHub's page."""
+    where = body.get("where") or ""
+    url, name = engine.check_model_settings(where, body.get("url") or "", body.get("model") or "")
+    engine.ask_model('Answer with {"ok": true} and nothing else.', url, name, (body.get("key") or "").strip())
+    log(f"Model answers ({'hosted service' if where == 'hosted' else 'this computer'}).")
+    SITE["model"] = {**engine.model_setup(_site_gh(), where, url, name), "tested": True}
+    if where == "hosted":
+        SITE["model"]["secret"] = engine.secret_saved(_site_gh())
+    log("Drafting model recorded on the repository.")
+    return dict(SITE)
+
+
+def act_site_model_secret(_: dict) -> dict:
+    if not SITE.get("model"):
+        raise engine.LauncherError("Test the model first.")
+    SITE["model"]["secret"] = engine.secret_saved(_site_gh())
+    log(f"Model key on GitHub: {'saved' if SITE['model']['secret'] else 'not found' if SITE['model']['secret'] is False else 'could not check'}.")
+    return dict(SITE)
+
+
+def act_site_draft_now(_: dict) -> dict:
+    m = SITE.get("model") or {}
+    if m.get("where") != "hosted":
+        raise engine.LauncherError("Drafting on GitHub's servers needs a hosted model (step 5).")
+    if m.get("secret") is False:
+        raise engine.LauncherError(f"Save the model key on GitHub first (name {engine.DRAFTER_SECRET}).")
+    engine.draft_now(_site_gh())
+    SITE["drafted"] = True
+    log("Drafting run started on GitHub's servers.")
     return dict(SITE)
 
 
@@ -206,7 +264,8 @@ def act_site_run_status(_: dict) -> dict:
 ACTIONS = {"settings": act_settings, "check-connections": act_check_connections, "propose": act_propose,
            "check": act_check, "build": act_build, "site-key": act_site_key, "site-github": act_site_github,
            "site-live": act_site_live, "site-approvals": act_site_approvals, "site-first-run": act_site_first_run,
-           "site-run-status": act_site_run_status}
+           "site-run-status": act_site_run_status, "site-editor-key": act_site_editor_key, "site-model": act_site_model,
+           "site-model-secret": act_site_model_secret, "site-draft-now": act_site_draft_now}
 SYNC = {"status": act_status}
 
 
