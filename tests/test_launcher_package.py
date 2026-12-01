@@ -99,3 +99,80 @@ def test_starter_starts_reuses_and_replaces(tmp_path, env, monkeypatch):
             break
         time.sleep(0.5)
     assert ping(port).startswith("atlas-launcher 9.9.9 ") and "older launcher running" in (home / "app.log").read_text()
+
+
+def fake_runtime(folder: Path) -> Path:
+    """A stand-in for the app's own Python: a private environment that sees this computer's PyYAML."""
+    venv.create(folder, system_site_packages=True, with_pip=False, symlinks=True)
+    return folder
+
+
+def test_starter_uses_the_apps_own_python_and_installs_nothing(tmp_path, env):
+    """With a Python inside the app, the starter uses it: no Python on the Mac needed, no download, no environment."""
+    e, port, opened, home = env
+    import shutil
+    shutil.rmtree(home / ("python-%d.%d" % sys.version_info[:2]))   # no prepared environment to fall back on
+    build(tmp_path / "dist")
+    app = tmp_path / "dist" / "Atlas Launcher.app"
+    chip = os.uname().machine
+    fake_runtime(app / "Contents" / "Resources" / f"python-{chip}")
+    r = start(app, e)
+    log = (home / "app.log").read_text()
+    assert r.returncode == 0, r.stdout + r.stderr + log
+    from launcher import server
+    assert ping(port).startswith(f"atlas-launcher {server.VERSION} ")
+    assert "python: bundled " in log and "preparing the Python environment" not in log
+    assert (home / f"runtime-{server.VERSION}-{chip}" / "bin" / "python3").exists()
+    assert not (home / ("python-%d.%d" % sys.version_info[:2])).exists()
+
+
+def test_bundler_verifies_prunes_and_adds_pyyaml(tmp_path, monkeypatch):
+    """The build step that puts Python in the app: refuses a changed download, removes unused parts, adds PyYAML."""
+    import hashlib
+    import io
+    import tarfile
+    import bundle_python as bp
+    # A stand-in archive shaped like a python-build-standalone download.
+    arc = tmp_path / "py.tar.gz"
+    with tarfile.open(arc, "w:gz") as t:
+        for name, data in {"python/bin/python3": b"#!/bin/sh\n", "python/lib/python3.13/os.py": b"",
+                           "python/lib/python3.13/test/t.py": b"", "python/lib/python3.13/tkinter/__init__.py": b"",
+                           "python/lib/tcl8.6/init.tcl": b"", "python/include/python3.13/Python.h": b"",
+                           "python/lib/libpython3.13.dylib": b""}.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            info.mode = 0o755
+            t.addfile(info, io.BytesIO(data))
+    # A stand-in PyYAML checkout, pinned to its own commit.
+    src = tmp_path / "pyyaml"
+    (src / "lib" / "yaml").mkdir(parents=True)
+    (src / "lib" / "yaml" / "__init__.py").write_text("__version__ = '6.0.2'\n")
+    (src / "LICENSE").write_text("MIT\n")
+    g = {"cwd": src, "check": True, "capture_output": True}
+    subprocess.run(["git", "init", "-q"], **g)
+    subprocess.run(["git", "add", "."], **g)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "x"], **g)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], text=True, **g).stdout.strip()
+    monkeypatch.setattr(bp, "PYYAML_COMMIT", head)
+    app = tmp_path / "Atlas Launcher.app"
+    (app / "Contents" / "Resources").mkdir(parents=True)
+    # A download whose fingerprint differs from the pinned one is refused.
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / f"cpython-{bp.PY_VERSION}-{bp.PBS_RELEASE}-{bp.BUILDS['arm64'][0]}.tar.gz").write_bytes(arc.read_bytes())
+    monkeypatch.setattr(bp.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(arc.read_bytes()))
+    with pytest.raises(SystemExit, match="pinned fingerprint"):
+        bp.bundle(app, cache, str(src), chips=("arm64",))
+    # With the archive's real fingerprint pinned, it is unpacked, trimmed and given PyYAML.
+    monkeypatch.setitem(bp.BUILDS, "arm64", (bp.BUILDS["arm64"][0], hashlib.sha256(arc.read_bytes()).hexdigest()))
+    rt = bp.bundle(app, cache, str(src), chips=("arm64",))[0]
+    assert rt == app / "Contents" / "Resources" / "python-arm64"
+    assert (rt / "bin" / "python3").exists() and (rt / "lib" / "libpython3.13.dylib").exists()
+    assert not (rt / "lib" / "python3.13" / "test").exists() and not (rt / "lib" / "python3.13" / "tkinter").exists()
+    assert not (rt / "lib" / "tcl8.6").exists() and not (rt / "include").exists()
+    assert (rt / "lib" / "python3.13" / "site-packages" / "yaml" / "__init__.py").exists()
+    assert (rt / "lib" / "python3.13" / "site-packages" / "yaml" / "LICENSE").exists()
+    # A PyYAML checkout at another commit is refused.
+    monkeypatch.setattr(bp, "PYYAML_COMMIT", "0" * 40)
+    with pytest.raises(SystemExit, match="pinned commit"):
+        bp.bundle(app, cache, str(src), chips=("arm64",))
