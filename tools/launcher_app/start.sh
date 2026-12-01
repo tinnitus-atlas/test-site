@@ -38,8 +38,22 @@ case "$APP_PATH" in
     exit 0;;
 esac
 
+# 2b. One start at a time: opening the app twice quickly must not start two launchers on the same port.
+LOCK="$SUPPORT/start.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  log "another start is in progress: waiting for it"
+  for _ in $(seq 1 60); do [ -d "$LOCK" ] || break; sleep 0.5; done
+  if ! mkdir "$LOCK" 2>/dev/null; then log "left-over start lock: taking it over"; fi
+fi
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
 # 3. Already running at this version: just open it. An older version: stop it first.
-URL="http://127.0.0.1:$PORT/"
+#    The port it runs on is in control.json (another program may hold the usual port, so the launcher moves on).
+CTL_FILE="$SUPPORT/control.json"
+ctl_get() { sed -n "s/.*\"$1\": *\"\{0,1\}\([^\",}]*\).*/\1/p" "$CTL_FILE" 2>/dev/null; }
+SAVED_PORT="$(ctl_get port)"
+case "$SAVED_PORT" in ''|*[!0-9]*) SAVED_PORT="$PORT";; esac
+URL="http://127.0.0.1:$SAVED_PORT/"
 PING="$(/usr/bin/curl -s --max-time 2 "${URL}ping" 2>/dev/null || true)"
 case "$PING" in
   "atlas-launcher $VERSION "*)
@@ -47,9 +61,9 @@ case "$PING" in
     if [ -d "$ENGINE_DIR" ]; then log "already running ($VERSION): opening"; "$OPEN_CMD" "$URL"; exit 0; fi;;
   "atlas-launcher "*)
     log "older launcher running ($PING): stopping it"
-    CTL="$(sed -n 's/.*"token": *"\([^"]*\)".*/\1/p' "$SUPPORT/control.json" 2>/dev/null)"
+    CTL="$(ctl_get token)"
     /usr/bin/curl -s --max-time 3 -X POST -H "X-Control-Token: $CTL" "${URL}api/quit" >/dev/null 2>&1
-    sleep 1;;
+    for _ in $(seq 1 10); do /usr/bin/curl -s --max-time 1 "${URL}ping" >/dev/null 2>&1 || break; sleep 0.5; done;;
 esac
 
 # 4. Python: the private copy inside the app (nothing to install). Copied out of the app once per version, with
@@ -112,13 +126,18 @@ if [ -z "$BUNDLED" ]; then
   fi
 fi
 
-# 7. Start it and open the browser once it answers.
-log "starting launcher $VERSION on port $PORT"
+# 7. Start it (on the next free port if another program holds $PORT) and open the browser once it answers.
+log "starting launcher $VERSION on port $PORT (or the next free one)"
 cd "$ENGINE" || { say "The launcher files are missing in $ENGINE."; exit 1; }
-nohup "$RUN_PY" -m launcher.server --port "$PORT" >> "$LOG" 2>&1 < /dev/null &
-for _ in $(seq 1 40); do
-  if /usr/bin/curl -s --max-time 1 "${URL}ping" 2>/dev/null | grep -q "^atlas-launcher $VERSION "; then
-    log "ready: opening $URL"; "$OPEN_CMD" "$URL"; exit 0
+rm -f "$CTL_FILE"
+nohup "$RUN_PY" -m launcher.server --port "$PORT" --any-port >> "$LOG" 2>&1 < /dev/null &
+for _ in $(seq 1 80); do
+  NEW_PORT="$(ctl_get port)"
+  if [ -n "$NEW_PORT" ] && [ "$(ctl_get version)" = "$VERSION" ]; then
+    URL="http://127.0.0.1:$NEW_PORT/"
+    if /usr/bin/curl -s --max-time 1 "${URL}ping" 2>/dev/null | grep -q "^atlas-launcher $VERSION "; then
+      log "ready: opening $URL"; "$OPEN_CMD" "$URL"; exit 0
+    fi
   fi
   sleep 0.5
 done

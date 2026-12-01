@@ -68,9 +68,20 @@ jobs:
           LAUNCHER_NO_KEYCHAIN: "1"
         run: |
           echo "Running natively: $(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0) (0 = yes)"
+          # Another program already holds the usual port (8765), as on some Macs: the launcher must move on.
+          python3 -c "import socket,time; s=socket.socket(); s.bind(('127.0.0.1',8765)); s.listen(1); time.sleep(600)" &
+          sleep 1
+          # Opened twice at once (a double double-click): one launcher, no "address already in use".
+          "/Applications/Atlas Launcher.app/Contents/MacOS/start" &
+          FIRST=$!
           "/Applications/Atlas Launcher.app/Contents/MacOS/start"
-          curl -sf http://127.0.0.1:8765/ping
-          curl -sf http://127.0.0.1:8765/ | grep -q "Atlas launcher"
+          wait "$FIRST"
+          PORT="$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/Library/Application Support/Atlas Launcher/control.json')))['port'])")"
+          echo "Launcher port: $PORT"
+          test "$PORT" != 8765
+          curl -sf "http://127.0.0.1:$PORT/ping"
+          curl -sf "http://127.0.0.1:$PORT/" | grep -q "Atlas launcher"
+          if grep -q "Address already in use" ~/Library/Application\ Support/Atlas\ Launcher/app.log; then echo "Two launchers fought over the port."; exit 1; fi
           "/Applications/Atlas Launcher.app/Contents/MacOS/start"
           grep -q "already running" ~/Library/Application\ Support/Atlas\ Launcher/app.log
           # It used the app's own Python and installed nothing.
