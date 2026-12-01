@@ -124,7 +124,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Template: engine separated from tinnitus content | done (#60 part 1, #62 part 2, merged 29-30 Nov) | a new topic is one settings file plus empty records |
 | Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
 | Topic step: settings proposed from the topic name | done (#65) | sections, sources and search terms proposed for review |
-| GitHub, hosting, approvals steps (Connect buttons, checks) | in review (#66): new standalone site in five steps; first real run with a test account still to do | a test account stands up a site without the command line |
+| GitHub, hosting, approvals steps (Connect buttons, checks) | built (#66 merged): new standalone site in five steps; first real run with a test account still to do | a test account stands up a site without the command line |
 | First build and a health page per site | done (#65 hub section; #66 new site: first run started and tracked) | nightly, backfill and review status visible per site |
 | Double-click Mac app for the launcher (Atlas Launcher.app) | in review (#67) | installs from a download on a real Mac and opens the launcher |
 | Payment for the launcher | planned | checkout before the first build |
