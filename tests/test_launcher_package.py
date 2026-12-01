@@ -206,15 +206,17 @@ def test_starter_moves_to_a_free_port_when_another_program_holds_the_usual_one(t
 
 
 def test_opening_the_app_twice_at_once_starts_one_launcher(tmp_path, env):
+    """As shipped: the app carries its own Python, so nothing is prepared on first start."""
     e, port, opened, home = env
     build(tmp_path / "dist")
     app = tmp_path / "dist" / "Atlas Launcher.app"
+    fake_runtime(app / "Contents" / "Resources" / f"python-{os.uname().machine}")
     procs = [subprocess.Popen(["bash", str(app / "Contents/MacOS/start")], env=e, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True) for _ in range(2)]
     codes = [p.wait(timeout=90) for p in procs]
     log = (home / "app.log").read_text()
     assert codes == [0, 0], log
-    assert "Address already in use" not in log and log.count("starting launcher") == 1
+    assert "Address already in use" not in log and log.count("starting launcher") == 1, log
     assert len(opened.read_text().split()) == 2                      # both opens reach the browser
 
 
