@@ -90,7 +90,15 @@ jobs:
       - name: The app's own Python reaches GitHub over a verified connection
         run: |
           RT="$HOME/Library/Application Support/Atlas Launcher/runtime-$VERSION-arm64/bin/python3"
-          SSL_CERT_FILE=/etc/ssl/cert.pem "$RT" -c "import urllib.request; print(urllib.request.urlopen('https://api.github.com/zen', timeout=30).status)"
+          # Any answer from GitHub proves the verified connection worked; a certificate problem fails before any answer.
+          # (GitHub may answer 403 "rate limit exceeded" to shared runners: that still counts as connected.)
+          SSL_CERT_FILE=/etc/ssl/cert.pem "$RT" -c "
+          import urllib.request, urllib.error
+          try:
+              print(urllib.request.urlopen('https://api.github.com/zen', timeout=30).status)
+          except urllib.error.HTTPError as e:
+              print('connected; GitHub answered', e.code)
+          "
       - name: Show the app's log
         if: always()
         run: cat ~/Library/Application\ Support/Atlas\ Launcher/app.log || true
