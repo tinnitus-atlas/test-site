@@ -56,8 +56,9 @@ def env(tmp_path):
     ctl = home / "control.json"
     if ctl.exists():
         import json
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/quit", method="POST",
-                                     headers={"X-Control-Token": json.loads(ctl.read_text())["token"], "Host": "127.0.0.1"})
+        c = json.loads(ctl.read_text())
+        req = urllib.request.Request(f"http://127.0.0.1:{c['port']}/api/quit", method="POST",
+                                     headers={"X-Control-Token": c["token"], "Host": "127.0.0.1"})
         try:
             urllib.request.urlopen(req, timeout=2)
         except Exception:  # noqa: BLE001
@@ -176,3 +177,42 @@ def test_bundler_verifies_prunes_and_adds_pyyaml(tmp_path, monkeypatch):
     monkeypatch.setattr(bp, "PYYAML_COMMIT", "0" * 40)
     with pytest.raises(SystemExit, match="pinned commit"):
         bp.bundle(app, cache, str(src), chips=("arm64",))
+
+
+def test_starter_moves_to_a_free_port_when_another_program_holds_the_usual_one(tmp_path, env):
+    """Another program on this computer listens on the launcher's port: the launcher starts on the next free one."""
+    import json
+    import socket
+    e, port, opened, home = env
+    other = socket.socket()
+    other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    other.bind(("127.0.0.1", port))
+    other.listen(1)
+    try:
+        build(tmp_path / "dist")
+        app = tmp_path / "dist" / "Atlas Launcher.app"
+        r = start(app, e)
+        log = (home / "app.log").read_text()
+        assert r.returncode == 0, r.stdout + r.stderr + log
+        new = json.loads((home / "control.json").read_text())["port"]
+        from launcher import server
+        assert new != port and ping(new).startswith(f"atlas-launcher {server.VERSION} ")
+        assert opened.read_text().strip().endswith(f"127.0.0.1:{new}/")
+        assert "is used by another program" in log
+        r = start(app, e)                                             # opened again: finds it on the new port
+        assert r.returncode == 0 and "already running" in (home / "app.log").read_text()
+    finally:
+        other.close()
+
+
+def test_opening_the_app_twice_at_once_starts_one_launcher(tmp_path, env):
+    e, port, opened, home = env
+    build(tmp_path / "dist")
+    app = tmp_path / "dist" / "Atlas Launcher.app"
+    procs = [subprocess.Popen(["bash", str(app / "Contents/MacOS/start")], env=e, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) for _ in range(2)]
+    codes = [p.wait(timeout=90) for p in procs]
+    log = (home / "app.log").read_text()
+    assert codes == [0, 0], log
+    assert "Address already in use" not in log and log.count("starting launcher") == 1
+    assert len(opened.read_text().split()) == 2                      # both opens reach the browser

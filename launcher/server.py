@@ -20,7 +20,7 @@ from kgkit.common import Http
 
 from . import engine, store
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 UI = Path(__file__).resolve().parent / "ui"
 TOKEN = secrets.token_urlsafe(24)
 CONTROL = secrets.token_urlsafe(24)    # for the app's starter only; written to control.json in the app's folder
@@ -177,7 +177,7 @@ def act_site_approvals(_: dict) -> dict:
     if not SITE.get("repo"):
         raise engine.LauncherError("Finish step 2 first.")
     if WIZARD["proc"] is None or WIZARD["proc"].poll() is not None:
-        port = 8766
+        port = free_port(8766)
         WIZARD["proc"] = subprocess.Popen([sys.executable, "-m", "tools.launcher.setup_wizard.server", "--repo", SITE["repo"],
                                            "--port", str(port), "--no-browser"], cwd=str(Path(__file__).resolve().parents[1]))
         WIZARD["url"] = f"http://127.0.0.1:{port}/"
@@ -300,15 +300,35 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"error": str(exc)})
 
 
+def free_port(start: int, tries: int = 30) -> int:
+    """The first port from `start` that nothing on this computer listens on (another app may hold the usual one)."""
+    import socket
+    for port in range(start, start + tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # as the server itself binds: a just-closed port counts as free
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:   # all taken: let the system pick one
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Atlas launcher: add a section to the hub")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--any-port", action="store_true", help="if the port is taken, use the next free one")
     args = ap.parse_args(argv)
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    port = free_port(args.port) if args.any_port else args.port
+    if port != args.port:
+        print(f"Port {args.port} is used by another program on this computer: using {port}", flush=True)
+    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     ctl = store.app_dir() / "control.json"
-    ctl.write_text(json.dumps({"port": args.port, "version": VERSION, "token": CONTROL}), encoding="utf-8")
+    ctl.write_text(json.dumps({"port": port, "version": VERSION, "token": CONTROL}), encoding="utf-8")
     ctl.chmod(0o600)
-    print(f"Atlas launcher {VERSION}: open http://127.0.0.1:{args.port}/", flush=True)
+    print(f"Atlas launcher {VERSION}: open http://127.0.0.1:{port}/", flush=True)
     srv.serve_forever()
     return 0
 
