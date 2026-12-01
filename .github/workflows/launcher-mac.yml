@@ -107,7 +107,7 @@ jobs:
           name: atlas-launcher-app
           path: dist/Atlas-Launcher-*.dmg
       - name: Publish the release (main only)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'   # only reviewed code from main is published
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
