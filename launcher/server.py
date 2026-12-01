@@ -20,7 +20,7 @@ from kgkit.common import Http
 
 from . import engine, store
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 UI = Path(__file__).resolve().parent / "ui"
 TOKEN = secrets.token_urlsafe(24)
 CONTROL = secrets.token_urlsafe(24)    # for the app's starter only; written to control.json in the app's folder
@@ -324,7 +324,14 @@ def main(argv=None) -> int:
     port = free_port(args.port) if args.any_port else args.port
     if port != args.port:
         print(f"Port {args.port} is used by another program on this computer: using {port}", flush=True)
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    for attempt in range(10):
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            break
+        except OSError:
+            if not args.any_port or attempt == 9:
+                raise
+            port = free_port(port + 1)       # taken between the check and the start: take the next free one
     ctl = store.app_dir() / "control.json"
     ctl.write_text(json.dumps({"port": port, "version": VERSION, "token": CONTROL}), encoding="utf-8")
     ctl.chmod(0o600)

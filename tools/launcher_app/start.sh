@@ -40,14 +40,25 @@ esac
 
 # 2b. One start at a time: opening the app twice quickly must not start two launchers on the same port.
 LOCK="$SUPPORT/start.lock"
-if mkdir "$LOCK" 2>/dev/null; then
+take_lock() { mkdir "$LOCK" 2>/dev/null && echo $$ > "$LOCK/pid"; }
+if take_lock; then
   log "start lock taken ($$)"
 else
   log "another start is in progress: waiting for it ($$)"
-  for _ in $(seq 1 60); do [ -d "$LOCK" ] || break; sleep 0.5; done
-  if mkdir "$LOCK" 2>/dev/null; then log "start lock taken ($$)"; else log "left-over start lock: taking it over ($$)"; fi
+  # Wait while the other start is alive (preparing Python the first time can take a minute); a lock whose
+  # process has gone is left over from a crash and is taken over.
+  for _ in $(seq 1 240); do
+    take_lock && break
+    HOLDER="$(cat "$LOCK/pid" 2>/dev/null)"
+    if [ -n "$HOLDER" ] && ! kill -0 "$HOLDER" 2>/dev/null; then
+      log "left-over start lock from $HOLDER: taking it over ($$)"; rm -rf "$LOCK"; continue
+    fi
+    sleep 0.5
+  done
+  [ -d "$LOCK" ] && [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && log "start lock taken ($$)" \
+    || { say "Atlas Launcher is still starting. Try again in a minute."; exit 1; }
 fi
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+trap '[ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT
 
 # 3. Already running at this version: just open it. An older version: stop it first.
 #    The port it runs on is in control.json (another program may hold the usual port, so the launcher moves on).
