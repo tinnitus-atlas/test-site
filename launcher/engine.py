@@ -356,7 +356,7 @@ def section_files(p: dict, read: Callable[[str], str | None] | Path, today: str 
 # What the key for a new site may do: create the repository, write its files and automation, open pull requests and
 # start the first nightly run. Chosen under "All repositories" because the repository does not exist yet.
 SITE_KEY_PERMISSIONS = {"administration": "write", "contents": "write", "workflows": "write",
-                        "pull_requests": "write", "actions": "write"}
+                        "pull_requests": "write", "actions": "write", "variables": "write"}
 BUILD_COMMAND = "pip install pyyaml==6.0.2 && python3 site/build_site.py --out public"
 
 
@@ -429,10 +429,19 @@ def push_files(gh: "GitHub", files: dict[str, bytes], message: str) -> str:
     return commit["sha"]
 
 
-def allow_automation(gh: "GitHub") -> None:
-    """Let the site's own workflows write and open pull requests (the nightly review needs both)."""
+def allow_automation(gh: "GitHub", owner_login: str = "") -> None:
+    """Let the site's own workflows write and open pull requests (the nightly review needs both), and record who
+    reviews (the site owner) and who opens the nightly pull requests (GitHub's built-in automation account), so
+    the review steps trust exactly these two accounts on this site."""
     gh.request("PUT", f"/repos/{gh.repo}/actions/permissions/workflow",
                {"default_workflow_permissions": "write", "can_approve_pull_request_reviews": True})
+    for name, value in (("REVIEW_OWNER", owner_login), ("REVIEW_BOT", "github-actions[bot]")):
+        if not value:
+            continue
+        if gh.request("GET", f"/repos/{gh.repo}/actions/variables/{name}"):
+            gh.request("PATCH", f"/repos/{gh.repo}/actions/variables/{name}", {"name": name, "value": value})
+        else:
+            gh.request("POST", f"/repos/{gh.repo}/actions/variables", {"name": name, "value": value})
 
 
 def hosting_steps(repo: str, project: str) -> dict:

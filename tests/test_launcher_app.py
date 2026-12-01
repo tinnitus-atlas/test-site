@@ -141,7 +141,7 @@ def test_server_refuses_other_hosts_and_missing_token(app):
 def test_new_site_flow_in_the_browser(app, monkeypatch):
     """Create a new site: topic, key, repository filled in one commit, hosting values, live check, first run."""
     url, state = app
-    made = {"blobs": 0, "tree": None, "ref": None, "repo": None, "dispatch": False, "perm": None}
+    made = {"blobs": 0, "tree": None, "ref": None, "repo": None, "dispatch": False, "perm": None, "vars": {}}
 
     def gh_request(self, method, path, body=None):
         if path == "/user":
@@ -168,6 +168,9 @@ def test_new_site_flow_in_the_browser(app, monkeypatch):
             return {}
         if method == "PUT" and path.endswith("/actions/permissions/workflow"):
             made["perm"] = body
+            return {}
+        if method == "POST" and path.endswith("/actions/variables"):
+            made["vars"][body["name"]] = body["value"]
             return {}
         if method == "POST" and path.endswith("/dispatches"):
             made["dispatch"] = True
@@ -198,6 +201,7 @@ def test_new_site_flow_in_the_browser(app, monkeypatch):
         assert paths["run_nightly.sh"] == "100755" and not any(p.startswith(("records/", "tests/", "reports/")) for p in paths)
         assert "kit.tinnitus.yaml" not in paths and made["ref"] == {"sha": "c1"}
         assert made["perm"]["default_workflow_permissions"] == "write"
+        assert made["vars"] == {"REVIEW_OWNER": "someone", "REVIEW_BOT": "github-actions[bot]"}   # the new site trusts its own owner
         assert page.is_visible("text=pip install pyyaml==6.0.2 && python3 site/build_site.py --out public")
         page.click("#sitelive")
         page.wait_for_selector("text=Live at https://visceral-fat.pages.dev", timeout=15000)

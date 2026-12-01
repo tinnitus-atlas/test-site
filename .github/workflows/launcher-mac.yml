@@ -1,0 +1,77 @@
+# Builds Atlas Launcher.app and installs it on a real Mac the way a person would (downloaded disk image with the
+# "downloaded from the internet" flag, moved to Applications), then opens it and checks the launcher answers.
+# Runs when the launcher or the app builder changes, and on demand. On main it also publishes a disk image (.dmg)
+# as a GitHub release ("Atlas Launcher <version>"): the standard Mac download, opened by Finder without Archive Utility.
+name: Launcher on a Mac
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+  push:
+    branches: [main]
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+permissions:
+  contents: write      # only to publish the release from main
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the app
+        run: |
+          # A private environment: the Mac's Python refuses system-wide installs (the app does the same on first start).
+          python3 -m venv /tmp/build-env
+          /tmp/build-env/bin/python -m pip install --quiet pyyaml==6.0.2
+          /tmp/build-env/bin/python tools/launcher_app/make_app.py --out dist
+          # Pack as a disk image: the app plus a shortcut to Applications, so the person drags one onto the other.
+          V="$(/tmp/build-env/bin/python -c 'import sys; sys.path.insert(0, "."); from launcher import server; print(server.VERSION)')"
+          rm -f dist/Atlas-Launcher-*.zip
+          mkdir -p /tmp/dmg-src
+          ditto "dist/Atlas Launcher.app" "/tmp/dmg-src/Atlas Launcher.app"
+          ln -s /Applications /tmp/dmg-src/Applications
+          hdiutil create -volname "Atlas Launcher" -srcfolder /tmp/dmg-src -ov -format UDZO "dist/Atlas-Launcher-$V.dmg"
+          hdiutil verify "dist/Atlas-Launcher-$V.dmg"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+      - name: Install like a download
+        run: |
+          mkdir -p ~/Downloads
+          cp dist/Atlas-Launcher-*.dmg ~/Downloads/
+          xattr -w com.apple.quarantine "0083;00000000;Safari;" ~/Downloads/Atlas-Launcher-*.dmg
+          # Open the disk image and drag the app to Applications, as a person does in Finder.
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/atlas-dmg ~/Downloads/Atlas-Launcher-*.dmg
+          test -L /tmp/atlas-dmg/Applications
+          ditto "/tmp/atlas-dmg/Atlas Launcher.app" "/Applications/Atlas Launcher.app"
+          hdiutil detach /tmp/atlas-dmg
+          test -x "/Applications/Atlas Launcher.app/Contents/MacOS/start"
+          xattr -dr com.apple.quarantine "/Applications/Atlas Launcher.app"
+      - name: Open it, open it again, check it answers
+        env:
+          ATLAS_LAUNCHER_OPEN: /bin/echo
+          LAUNCHER_NO_KEYCHAIN: "1"
+        run: |
+          echo "Running natively: $(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0) (0 = yes)"
+          "/Applications/Atlas Launcher.app/Contents/MacOS/start"
+          curl -sf http://127.0.0.1:8765/ping
+          curl -sf http://127.0.0.1:8765/ | grep -q "Atlas launcher"
+          "/Applications/Atlas Launcher.app/Contents/MacOS/start"
+          grep -q "already running" ~/Library/Application\ Support/Atlas\ Launcher/app.log
+      - name: Show the app's log
+        if: always()
+        run: cat ~/Library/Application\ Support/Atlas\ Launcher/app.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: atlas-launcher-app
+          path: dist/Atlas-Launcher-*.dmg
+      - name: Publish the release (main only)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="launcher-v$VERSION"
+          NOTES="Download Atlas-Launcher-$VERSION.dmg, double-click it, drag Atlas Launcher onto Applications, then open it from Applications. The first time, macOS asks you to allow it: System Settings > Privacy & Security > Open Anyway. Needs Python 3.10 or newer (python.org) and the internet once."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/Atlas-Launcher-$VERSION.dmg" --clobber
+          else
+            gh release create "$TAG" "dist/Atlas-Launcher-$VERSION.dmg" --title "Atlas Launcher $VERSION" --notes "$NOTES"
+          fi

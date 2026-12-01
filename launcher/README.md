@@ -20,9 +20,15 @@ The **Sections** page shows every section, its records, the reviews waiting for 
 
 ## Run it
 
-    python3 -m launcher.server
+Download **Atlas-Launcher-<version>.dmg** from the repository's Releases page, double-click it, drag Atlas Launcher onto Applications and open it from there. The first time,
+macOS asks whether to open an app downloaded from the internet: click Open (or, if macOS blocks it, System
+Settings > Privacy & Security > Open Anyway). The app needs Python 3.10 or newer (python.org) and the internet once,
+to prepare its own Python environment; it then opens the launcher in your browser. Opening it again reuses the
+running launcher. Build the app from this repository with `python3 tools/launcher_app/make_app.py`.
 
-Then open http://127.0.0.1:8765/ and fill in **Connect**: the model server's address and model name (any
+Without the app: `python3 -m launcher.server`, then open http://127.0.0.1:8765/.
+
+Then fill in **Connect**: the model server's address and model name (any
 OpenAI-compatible server, local or hosted), the repository (owner/name) and a fine-grained GitHub key for that
 repository with Contents and Pull requests set to Read and write.
 
@@ -34,4 +40,4 @@ repository with Contents and Pull requests set to Read and write.
 - `store.py`: settings in the app's folder; keys in the macOS keychain, or in environment variables on a server.
 - `ui/`: the screens (plain HTML and JavaScript, Console design system, light and dark).
 
-Not in this version: payment, and a double-click app (it starts with the command above for now).
+Not in this version: payment.

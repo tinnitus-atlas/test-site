@@ -248,12 +248,25 @@ def run_cmd(args: list[str]) -> str:
 TRUSTED_AUTHORS = "varioso,varioso-bot"  # untrusted-text rule: only these accounts' pull requests are read
 
 
+def trusted_default() -> str:
+    """The site's owner and bot from the repository settings (REVIEW_OWNER, REVIEW_BOT; the launcher sets them for
+    every new site), else this repository's original accounts. A bot like github-actions[bot] is also matched in the
+    form the GitHub command line reports it (app/github-actions)."""
+    owner, bot = os.environ.get("REVIEW_OWNER", "").strip(), os.environ.get("REVIEW_BOT", "").strip()
+    if not (owner or bot):
+        return TRUSTED_AUTHORS
+    names = [n for n in (owner, bot) if n]
+    if bot.endswith("[bot]"):
+        names.append("app/" + bot[: -len("[bot]")])
+    return ",".join(names)
+
+
 def merged_proposal_prs(runner: Runner, limit: int = 30, section: dict | None = None) -> list[dict]:
     """Merged review pull requests by trusted accounts, oldest first. With `section` (kgkit.hub job settings): only
     that section's, matched by the title tag; without: only untagged ones (the main section)."""
     out = runner(["gh", "pr", "list", "--state", "merged", "--search", "Nightly proposals in:title",
                   "--limit", str(limit), "--json", "number,title,body,mergeCommit,author,mergedAt"])
-    trusted = {a.strip() for a in os.environ.get("NIGHTLY_TRUSTED_AUTHORS", TRUSTED_AUTHORS).split(",") if a.strip()}
+    trusted = {a.strip() for a in os.environ.get("NIGHTLY_TRUSTED_AUTHORS", trusted_default()).split(",") if a.strip()}
     prs = [p for p in json.loads(out or "[]")
            if (p.get("author") or {}).get("login") in trusted and (p.get("title") or "").startswith("Nightly proposals")
            and hub.title_section(p.get("title") or "") == (None if section is None or section["legacy"] else section["id"])]
