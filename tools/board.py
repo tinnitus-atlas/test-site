@@ -6,7 +6,9 @@ Prints, in this order:
   2. Stale roadmap rows: rows that name a merged pull request but are not marked done (the roadmap must be fixed).
   3. In flight: roadmap rows marked next, in review, partly or decision, and every not-done row of the launch milestone.
   4. Waiting on the owner: rows of the STATUS.md open-loops table whose "Waiting on" names the owner.
-  5. Open pull requests, with whether Ship it is ticked.
+  5. Open pull requests, with whether Ship it is ticked and whether any check failed.
+  6. Red flags: failed checks on open pull requests, a launcher version on main that was not released, a failed
+     latest run of any workflow on main. Exit 1 when there is any: they are fixed in the same turn.
 
 Usage (from a checkout of the status branch): python3 tools/board.py --main <path to a checkout of main>
 Needs the GitHub CLI (gh) signed in. Every working reply about the project ends with this output.
@@ -110,10 +112,32 @@ def main(argv=None) -> int:
     # 5. Pull requests
     prs = gh("api", f"repos/{repo}/pulls?state=open&per_page=50") or []
     print(f"\nOpen pull requests ({len(prs)})")
+    red = []
     for p in prs:
         ticked = "ticked" if re.search(r"- \[[xX]\] \*\*Ship it\*\*", p.get("body") or "") else "not ticked"
-        print(f"- #{p['number']} {p['title']} ({p['user']['login']}, {ticked})")
-    return 0
+        runs = (gh("api", f"repos/{repo}/commits/{p['head']['sha']}/check-runs?per_page=100") or {}).get("check_runs", [])
+        bad = sorted({r["name"] for r in runs if r.get("conclusion") in ("failure", "timed_out", "cancelled")})
+        if bad:
+            red.append(f"- #{p['number']}: {', '.join(bad)} failed: find the cause and fix it this turn")
+        print(f"- #{p['number']} {p['title']} ({p['user']['login']}, {ticked}{', CHECKS FAILED' if bad else ''})")
+
+    # 6. Red flags (friction 2 Dec: a failing check and a missing release went unfixed for a day). Every one of these
+    # is Claude's to fix in the same turn, before anything else; never hand it to the owner as "merge with bypass".
+    m = re.search(r'^VERSION = "([^"]+)"', (main_dir / "launcher" / "server.py").read_text(encoding="utf-8"), re.M)
+    rel = gh("api", f"repos/{repo}/releases/latest") or {}
+    latest = (rel.get("tag_name") or "").removeprefix("launcher-v")
+    if m and latest and m.group(1) != latest:
+        red.append(f"- Launcher {m.group(1)} is on main but the latest release is {latest}: find out why it did not publish and fix it")
+    mainruns = (gh("api", f"repos/{repo}/actions/runs?branch=main&per_page=20") or {}).get("workflow_runs", [])
+    newest = {}
+    for r in mainruns:
+        newest.setdefault(r["name"], r)
+    for name, r in newest.items():
+        if r.get("conclusion") == "failure":
+            red.append(f"- main: latest '{name}' run failed ({r['html_url']}): fix it")
+    print(f"\nRed flags ({len(red)})")
+    print("\n".join(red) or "- none")
+    return 1 if red else 0
 
 
 if __name__ == "__main__":
