@@ -155,6 +155,9 @@ Already live on every Atlas site: in-browser search of everything, filter per li
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
 | --- | --- | --- |
+| Pending changes in the launcher: every pull request waiting for the owner (including ones Ship it may not merge, such as engine updates that change automation files) listed in plain words with a Merge button, using the owner's own key; no GitHub pages | planned (owner 2 Dec: users without an AI assistant must never need GitHub's merge page) | an engine update merges from the launcher |
+| Run a site without an AI assistant: launcher (set up, keys, merges), editor (content, approvals), nightly jobs, a health page with plain next steps for anything failing | planned (goal stated 1 and 2 Dec) | a non-technical owner runs a site for a month with no AI help |
+| Cross-condition threads: hub-level themes (for example chronic inflammation, fatigue) that link records across sections, with their own page | planned (owner 2 Dec) | a thread page lists linked records from at least two sections |
 | Specification (#44, docs/launcher.md) and clickable mockup | done (#44 merged); launcher itself not built | owner approves the flow |
 | Template: engine separated from tinnitus content | done (#60 part 1, #62 part 2, merged 29-30 Nov) | a new topic is one settings file plus empty records |
 | Topic fit score (optional step): scale, neglectedness, tractability (adapted from the effective-altruism framework) plus money, synergy and owner fit, each scored 0 to 2 with a source; advises, never blocks | planned | a scorecard with links for any typed topic |
