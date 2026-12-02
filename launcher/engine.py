@@ -96,7 +96,7 @@ def propose(topic: str, model_call: Callable[[str], dict], code_hint: str = "", 
     """Step 1: the proposal for a new section, cleaned up and with every field present, ready for review."""
     topic = (topic or "").strip()
     if len(topic) < 3:
-        raise LauncherError("Type the topic, for example: visceral fat, long COVID, endometriosis.")
+        raise LauncherError("Type the topic, for example: long COVID, endometriosis, migraine.")
     hint = f"The owner says its standard code is {code_hint}." if code_hint else ""
     raw = model_call(PROMPT.format(topic=topic, hint=hint))
     return clean_proposal(raw, topic, code_hint, section_id)

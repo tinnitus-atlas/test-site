@@ -18,7 +18,7 @@ properties) and adds advisory domain/range warnings. It is a fast first gate, no
 `kgx validate`, which run_validation.sh runs afterwards when KGX is installed.
 
 Usage:
-  python3 export_biolink.py --config kit.tinnitus.yaml --records records.json --out out/
+  python3 export_biolink.py --config kit.yaml --records records.json --out out/
          [--biolink-dir DIR] [--format jsonl|tsv] [--no-precheck]
 
 Exit codes: 0 ok; 1 precheck errors in the core graph; 2 bad input or configuration.

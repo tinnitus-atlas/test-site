@@ -1,9 +1,9 @@
 # Launching the site
 
-The site stays a hidden test site until `site.test_site` is `false` in `kit.tinnitus.yaml`.
+The site stays a hidden test site until `site.test_site` is `false` in `kit.yaml`.
 The launch check lists what is still missing:
 
-    python3 -m kgkit.launch_check --config kit.tinnitus.yaml --records records/tinnitus.records.json
+    python3 -m kgkit.launch_check --config kit.yaml --records records/records.json
 
 Blockers stop the launch; warnings are shown and allowed.
 

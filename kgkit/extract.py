@@ -1,7 +1,7 @@
 """Evidence extraction: fill the fields named in the settings file for trial and paper records.
 
 The field list (the field registry) lives in the settings file under `fields:`, or in its own file named by
-`fields_file:` (tinnitus: fields.tinnitus.yaml, edited in the browser editor at /admin/). It changes without code:
+`fields_file:` (edited in the browser editor at /admin/). It changes without code:
 each field has a key, a label, an instruction for the extractor, a type (text, number, choice, list), optional
 choice options, the record kinds it applies to, and a status:
   draft   tried on a small test set and reported for review; nothing is proposed for the records

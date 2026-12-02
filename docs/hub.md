@@ -6,7 +6,7 @@ repository root lists the sections.
 - A section with `enabled: false` is listed but not built or run (for example a topic still being set up).
 - With one enabled section, the site builds exactly as before (the single-topic site at the root).
 - With two or more enabled sections, the same build command builds the hub: a front page listing the sections, and
-  each section under its own address (for example `/tinnitus/`, `/visceral-fat/`). Shared files (styles, logo,
+  each section under its own address (for example `/topic-a/`, `/topic-b/`). Shared files (styles, logo,
   scripts) stay at `/assets/`. `/hub/sections.json` lists the sections as data, and `/llms.txt` points AI tools to
   each section's own guide.
 - The section named in `legacy_root` used to be the whole site. Its old addresses (for example `/treatments/...`)
@@ -20,12 +20,12 @@ Every switched-on section gets its own nightly checks, drafts, backfill chain, s
 `tools/each_section.sh <script>` runs a job once per section, main section first, with that section's settings
 (`python3 -m kgkit.hub env --id <id>`).
 
-| | Main section (`legacy_root`) | Any other section, for example `visceral-fat` |
+| | Main section (`legacy_root`) | Any other section, for example `topic-b` |
 | --- | --- | --- |
-| Pull request titles | `Nightly proposals 2026-12-01 (5)` (unchanged) | `Nightly proposals [visceral-fat] 2026-12-01 (5)` |
-| Branches | `proposals/2026-12-01`, `nightly/apply-...` | `proposals/visceral-fat/2026-12-01`, `nightly/visceral-fat/apply-...` |
-| Reports, exports | `reports/`, `exports/` | `reports/visceral-fat/`, `exports/visceral-fat/` |
-| What a review may change | `records/`, `reports/` | its records folder's data files (.json, .jsonl) and `reports/visceral-fat/`; never its settings file |
+| Pull request titles | `Nightly proposals 2026-12-01 (5)` (unchanged) | `Nightly proposals [topic-b] 2026-12-01 (5)` |
+| Branches | `proposals/2026-12-01`, `nightly/apply-...` | `proposals/topic-b/2026-12-01`, `nightly/topic-b/apply-...` |
+| Reports, exports | `reports/`, `exports/` | `reports/topic-b/`, `exports/topic-b/` |
+| What a review may change | `records/`, `reports/` | its records folder's data files (.json, .jsonl) and `reports/topic-b/`; never its settings file |
 
 - A pull request belongs to the section named in its title tag; no tag means the main section. An unknown tag is
   never synced or merged.

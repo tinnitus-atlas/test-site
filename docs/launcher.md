@@ -22,7 +22,7 @@ it works. A step that is missing something says exactly what to do.
 - The content editor (see the editor decision) pointed at the new repository.
 
 ## Build order
-1. Template: separate the engine from the tinnitus content (settings, records and prompts move into one folder),
+1. Template: separate the engine from the first topic's content (settings, records and prompts move into one folder),
    so a new topic is a new settings file plus empty records.
 2. Topic step: generate the settings file (sections, sources, search terms) from the topic name, for review.
 3. GitHub and hosting steps, reusing the Ship it wizard's pattern.

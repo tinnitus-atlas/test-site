@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Readiness check for the drafting computer. Prints one line per check; with --publish it also saves the result as
-# status/studio.json on the studio-status branch, where the maintainers read it (nobody relays it by hand).
+# status/drafting.json on the drafting-status branch, where the maintainers read it (nobody relays it by hand).
 # The report holds only yes/no answers and times: no paths, user names, machine names or model ids.
 set -uo pipefail
 PUBLISH=0; LAST_EXIT=""
@@ -57,12 +57,12 @@ OUT
 json=$(printf '{"checked_at":"%s","settings":"%s","settings_private":"%s","lms":"%s","server":"%s","key_ok":"%s","model_loaded":"%s","local_only":"%s","scheduled":"%s","last_exit":"%s"}\n' \
   "$now" "$settings" "$perms" "$lms" "$server" "$key_ok" "$loaded" "$listens_local" "$scheduled" "${LAST_EXIT:-}")
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)" || exit 0
-if ! gh api "repos/$repo/branches/studio-status" >/dev/null 2>&1; then
+if ! gh api "repos/$repo/branches/drafting-status" >/dev/null 2>&1; then
   main_sha="$(gh api "repos/$repo/git/ref/heads/main" -q .object.sha)" || exit 0
-  gh api "repos/$repo/git/refs" -f ref=refs/heads/studio-status -f sha="$main_sha" >/dev/null || exit 0
+  gh api "repos/$repo/git/refs" -f ref=refs/heads/drafting-status -f sha="$main_sha" >/dev/null || exit 0
 fi
-old="$(gh api "repos/$repo/contents/status/studio.json?ref=studio-status" -q .sha 2>/dev/null || true)"
-args=(-X PUT "repos/$repo/contents/status/studio.json" -f message="Studio readiness $now" -f branch=studio-status
+old="$(gh api "repos/$repo/contents/status/drafting.json?ref=drafting-status" -q .sha 2>/dev/null || true)"
+args=(-X PUT "repos/$repo/contents/status/drafting.json" -f message="Studio readiness $now" -f branch=drafting-status
       -f content="$(printf '%s' "$json" | base64 | tr -d '\n')")
 [ -n "$old" ] && args+=(-f sha="$old")
-gh api "${args[@]}" >/dev/null && echo "Published to the studio-status branch."
+gh api "${args[@]}" >/dev/null && echo "Published to the drafting-status branch."

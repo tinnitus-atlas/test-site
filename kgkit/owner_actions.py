@@ -5,7 +5,7 @@ Covers: open review pull requests; other open pull requests waiting for a merge 
 asked for something; the drafting computer's readiness report (missing, stale or with a "no"); and workflows whose
 latest run failed. Each line links to the page where the action happens.
 
-Usage: python3 -m kgkit.owner_actions --report reports/nightly.md [--bot varioso-bot]
+Usage: python3 -m kgkit.owner_actions --report reports/nightly.md [--bot BOT_ACCOUNT]
 Reads GitHub with the gh tool (GH_TOKEN). Exit 0 always: a failed lookup becomes a line, never a failed nightly.
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ def gh_json(*args: str):
 
 def studio_lines(status: dict | None, now: dt.datetime) -> list[str]:
     if not status:
-        return ["Drafting computer: no readiness report yet (run step 7 of docs/studio-drafting.md once)."]
+        return []  # no drafting computer reports to this repository
     lines = []
     try:
         checked = dt.datetime.fromisoformat(status["checked_at"].replace("Z", "+00:00"))
@@ -112,7 +112,7 @@ def build(repo: str, bot: str, now: dt.datetime, app_login: str | None = None) -
     except Exception:                          # never lose the whole section to one lookup
         lines.append("Pull requests: could not be read this time.")
     try:
-        f = gh_json(f"repos/{repo}/contents/status/studio.json?ref=studio-status")
+        f = gh_json(f"repos/{repo}/contents/status/drafting.json?ref=drafting-status")
         status = json.loads(base64.b64decode(f["content"]).decode())
     except Exception:
         status = None

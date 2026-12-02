@@ -31,7 +31,7 @@ readable only by its user (chmod 600); the model server listens on localhost onl
    `bash <clone>/tools/studio/doctor.sh --publish`. It checks the settings file, the model server, the API key (when
    LM Studio's **Require Authentication** is on, put one of its keys in the settings file as DRAFTER_API_KEY), whether
    the model is loaded and whether the server listens only on this computer, and saves the yes/no answers to the
-   `studio-status` branch, where the maintainers read them. Fix any "no" you can; report the rest.
+   `drafting-status` branch, where the maintainers read them. Fix any "no" you can; report the rest.
 8. Model loading and server start: the daily job now starts the model server and loads the model itself (with a
    fixed context length, DRAFTER_CONTEXT, default 16384) when LM Studio's command-line tool `lms` is installed, so
    LM Studio's own "start on login" setting is not needed. If `lms` is not found, install it from LM Studio's

@@ -34,9 +34,9 @@ Add this line to a pull request's description (agents add it to theirs), then ti
 Impact: adds one app that can merge pull requests in this repository only after your tick; nothing else changes.
 Undo: uninstall the app (organisation Settings > GitHub Apps) or delete the secret; manual merging keeps working.
 
-1. Open https://github.com/organizations/tinnitus-atlas/settings/apps/new
-2. **GitHub App name:** any free name, for example `tinnitus-atlas-ship-it`.
-   **Homepage URL:** `https://github.com/tinnitus-atlas/test-site`
+1. Open https://github.com/organizations/OWNER/settings/apps/new (for a personal account: https://github.com/settings/apps/new)
+2. **GitHub App name:** any free name, for example `my-atlas-ship-it`.
+   **Homepage URL:** `https://github.com/OWNER/REPO`
 3. Under **Webhook**, untick **Active**.
 4. Under **Repository permissions**, set **Contents** to **Read & write** and **Pull requests** to **Read & write**.
    Leave everything else at **No access**.
@@ -44,9 +44,9 @@ Undo: uninstall the app (organisation Settings > GitHub Apps) or delete the secr
    **Create GitHub App**.
 6. On the app page that opens, note the **App ID** near the top. Scroll to **Private keys** and click
    **Generate a private key**: a `.pem` file downloads.
-7. In the left menu click **Install App**, then **Install** next to tinnitus-atlas, choose **Only select
+7. In the left menu click **Install App**, then **Install** next to your account, choose **Only select
    repositories**, pick **test-site**, and click **Install**.
-8. Open https://github.com/tinnitus-atlas/test-site/settings/environments. If `ship-it` is already listed (GitHub
+8. Open https://github.com/OWNER/REPO/settings/environments. If `ship-it` is already listed (GitHub
    creates it the first time the workflow runs), click it; otherwise click **New environment**, name it `ship-it` and
    click **Configure environment**.
    - Under **Deployment branches and tags**, choose **Selected branches and tags**, click **Add deployment branch or
@@ -57,7 +57,7 @@ Undo: uninstall the app (organisation Settings > GitHub Apps) or delete the secr
 9. Still on that page, under **Environment secrets**, click **Add environment secret**: name `SHIPIT_APP_KEY`; for the
    value, open the `.pem` file in TextEdit, select all, copy, and paste. Click **Add secret**. Then move the `.pem`
    file to the Bin and empty it.
-10. Open https://github.com/tinnitus-atlas/test-site/settings/rules, click the rule **Only the owner merges**, under
+10. Open https://github.com/OWNER/REPO/settings/rules, click the rule **Only the owner merges**, under
     **Bypass list** click **Add bypass**, choose the app, set it to **For pull requests only**, and click
     **Save changes**.
 
