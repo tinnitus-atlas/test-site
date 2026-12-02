@@ -82,6 +82,15 @@ function viewConnect() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="cn-btn cn-btn--primary" id="save" ${S.busy ? "disabled" : ""}>Save and check</button>
     </div>
+    ${s.repo && st.github_key ? `<section class="cn-card"><h2 class="cn-h2">Nightly drafting on this computer</h2>
+      <p>Once a day this computer drafts new summaries for ${esc(s.repo)} with the model above and sends them to the site for your review: at ${esc(st.job_time || "03:37")} if it is on, otherwise as soon as it is on. Keep the model server running.</p>
+      <div class="cn-field"><label class="cn-label" for="hc">Checking model (recommended, another model family on the same server)</label>
+        <input class="cn-input" id="hc" data-f="hub_checker" value="${esc(val("hub_checker"))}" placeholder="for example a Gemma model if a Qwen model drafts"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn ${st.hub_job && st.hub_job.installed ? "cn-btn--secondary" : "cn-btn--primary"}" id="hubjob" ${S.busy ? "disabled" : ""}>${st.hub_job && st.hub_job.installed ? "Set up again" : "Set up the nightly job"}</button>
+        <button class="cn-btn cn-btn--secondary" id="hubrun" ${S.busy ? "disabled" : ""}>Draft now</button></div>
+      <p>${st.hub_job && st.hub_job.installed ? statusLine(true, "Nightly job set up on this computer") : ""}</p>
+      ${localLine(st.hub_job && st.hub_job.last)}
+    </section>` : ""}
     ${S.result && S.result.kind === "connections" ? `<section class="cn-card"><h2 class="cn-h2">Check</h2>
       <p>${statusLine(S.result.model === "ok", S.result.model === "ok" ? "Model answers" : S.result.model)}</p>
       <p>${statusLine(S.result.github === "ok", S.result.github === "ok" ? "GitHub repository reachable" : S.result.github)}</p></section>` : ""}`;
@@ -358,6 +367,8 @@ function bind() {
   task("sitemodel", "site-model", () => { const k = S.form.model_where_key || ""; S.form.model_where_key = ""; if ($("#mwk")) $("#mwk").value = "";
     return { where: S.form.model_where || ((S.status.site || {}).model || {}).where || "hosted", url: S.form.model_where_url || "", model: S.form.model_where_name || "", checker: S.form.model_where_checker || "", key: k }; });
   task("sitelocaljob", "site-local-job");
+  task("hubjob", "hub-local-job", () => ({ checker: S.form.hub_checker || "" }));
+  task("hubrun", "hub-local-run", () => ({ checker: S.form.hub_checker || "" }));
   task("sitelocalrun", "site-local-run");
   task("sitesecret", "site-model-secret");
   task("sitedraft", "site-draft-now");

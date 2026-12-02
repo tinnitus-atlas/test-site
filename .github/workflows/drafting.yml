@@ -9,6 +9,10 @@ name: Drafting
 on:
   schedule:
     - cron: "37 3 * * *"
+  # Drafts made on the owner's computer arrive on a drafts-upload/ branch (launcher/jobs.py); the push itself starts
+  # publishing, so the computer's key needs no Actions permission.
+  push:
+    branches: ["drafts-upload/**"]
   workflow_dispatch:
     inputs:
       mode:
@@ -34,13 +38,16 @@ concurrency:
   cancel-in-progress: false
 jobs:
   drafting:
-    if: github.event_name != 'schedule' || vars.DRAFTING_ON_GITHUB == 'true'
+    if: >-
+      (github.event_name != 'schedule' || vars.DRAFTING_ON_GITHUB == 'true') &&
+      (github.event_name != 'push' || github.event.deleted != true)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && 'main' || '' }}
           token: ${{ secrets.NIGHTLY_TOKEN || github.token }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -50,12 +57,12 @@ jobs:
         id: drafting
         env:
           GH_TOKEN: ${{ secrets.NIGHTLY_TOKEN || github.token }}
-          MODE: ${{ github.event_name == 'schedule' && 'draft' || inputs.mode }}
+          MODE: ${{ github.event_name == 'schedule' && 'draft' || github.event_name == 'push' && 'publish' || inputs.mode }}
           EVENT: ${{ github.event_name }}
           TRIALS: ${{ inputs.trials }}
           CAP: ${{ inputs.cap }}
           SECTION_IN: ${{ inputs.section }}
-          UPLOAD: ${{ inputs.upload }}
+          UPLOAD: ${{ github.event_name == 'push' && github.ref_name || inputs.upload }}
           DRAFTER_BASE_URL: ${{ vars.DRAFTER_BASE_URL }}
           DRAFTER_MODEL: ${{ vars.DRAFTER_MODEL }}
           DRAFTER_API_KEY: ${{ secrets.DRAFTER_API_KEY }}
@@ -63,6 +70,9 @@ jobs:
           git config user.name "kg-nightly"
           git config user.email "kg-nightly@users.noreply.github.com"
           case "${CAP:-20}" in ''|*[!0-9]*) echo "cap must be a whole number"; exit 2;; esac
+          if [ "$EVENT" = "push" ]; then          # drafts-upload/<section>/<time> or drafts-upload/<time> (main section)
+            rest="${UPLOAD#drafts-upload/}"; SECTION_IN=""; case "$rest" in */*) SECTION_IN="${rest%/*}";; esac
+          fi
           section_env="$(python3 -m kgkit.hub env --id "${SECTION_IN:-main}")" || { echo "unknown section"; exit 2; }
           eval "$section_env"
           if [ "${MODE:-sources}" = "publish" ]; then

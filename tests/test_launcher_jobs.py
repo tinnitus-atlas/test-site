@@ -100,8 +100,8 @@ def test_drafts_made_here_are_uploaded_and_published_by_the_site(home):
     assert [e["path"] for e in trees[1]["tree"]] == ["topics/b/summary_checks.json"]
     ref = next(body for m, p, body in calls if m == "POST" and p.endswith("/git/refs"))
     assert ref == {"ref": "refs/heads/drafts-upload/a/20261202-0137", "sha": "c2"}
-    dispatch = next(body for m, p, body in calls if p.endswith("/drafting.yml/dispatches"))  # the first: section a
-    assert dispatch == {"ref": "main", "inputs": {"mode": "publish", "upload": "drafts-upload/a/20261202-0137", "section": "a"}}
+    # No Actions call: the push of the upload branch starts the site's publishing.
+    assert not any("/dispatches" in p for m, p, body in calls)
 
 
 def test_job_status_is_kept_for_the_launcher(home, monkeypatch):
@@ -121,6 +121,9 @@ def test_publish_mode_and_checker_key_are_guarded():
     run = next(s for s in wf["jobs"]["drafting"]["steps"] if s.get("name") == "Drafting")["run"]
     assert 'case "$UPLOAD" in drafts-upload/*)' in run and 'DRAFTS_FROM="$UPLOAD" ./run_drafts.sh' in run
     assert 'tools/publish_via_pr.sh "nightly/${BRANCH_SECTION}summary-checks-$DAY"' in run
+    on = wf.get("on", wf.get(True))
+    assert on["push"]["branches"] == ["drafts-upload/**"] and "github.event.deleted != true" in wf["jobs"]["drafting"]["if"]
+    assert 'SECTION_IN="${rest%/*}"' in run
     nightly = (ROOT / ".github/workflows/nightly.yml").read_text()
     # The drafting key goes to the checker only when both are the same service.
     assert "vars.CHECKER_BASE_URL == vars.DRAFTER_BASE_URL && secrets.DRAFTER_API_KEY" in nightly
@@ -199,3 +202,19 @@ def test_model_key_is_saved_encrypted_from_the_launcher(monkeypatch):
     assert put["key_id"] == "k1" and "sk-secret" not in json.dumps(put) and sealed_with["pk"] == ("pk", b"cHVibGlj")
     monkeypatch.setitem(sys.modules, "nacl", None)
     assert engine.save_secret(engine.GitHub("o/site", "k" * 30, req), "DRAFTER_API_KEY", "x") is False
+
+
+def test_nightly_job_for_this_site_uses_the_launchers_key(tmp_path, monkeypatch):
+    """The Connect screen's job (the owner's existing site) uses the launcher's own GitHub key and model key."""
+    monkeypatch.setenv("LAUNCHER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("LAUNCHER_LAUNCH_AGENTS", str(tmp_path / "agents"))
+    monkeypatch.setenv("LAUNCHER_NO_LAUNCHCTL", "1")
+    monkeypatch.setenv("ATLAS_APP_PATH", "/Applications/Atlas Launcher.app")
+    monkeypatch.setattr(store, "load", lambda: {"repo": "owner/hub", "model_url": "http://localhost:1234/v1", "model_name": "qwen3-32b"})
+    monkeypatch.setattr(store, "get_secret", lambda n: "k" * 30 if n == "github_key" else "")
+    monkeypatch.setattr(server, "act_status", lambda _: {"ok": True})
+    server.act_hub_local_job({"checker": "gemma-3-27b-it"})
+    import plistlib
+    args = plistlib.loads((tmp_path / "agents" / "org.atlas-launcher.drafting.owner-hub.plist").read_bytes())["ProgramArguments"]
+    assert args[args.index("--key") + 1] == "github_key" and args[args.index("--model-key") + 1] == "model_key"
+    assert args[args.index("--checker") + 1] == "gemma-3-27b-it" and args[args.index("--model") + 1] == "qwen3-32b"

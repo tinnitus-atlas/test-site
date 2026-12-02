@@ -5,7 +5,8 @@ Nightly drafting, step by step:
 1. Download the site's current files from GitHub (one archive, with the site's own key from the keychain).
 2. For every switched-on section, draft finished entries for bare records with the site's own drafting code and the
    model on this computer (the same code and checks as the drafting on GitHub's servers).
-3. Upload the drafts to a short-lived branch (drafts-upload/...) and ask the site's Drafting workflow to publish them.
+3. Upload the drafts to a short-lived branch (drafts-upload/...); that push starts the site's Drafting workflow, which
+   publishes them.
    The workflow opens (or extends) the review pull request as GitHub's automation account, exactly like the drafting
    on GitHub's servers, so the review steps and Ship it treat the drafts the same way. A person approves every draft.
 
@@ -119,14 +120,15 @@ def _env_of(snap: Path, sid: str, run: Callable) -> dict:
     return out
 
 
-def drafting(repo: str, url: str, model: str, cap: int = 20, checker: str = "", *, gh: engine.GitHub | None = None,
+def drafting(repo: str, url: str, model: str, cap: int = 20, checker: str = "", key_name: str = "site_key",
+             model_key_name: str = "drafter_key", *, gh: engine.GitHub | None = None,
              run: Callable = subprocess.run, fetch: Callable | None = None, now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
     day, stamp = now.strftime("%Y-%m-%d"), now.strftime("%Y%m%d-%H%M")
-    gh = gh or engine.GitHub(repo, store.get_secret("site_key"))
+    gh = gh or engine.GitHub(repo, store.get_secret(key_name))
     result = {"time": now.isoformat(timespec="minutes"), "repo": repo, "sections": []}
     titles = open_reviews(gh)
-    key = store.get_secret("drafter_key")
+    key = store.get_secret(model_key_name)
     env = {**os.environ, "DRAFTER_BASE_URL": url, "DRAFTER_MODEL": model, "DRAFTER_API_KEY": key}
     if checker:
         env.update(CHECKER_BASE_URL=url, CHECKER_MODEL=checker, CHECKER_API_KEY=key)
@@ -177,8 +179,7 @@ def drafting(repo: str, url: str, model: str, cap: int = 20, checker: str = "", 
                 branch = f"{UPLOAD_PREFIX}{bs}{stamp}"
                 upload(gh, branch, files, f"From this computer {day}: {entry.get('drafts', 0)} drafts"
                        + (", summary check results" if any(k.endswith("summary_checks.json") for k in files) else ""))
-                gh.request("POST", f"/repos/{gh.repo}/actions/workflows/drafting.yml/dispatches",
-                           {"ref": "main", "inputs": {"mode": "publish", "upload": branch, "section": sid}})
+                # The push of this branch starts the site's Drafting workflow, which publishes it for review.
                 entry["uploaded"] = branch
             result["sections"].append(entry)
     return result
@@ -192,13 +193,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--cap", type=int, default=20)
     ap.add_argument("--checker", default="")
+    ap.add_argument("--key", default="site_key", choices=["site_key", "github_key"],
+                    help="which saved GitHub key to use: a new site's key, or the launcher's key for an existing site")
+    ap.add_argument("--model-key", default="drafter_key", choices=["drafter_key", "model_key"])
     ap.add_argument("--now", action="store_true", help="run even if the job already ran in the last 20 hours")
     a = ap.parse_args(argv)
     if not a.now and ran_recently(a.repo):
         print("already ran in the last 20 hours")
         return 0
     try:
-        res = drafting(a.repo, a.url, a.model, a.cap, a.checker)
+        res = drafting(a.repo, a.url, a.model, a.cap, a.checker, a.key, a.model_key)
     except Exception as exc:  # the launcher shows the reason; the schedule tries again the next night
         res = {"time": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "repo": a.repo, "error": str(exc)}
     status_file(a.repo).write_text(json.dumps(res, indent=1), encoding="utf-8")
