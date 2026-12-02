@@ -141,13 +141,29 @@ def test_server_refuses_other_hosts_and_missing_token(app):
 def test_new_site_flow_in_the_browser(app, monkeypatch):
     """Create a new site: topic, key, repository filled in one commit, hosting values, live check, first run."""
     url, state = app
-    made = {"blobs": 0, "tree": None, "ref": None, "repo": None, "dispatch": False, "perm": None, "vars": {}}
+    made = {"blobs": 0, "tree": None, "ref": None, "repo": None, "dispatch": False, "perm": None, "vars": {},
+            "edits": False, "secret": False, "drafting": None}
 
     def gh_request(self, method, path, body=None):
         if path == "/user":
             return {"login": "someone"}
         if method == "GET" and path == "/repos/someone/visceral-fat":
-            return None
+            return {"full_name": "someone/visceral-fat"} if made["repo"] else None
+        if method == "GET" and path.endswith("/git/ref/heads/edits"):
+            return {"object": {"sha": "c1"}} if made["edits"] else None
+        if method == "POST" and path.endswith("/git/refs"):
+            made["edits"] = body["ref"] == "refs/heads/edits"
+            return {}
+        if method == "GET" and "/actions/variables/" in path:
+            return {"name": path.rsplit("/", 1)[1]} if path.rsplit("/", 1)[1] in made["vars"] else None
+        if method == "PATCH" and "/actions/variables/" in path:
+            made["vars"][body["name"]] = body["value"]
+            return {}
+        if method == "GET" and path.endswith("/actions/secrets/DRAFTER_API_KEY"):
+            return {"name": "DRAFTER_API_KEY"} if made["secret"] else None
+        if method == "POST" and path.endswith("/drafting.yml/dispatches"):
+            made["drafting"] = body
+            return {}
         if method == "POST" and path == "/user/repos":
             made["repo"] = body
             return {"full_name": "someone/visceral-fat"}
@@ -205,6 +221,26 @@ def test_new_site_flow_in_the_browser(app, monkeypatch):
         assert page.is_visible("text=pip install pyyaml==6.0.2 && python3 site/build_site.py --out public")
         page.click("#sitelive")
         page.wait_for_selector("text=Live at https://visceral-fat.pages.dev", timeout=15000)
+        assert made["edits"]                                    # the editor's branch was made with the repository
+        assert "contents=write" in page.get_attribute("text=Create the editor key on GitHub", "href")
+        page.fill("#ek", "github_pat_" + "e" * 40)
+        page.click("#siteed")
+        page.wait_for_selector("text=Key opens the repository; the editor saves to the edits branch", timeout=15000)
+        assert page.is_visible("a[href='https://visceral-fat.pages.dev/admin/']")
+        assert page.input_value("#mwu") == "https://openrouter.ai/api/v1"          # hosted is the default
+        page.fill("#mwm", "some/model")
+        page.fill("#mwk", "sk-test")
+        page.click("#sitemodel")
+        page.wait_for_selector("text=Model answers; saved on the repository", timeout=15000)
+        assert made["vars"]["DRAFTER_BASE_URL"] == "https://openrouter.ai/api/v1" and made["vars"]["DRAFTER_MODEL"] == "some/model"
+        assert made["vars"]["DRAFTING_ON_GITHUB"] == "true" and page.input_value("#mwk") == ""   # the key is not kept
+        assert page.is_visible("text=Not saved yet") and page.is_disabled("#sitedraft")
+        made["secret"] = True
+        page.click("#sitesecret")
+        page.wait_for_selector("text=Key saved on GitHub", timeout=15000)
+        page.click("#sitedraft")
+        page.wait_for_selector("text=Drafting run started", timeout=15000)
+        assert made["drafting"] == {"ref": "main", "inputs": {"mode": "draft"}}
         page.click("#siterun")
         page.wait_for_selector("#siterunst:not([disabled])", timeout=15000)
         assert made["dispatch"]

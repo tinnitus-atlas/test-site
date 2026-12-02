@@ -65,7 +65,7 @@ function viewConnect() {
     <section class="cn-card"><h2 class="cn-h2">Language model</h2>
       <div class="cn-field"><label class="cn-label" for="mu">Model server address</label>
         <input class="cn-input" id="mu" data-f="model_url" value="${esc(val("model_url", s.model_url))}" placeholder="e.g. http://localhost:1234/v1">
-        <span class="cn-help">Any OpenAI-compatible server: a local model server on this computer, or a hosted one.</span></div>
+        <span class="cn-help">Any OpenAI-compatible server. Hosted, with a key: for example https://openrouter.ai/api/v1. On this computer: for example http://localhost:1234/v1 (LM Studio) or http://localhost:11434/v1 (Ollama).</span></div>
       <div class="cn-field"><label class="cn-label" for="mn">Model name</label>
         <input class="cn-input" id="mn" data-f="model_name" value="${esc(val("model_name", s.model_name))}" placeholder="the model id as the server lists it"></div>
       <div class="cn-field"><label class="cn-label" for="mk">Model key (only if the server asks for one)</label>
@@ -194,13 +194,16 @@ function viewSiteSteps(p) {
   const st = S.status || {};
   const site = st.site || {};
   const ready = p && p.ready;
-  const step = !ready ? 1 : !site.github ? 2 : !site.live ? 3 : !site.first_run ? 5 : 6;
+  const model = site.model || null;
+  const step = !ready ? 1 : !site.github ? 2 : !site.live ? 3 : !site.editor ? 4 : !model ? 5 : !site.first_run ? 7 : 8;
   const rows = `<ol class="cn-steps">
     ${stepRow(1, "Topic", p ? `${p.title}: ${p.ready ? "checks passed" : "checks need attention"}` : "name the topic; the model proposes the site", ready ? "done" : "current")}
     ${stepRow(2, "GitHub", site.github ? `${site.repo} filled with the engine and the topic` : "your account and a key; the launcher creates the repository", site.github ? "done" : step === 2 ? "current" : "todo")}
     ${stepRow(3, "Hosting", site.live ? `live at ${site.address}` : "connect Cloudflare Pages (free) to the repository", site.live ? "done" : step === 3 ? "current" : "todo")}
-    ${stepRow(4, "Approvals (optional)", "one-tick merging with the Ship it app", st.wizard ? "done" : site.github ? "todo" : "todo")}
-    ${stepRow(5, "First build", site.first_run ? "first nightly run started" : "start the first nightly check and review", site.first_run ? "done" : step === 5 ? "current" : "todo")}
+    ${stepRow(4, "Editor", site.editor ? "editor key checked; sign in at /admin/" : "a key for the editor, limited to this site", site.editor ? "done" : step === 4 ? "current" : "todo")}
+    ${stepRow(5, "Model", model ? `${model.where === "hosted" ? "hosted service" : "this computer"}: ${model.model}` : "the language model that drafts summaries: hosted or on this computer", model ? "done" : step === 5 ? "current" : "todo")}
+    ${stepRow(6, "Approvals (optional)", "one-tick merging with the Ship it app", st.wizard ? "done" : "todo")}
+    ${stepRow(7, "First build", site.first_run ? "first nightly run started" : "start the first nightly check and review", site.first_run ? "done" : step === 7 ? "current" : "todo")}
   </ol>`;
   if (!ready) return rows;
   const gh = `<section class="cn-card ${step === 2 ? "cn-card--current" : ""}"><h2 class="cn-h2">2. GitHub</h2>
@@ -229,19 +232,59 @@ function viewSiteSteps(p) {
       <div><button class="cn-btn ${step === 3 ? "cn-btn--primary" : "cn-btn--secondary"}" id="sitelive" ${S.busy ? "disabled" : ""}>Check the site</button>
         ${site.live === false ? statusLine(null, `Not answering yet at ${site.address}; wait for the first deploy and check again`) : site.live ? statusLine(true, `Live at ${site.address}`) : ""}</div>
     </section>` : "";
-  const appr = site.github ? `<section class="cn-card"><h2 class="cn-h2">4. Approvals (optional)</h2>
+  const editor = site.github ? `<section class="cn-card ${step === 4 ? "cn-card--current" : ""}"><h2 class="cn-h2">4. Editor</h2>
+      <p>The editor at <strong>/admin/</strong> is where you change records and texts in the browser. It signs in with its own GitHub key that can only touch this site's repository.</p>
+      <a class="cn-btn cn-btn--secondary" href="${esc(st.editor_key_url || "#")}" target="_blank" rel="noopener">Create the editor key on GitHub</a>
+      <p class="cn-help">On GitHub's page: under Repository access choose <strong>Only select repositories</strong> and pick <strong>${esc((site.repo || "").split("/")[1] || "")}</strong>. Contents is already set to Read and write. Click Generate token and copy it. Keep it in your password manager: you paste it again when the editor asks you to sign in.</p>
+      <div class="cn-field"><label class="cn-label" for="ek">Paste the editor key to check it (not kept here)</label>
+        <input class="cn-input" id="ek" type="password" data-f="editor_key" value="${esc(val("editor_key"))}" placeholder="paste the key here"></div>
+      <div><button class="cn-btn ${step === 4 ? "cn-btn--primary" : "cn-btn--secondary"}" id="siteed" ${S.busy ? "disabled" : ""}>Check the editor key</button>
+        ${site.editor ? statusLine(true, "Key opens the repository; the editor saves to the edits branch") : ""}</div>
+      ${site.editor && site.address ? `<p>Open the editor: <a href="${esc(site.address)}/admin/" target="_blank" rel="noopener">${esc(site.address)}/admin/</a>, choose Sign in with token and paste the key.</p>` : ""}
+    </section>` : "";
+  const places = st.model_places || {};
+  const where = val("model_where", model ? model.where : "hosted");
+  const pl = places[where] || {};
+  const mdl = site.github ? `<section class="cn-card ${step === 5 ? "cn-card--current" : ""}"><h2 class="cn-h2">5. Model</h2>
+      <p>A language model drafts the plain-language summaries every night; a person approves each one before it is published. Choose where it runs.</p>
+      <div class="cn-segmented" role="group" aria-label="Where the model runs">
+        <button class="cn-segment" aria-pressed="${where === "hosted"}" data-where="hosted">A hosted model service</button>
+        <button class="cn-segment" aria-pressed="${where === "local"}" data-where="local">A model on this computer</button></div>
+      <p class="cn-help">${where === "hosted"
+        ? "Any OpenAI-compatible service you have a key for, for example OpenRouter. Drafting then runs every night on GitHub's servers; this computer can be off."
+        : "A model server on this computer, for example LM Studio or Ollama. Drafting then needs this computer on, with the model server running."}</p>
+      <div class="cn-field"><label class="cn-label" for="mwu">Model service address</label>
+        <input class="cn-input" id="mwu" data-f="model_where_url" value="${esc(val("model_where_url", model ? model.url : pl.url))}"></div>
+      <div class="cn-field"><label class="cn-label" for="mwm">Model name</label>
+        <input class="cn-input" id="mwm" data-f="model_where_name" value="${esc(val("model_where_name", model ? model.model : ""))}" placeholder="exactly as the service lists it"></div>
+      <div class="cn-field"><label class="cn-label" for="mwk">Model key ${where === "hosted" ? "" : "(only if your model server asks for one)"}</label>
+        <input class="cn-input" id="mwk" type="password" data-f="model_where_key" value="${esc(val("model_where_key"))}" placeholder="used for the test only, not kept here">
+        ${pl.key_page ? `<span class="cn-help"><a href="${esc(pl.key_page)}" target="_blank" rel="noopener">Create a key on the service</a></span>` : ""}</div>
+      <div><button class="cn-btn ${step === 5 ? "cn-btn--primary" : "cn-btn--secondary"}" id="sitemodel" ${S.busy ? "disabled" : ""}>Test and save</button>
+        ${model ? statusLine(true, "Model answers; saved on the repository") : ""}</div>
+      ${model && model.where === "hosted" ? `<h3 class="cn-h3">Save the model key on GitHub</h3>
+        <p>GitHub keeps it encrypted; the nightly drafting reads it from there. On GitHub's page paste the name below, paste the key under Secret, then click Add secret.</p>
+        <a class="cn-btn cn-btn--secondary" href="${esc(st.secret_page)}" target="_blank" rel="noopener">Open GitHub's secret page</a>
+        ${copyField("Name", st.secret_name || "DRAFTER_API_KEY")}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn cn-btn--secondary" id="sitesecret" ${S.busy ? "disabled" : ""}>Check it is saved</button>
+          <button class="cn-btn cn-btn--secondary" id="sitedraft" ${S.busy || model.secret === false ? "disabled" : ""}>Draft now</button></div>
+        <p>${model.secret === true ? statusLine(true, "Key saved on GitHub") : model.secret === false ? statusLine(false, "Not saved yet") : statusLine(null, "Could not check; make sure you clicked Add secret")}
+          ${site.drafted ? statusLine(true, "Drafting run started") : ""}</p>` : ""}
+      ${model && model.where === "local" ? `<p class="cn-help">Next version of the launcher: it sets up the nightly drafting job on this computer. Until then summaries are drafted only where a drafting job is set up.</p>` : ""}
+    </section>` : "";
+  const appr = site.github ? `<section class="cn-card"><h2 class="cn-h2">6. Approvals (optional)</h2>
       <p>Lets you publish reviewed changes with one tick (the Ship it app). Without it, you merge with GitHub's own Merge button.</p>
       <div><button class="cn-btn cn-btn--secondary" id="siteappr" ${S.busy ? "disabled" : ""}>Open the Ship it setup</button>
         ${st.wizard ? `<a href="${esc(st.wizard)}" target="_blank" rel="noopener">${esc(st.wizard)}</a>` : ""}</div>
     </section>` : "";
-  const run = site.github ? `<section class="cn-card ${step === 5 ? "cn-card--decision" : ""}"><h2 class="cn-h2">5. First build</h2>
+  const run = site.github ? `<section class="cn-card ${step === 7 ? "cn-card--decision" : ""}"><h2 class="cn-h2">7. First build</h2>
       <p>Runs the first nightly check now: it reads the trial and paper sources and opens the first review pull request.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn ${step === 5 ? "cn-btn--primary" : "cn-btn--secondary"}" id="siterun" ${S.busy ? "disabled" : ""}>Start the first run</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn ${step === 7 ? "cn-btn--primary" : "cn-btn--secondary"}" id="siterun" ${S.busy ? "disabled" : ""}>Start the first run</button>
         <button class="cn-btn cn-btn--secondary" id="siterunst" ${S.busy || !site.first_run ? "disabled" : ""}>Check its progress</button></div>
       ${site.run ? `<p>${statusLine(site.run.result === "success" ? true : site.run.result === "failure" ? false : null, site.run.result || site.run.status)} <a href="${esc(site.run.url)}" target="_blank" rel="noopener">open the run</a></p>` : ""}
       ${site.live ? `<p>Your site: <a href="${esc(site.address)}" target="_blank" rel="noopener">${esc(site.address)}</a> (test mode: hidden from search engines until you launch it).</p>` : ""}
     </section>` : "";
-  return rows + gh + host + appr + run;
+  return rows + gh + host + editor + mdl + appr + run;
 }
 
 // ---- Sections (control page) -------------------------------------------------------------------------------------
@@ -294,6 +337,13 @@ function bind() {
   task("siteappr", "site-approvals");
   task("siterun", "site-first-run");
   task("siterunst", "site-run-status");
+  task("siteed", "site-editor-key", () => { const k = S.form.editor_key || ""; S.form.editor_key = ""; if ($("#ek")) $("#ek").value = ""; return { key: k }; });
+  task("sitemodel", "site-model", () => { const k = S.form.model_where_key || ""; S.form.model_where_key = ""; if ($("#mwk")) $("#mwk").value = "";
+    return { where: S.form.model_where || ((S.status.site || {}).model || {}).where || "hosted", url: S.form.model_where_url || "", model: S.form.model_where_name || "", key: k }; });
+  task("sitesecret", "site-model-secret");
+  task("sitedraft", "site-draft-now");
+  document.querySelectorAll("[data-where]").forEach((b) => b.addEventListener("click", () => { keep(); S.form.model_where = b.dataset.where;
+    const pl = ((S.status || {}).model_places || {})[b.dataset.where] || {}; S.form.model_where_url = pl.url || ""; render(); }));
 }
 
 window.addEventListener("hashchange", () => { S.error = ""; render(); });
