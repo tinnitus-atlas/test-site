@@ -1,16 +1,16 @@
 # Builds Atlas Launcher.app and installs it on a real Mac the way a person would (downloaded disk image with the
 # "downloaded from the internet" flag, moved to Applications), then opens it and checks the launcher answers.
-# Runs when the launcher or the app builder changes, and on demand. On main it also publishes a disk image (.dmg)
+# Runs when the launcher, the app builder or this workflow changes, and on demand. On main it also publishes a disk image (.dmg)
 # as a GitHub release ("Atlas Launcher <version>"): the standard Mac download, opened by Finder without Archive Utility.
 # The app carries its own Python (tools/launcher_app/bundle_python.py), so the person installs nothing.
 name: Launcher on a Mac
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**", ".github/workflows/launcher-mac.yml"]
   push:
     branches: [main]
-    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**", ".github/workflows/launcher-mac.yml"]
 permissions:
   contents: write      # only to publish the release from main
 jobs:
