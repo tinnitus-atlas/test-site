@@ -248,7 +248,7 @@ def test_new_site_flow_in_the_browser(app, monkeypatch, tmp_path):
         assert made["drafting"] == {"ref": "main", "inputs": {"mode": "draft"}}
         # The other option: a model on this computer, with the nightly job installed here.
         page.click("[data-where=local]")
-        assert page.input_value("#mwu") == "http://localhost:1234/v1" and not page.is_visible("#mwc")
+        assert page.input_value("#mwu") == "http://localhost:1234/v1" and page.is_visible("#mwc")
         page.fill("#mwm", "local-model")
         page.click("#sitemodel")
         page.wait_for_selector("text=Nightly drafting on this computer", timeout=15000)

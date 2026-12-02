@@ -266,9 +266,9 @@ function viewSiteSteps(p) {
         <input class="cn-input" id="mwu" data-f="model_where_url" value="${esc(val("model_where_url", model ? model.url : pl.url))}"></div>
       <div class="cn-field"><label class="cn-label" for="mwm">Model name</label>
         <input class="cn-input" id="mwm" data-f="model_where_name" value="${esc(val("model_where_name", model ? model.model : ""))}" placeholder="exactly as the service lists it"></div>
-      ${where === "hosted" ? `<div class="cn-field"><label class="cn-label" for="mwc">Checking model (optional)</label>
-        <input class="cn-input" id="mwc" data-f="model_where_checker" value="${esc(val("model_where_checker", model ? model.checker || "" : ""))}" placeholder="a second model on the same service">
-        <span class="cn-help">Every night a second, independent model compares each published summary with its sources and flags differences for you.</span></div>` : ""}
+      <div class="cn-field"><label class="cn-label" for="mwc">Checking model (recommended)</label>
+        <input class="cn-input" id="mwc" data-f="model_where_checker" value="${esc(val("model_where_checker", model ? model.checker || "" : ""))}" placeholder="${where === "hosted" ? "a second model on the same service" : "a second model on the same model server"}">
+        <span class="cn-help">Every night a second model, from another model family (for example Qwen drafts, Gemma checks), compares each published summary with its sources and flags differences for you. ${where === "hosted" ? "It uses the same key." : "Both models run on this computer; the server must have both loaded or able to load them."}</span></div>
       <div class="cn-field"><label class="cn-label" for="mwk">Model key ${where === "hosted" ? "" : "(only if your model server asks for one)"}</label>
         <input class="cn-input" id="mwk" type="password" data-f="model_where_key" value="${esc(val("model_where_key"))}" placeholder="used for the test only, not kept here">
         ${pl.key_page ? `<span class="cn-help"><a href="${esc(pl.key_page)}" target="_blank" rel="noopener">Create a key on the service</a></span>` : ""}</div>

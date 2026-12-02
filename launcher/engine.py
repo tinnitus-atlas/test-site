@@ -455,17 +455,36 @@ def model_setup(gh: "GitHub", where: str, base_url: str, model: str, checker: st
     this address and model (the key is a repository secret the person saves on GitHub's page). Local: drafting on
     GitHub's servers stays off; drafting runs on the computer that has the model."""
     base_url, model = check_model_settings(where, base_url, model)
-    checker = (checker or "").strip()
-    if checker and any(c.isspace() for c in checker):
-        raise LauncherError("Enter the checking model's name exactly as the service lists it.")
+    checker = check_checker(model, checker)
     if where == "hosted":
         set_variable(gh, "DRAFTER_BASE_URL", base_url)
         set_variable(gh, "DRAFTER_MODEL", model)
-        if checker:  # the nightly summary check: a second model on the same service, using the same key
+        if checker:  # the nightly summary check on GitHub's servers: a second model on the same service, same key
             set_variable(gh, "CHECKER_BASE_URL", base_url)
             set_variable(gh, "CHECKER_MODEL", checker)
+    # A model on this computer: the nightly job here drafts and, with a checking model, also runs the summary check.
     set_variable(gh, "DRAFTING_ON_GITHUB", "true" if where == "hosted" else "false")
-    return {"where": where, "url": base_url, "model": model, "checker": checker if where == "hosted" else ""}
+    return {"where": where, "url": base_url, "model": model, "checker": checker}
+
+
+def check_checker(drafter: str, checker: str) -> str:
+    """The checking model must come from another model family than the drafting model, so no model marks its own
+    work (kgkit/summary_check.py skips records otherwise). Refused here so the owner never gets a silent no-op."""
+    checker = (checker or "").strip()
+    if not checker:
+        return ""
+    if any(c.isspace() for c in checker):
+        raise LauncherError("Enter the checking model's name exactly as the service lists it.")
+    from kgkit.summary_check import family
+    fc, fd = family(checker), family(drafter)
+    if fc is None:
+        raise LauncherError(f"The checking model's family is not recognised from its name ({checker}), so its "
+                            "independence cannot be shown. Choose a model whose name says its family, for example "
+                            "a Gemma, Llama, Mistral or Qwen model.")
+    if fc == fd:
+        raise LauncherError(f"The checking model must come from another family than the drafting model (both are "
+                            f"{fc}). For example: Qwen drafts, Gemma checks.")
+    return checker
 
 
 JOB_TIME = (3, 37)   # local time on the owner's computer
@@ -475,7 +494,8 @@ def job_label(repo: str) -> str:
     return "org.atlas-launcher.drafting." + re.sub(r"[^a-z0-9-]+", "-", repo.lower().replace("/", "."))
 
 
-def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: str, cap: int = 20) -> bytes:
+def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: str, cap: int = 20,
+                    checker: str = "") -> bytes:
     """A macOS schedule (launch agent) that runs the drafting job every night through the app's own starter, so it
     keeps working when the app is updated. If the computer is asleep at that time the job runs when it wakes; if it
     is switched off, that night is skipped."""
@@ -483,7 +503,7 @@ def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: s
     return plistlib.dumps({
         "Label": job_label(repo),
         "ProgramArguments": [app_start, "--job", "drafting", "--repo", repo, "--url", url, "--model", model,
-                             "--cap", str(cap)],
+                             "--cap", str(cap)] + (["--checker", checker] if checker else []),
         "StartCalendarInterval": {"Hour": JOB_TIME[0], "Minute": JOB_TIME[1]},
         "StandardOutPath": log_path, "StandardErrorPath": log_path, "ProcessType": "Background",
     })

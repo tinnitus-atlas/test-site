@@ -67,6 +67,12 @@ def test_drafts_made_here_are_uploaded_and_published_by_the_site(home):
             return subprocess.CompletedProcess(cmd, 0, f"export SECTION_TAG='[{sid}] '\nexport BRANCH_SECTION={sid}/\n"
                                                f"export CONFIG=topics/{sid}/kit.yaml\nexport RECORDS=topics/{sid}/records.json\n"
                                                f"export REPORTS=reports/{sid}\n", "")
+        if cmd[1:3] == ["-m", "kgkit.summary_check"]:
+            seen_env["CHECKER_MODEL"] = env["CHECKER_MODEL"]
+            st = snap / cmd[cmd.index("--state") + 1]
+            st.parent.mkdir(parents=True, exist_ok=True)
+            st.write_text('{"r1": {"result": "ok"}}')
+            return subprocess.CompletedProcess(cmd, 0, "Summary check: 1 checked, 1 ok\n", "")
         if cmd[1:3] == ["-m", "kgkit.draft"]:
             seen_env.update({k: env[k] for k in ("DRAFTER_BASE_URL", "DRAFTER_MODEL", "DRAFTER_API_KEY")})
             rep = snap / cmd[cmd.index("--reports") + 1]
@@ -79,18 +85,22 @@ def test_drafts_made_here_are_uploaded_and_published_by_the_site(home):
             return subprocess.CompletedProcess(cmd, 0, "", "")
         raise AssertionError(cmd)
 
-    res = jobs.drafting("someone/site", "http://localhost:1234/v1", "local-model", 5, gh=gh, run=run,
+    res = jobs.drafting("someone/site", "http://localhost:1234/v1", "local-model", 5, "gemma-3-27b-it", gh=gh, run=run,
                         fetch=lambda url: archive({"hub.yaml": "x"}), now=dt.datetime(2026, 12, 2, 1, 37, tzinfo=dt.timezone.utc))
-    assert seen_env == {"DRAFTER_BASE_URL": "http://localhost:1234/v1", "DRAFTER_MODEL": "local-model", "DRAFTER_API_KEY": "local-key"}
+    assert seen_env == {"DRAFTER_BASE_URL": "http://localhost:1234/v1", "DRAFTER_MODEL": "local-model",
+                        "DRAFTER_API_KEY": "local-key", "CHECKER_MODEL": "gemma-3-27b-it"}
     a, b = res["sections"]
-    assert a == {"id": "a", "drafts": 2, "uploaded": "drafts-upload/a/20261202-0137"}
-    assert b["id"] == "b" and b["note"].startswith("waiting for your review")
-    tree = next(body for m, p, body in calls if p.endswith("/git/trees"))
-    assert sorted(e["path"] for e in tree["tree"]) == ["reports/a/draft_run.md", "reports/a/proposals.json",
-                                                        "reports/a/proposals.md", "topics/a/draft_queue.json"]
+    assert a == {"id": "a", "check": "Summary check: 1 checked, 1 ok", "drafts": 2, "uploaded": "drafts-upload/a/20261202-0137"}
+    # Section b waits for its review, but its summary check results still go up.
+    assert b["id"] == "b" and b["note"].startswith("waiting for your review") and b["uploaded"] == "drafts-upload/b/20261202-0137"
+    trees = [body for m, p, body in calls if p.endswith("/git/trees")]
+    assert sorted(e["path"] for e in trees[0]["tree"]) == ["reports/a/draft_run.md", "reports/a/proposals.json",
+                                                           "reports/a/proposals.md", "topics/a/draft_queue.json",
+                                                           "topics/a/summary_checks.json"]
+    assert [e["path"] for e in trees[1]["tree"]] == ["topics/b/summary_checks.json"]
     ref = next(body for m, p, body in calls if m == "POST" and p.endswith("/git/refs"))
     assert ref == {"ref": "refs/heads/drafts-upload/a/20261202-0137", "sha": "c2"}
-    dispatch = next(body for m, p, body in calls if p.endswith("/drafting.yml/dispatches"))
+    dispatch = next(body for m, p, body in calls if p.endswith("/drafting.yml/dispatches"))  # the first: section a
     assert dispatch == {"ref": "main", "inputs": {"mode": "publish", "upload": "drafts-upload/a/20261202-0137", "section": "a"}}
 
 
@@ -110,6 +120,7 @@ def test_publish_mode_and_checker_key_are_guarded():
     wf = yaml.safe_load((ROOT / ".github/workflows/drafting.yml").read_text())
     run = next(s for s in wf["jobs"]["drafting"]["steps"] if s.get("name") == "Drafting")["run"]
     assert 'case "$UPLOAD" in drafts-upload/*)' in run and 'DRAFTS_FROM="$UPLOAD" ./run_drafts.sh' in run
+    assert 'tools/publish_via_pr.sh "nightly/${BRANCH_SECTION}summary-checks-$DAY"' in run
     nightly = (ROOT / ".github/workflows/nightly.yml").read_text()
     # The drafting key goes to the checker only when both are the same service.
     assert "vars.CHECKER_BASE_URL == vars.DRAFTER_BASE_URL && secrets.DRAFTER_API_KEY" in nightly
@@ -135,7 +146,16 @@ def test_nightly_job_on_this_computer_is_installed(tmp_path, monkeypatch):
 def test_checker_model_is_recorded_for_a_hosted_service():
     calls = []
     gh = engine.GitHub("o/site", "k" * 30, lambda m, p, b=None: calls.append((m, p, b)))
-    out = engine.model_setup(gh, "hosted", "https://openrouter.ai/api/v1", "a/drafter", "b/checker")
+    out = engine.model_setup(gh, "hosted", "https://openrouter.ai/api/v1", "qwen/qwen3-32b", "google/gemma-3-27b-it")
     posted = {b["name"]: b["value"] for m, _, b in calls if m == "POST"}
-    assert posted["CHECKER_BASE_URL"] == "https://openrouter.ai/api/v1" and posted["CHECKER_MODEL"] == "b/checker"
-    assert out["checker"] == "b/checker"
+    assert posted["CHECKER_BASE_URL"] == "https://openrouter.ai/api/v1" and posted["CHECKER_MODEL"] == "google/gemma-3-27b-it"
+    assert out["checker"] == "google/gemma-3-27b-it"
+    # Same family, or a family the summary check cannot recognise: refused (it would check nothing).
+    with pytest.raises(engine.LauncherError, match="another family"):
+        engine.model_setup(gh, "local", "http://localhost:1234/v1", "qwen3-32b", "qwen2.5-14b")
+    with pytest.raises(engine.LauncherError, match="not recognised"):
+        engine.model_setup(gh, "local", "http://localhost:1234/v1", "qwen3-32b", "some-checker")
+    # A model on this computer keeps its checking model for the job here (nothing set on GitHub for it).
+    calls.clear()
+    out = engine.model_setup(gh, "local", "http://localhost:1234/v1", "qwen3-32b", "gemma-3-27b-it")
+    assert out["checker"] == "gemma-3-27b-it" and not any(b["name"].startswith("CHECKER") for m, _, b in calls if m == "POST")

@@ -68,7 +68,21 @@ jobs:
           if [ "${MODE:-sources}" = "publish" ]; then
             case "$UPLOAD" in drafts-upload/*) ;; *) echo "publish needs a drafts-upload/ branch"; exit 2;; esac
             chmod +x run_drafts.sh
-            DRAFTS_FROM="$UPLOAD" ./run_drafts.sh >> "$GITHUB_STEP_SUMMARY"
+            git fetch -q origin "$UPLOAD" || { echo "upload branch not found"; exit 2; }
+            DAY="$(date -u +%Y-%m-%d)"
+            # Summary check results made on the owner's computer: published like the nightly summary check.
+            SC="$RECORDS_DIR/summary_checks.json"
+            if git cat-file -e "origin/$UPLOAD:$SC" 2>/dev/null; then
+              git show "origin/$UPLOAD:$SC" > "$SC"
+              if [ -n "$(git status --porcelain -- "$SC")" ]; then
+                tools/publish_via_pr.sh "nightly/${BRANCH_SECTION}summary-checks-$DAY" "Update summary checks ${SECTION_TAG}$DAY" "$SC" >> "$GITHUB_STEP_SUMMARY" || true
+              fi
+            fi
+            if git cat-file -e "origin/$UPLOAD:$REPORTS/proposals.json" 2>/dev/null; then
+              DRAFTS_FROM="$UPLOAD" ./run_drafts.sh >> "$GITHUB_STEP_SUMMARY"
+            else
+              git push -q origin --delete "$UPLOAD" || true
+            fi
           elif [ "${MODE:-sources}" = "draft" ]; then
             chmod +x run_drafts.sh
             if [ "$EVENT" = "schedule" ]; then

@@ -9,7 +9,12 @@ Nightly drafting, step by step:
    The workflow opens (or extends) the review pull request as GitHub's automation account, exactly like the drafting
    on GitHub's servers, so the review steps and Ship it treat the drafts the same way. A person approves every draft.
 
+With a checking model (--checker, another model family on the same model server) the job also runs the nightly summary
+check here: the second model compares each published summary with its sources, and the results are sent with the
+drafts (the site publishes them like the summary check on GitHub's servers).
+
 Usage: python -m launcher.jobs drafting --repo owner/name --url http://localhost:1234/v1 --model NAME [--cap 20]
+       [--checker NAME]
 The status of the last run is kept in the app's folder (jobs/drafting-<owner>-<name>.json) for the launcher to show.
 """
 from __future__ import annotations
@@ -99,14 +104,17 @@ def _env_of(snap: Path, sid: str, run: Callable) -> dict:
     return out
 
 
-def drafting(repo: str, url: str, model: str, cap: int = 20, *, gh: engine.GitHub | None = None,
+def drafting(repo: str, url: str, model: str, cap: int = 20, checker: str = "", *, gh: engine.GitHub | None = None,
              run: Callable = subprocess.run, fetch: Callable | None = None, now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc)
     day, stamp = now.strftime("%Y-%m-%d"), now.strftime("%Y%m%d-%H%M")
     gh = gh or engine.GitHub(repo, store.get_secret("site_key"))
     result = {"time": now.isoformat(timespec="minutes"), "repo": repo, "sections": []}
     titles = open_reviews(gh)
-    env = {**os.environ, "DRAFTER_BASE_URL": url, "DRAFTER_MODEL": model, "DRAFTER_API_KEY": store.get_secret("drafter_key")}
+    key = store.get_secret("drafter_key")
+    env = {**os.environ, "DRAFTER_BASE_URL": url, "DRAFTER_MODEL": model, "DRAFTER_API_KEY": key}
+    if checker:
+        env.update(CHECKER_BASE_URL=url, CHECKER_MODEL=checker, CHECKER_API_KEY=key)
     with tempfile.TemporaryDirectory() as tmp:
         snap = download(gh, Path(tmp), fetch)
         ids = run([sys.executable, "-m", "kgkit.hub", "ids"], cwd=snap, capture_output=True, text=True,
@@ -117,31 +125,43 @@ def drafting(repo: str, url: str, model: str, cap: int = 20, *, gh: engine.GitHu
             config, records = sec.get("CONFIG", "kit.yaml"), sec.get("RECORDS", "records/records.json")
             reports = sec.get("REPORTS", "reports")
             entry = {"id": sid or "main"}
+            files: dict[str, bytes] = {}
+            if checker:
+                state = Path(records).parent / "summary_checks.json"
+                before = (snap / state).read_bytes() if (snap / state).exists() else b""
+                c = run([sys.executable, "-m", "kgkit.summary_check", "--config", config, "--records", records,
+                         "--state", str(state), "--reports", reports], cwd=snap, capture_output=True, text=True,
+                        env={**env, "PYTHONPATH": str(snap)})
+                after = (snap / state).read_bytes() if (snap / state).exists() else b""
+                entry["check"] = ((c.stdout or "").strip().splitlines() or ["Summary check: no result"])[-1]
+                if c.returncode == 0 and after and after != before:
+                    files[str(state)] = after
             busy = next((t for t in titles if t.startswith(f"Nightly proposals {tag}2")
                          or t.startswith(f"Nightly proposals {tag}drafts")), None)
             if busy:
                 entry["note"] = f"waiting for your review: {busy}"
-                result["sections"].append(entry)
-                continue
-            r = run([sys.executable, "-m", "kgkit.draft", "--config", config, "--records", records, "--reports", reports,
-                     "--cap", str(cap)], cwd=snap, capture_output=True, text=True, env={**env, "PYTHONPATH": str(snap)})
-            if r.returncode != 0:
-                entry["error"] = "drafting failed: " + ((r.stderr or r.stdout or "").strip().splitlines() or ["no detail"])[-1]
-                result["sections"].append(entry)
-                continue
-            try:
-                count = int(json.loads((snap / reports / "proposals.json").read_text(encoding="utf-8")).get("count", 0))
-            except (OSError, ValueError):
-                count = 0
-            entry["drafts"] = count
-            if count:
-                files = {f"{reports}/{n}": (snap / reports / n).read_bytes()
-                         for n in ("proposals.json", "proposals.md", "draft_run.md") if (snap / reports / n).exists()}
-                queue = Path(records).parent / "draft_queue.json"
-                if (snap / queue).exists():
-                    files[str(queue)] = (snap / queue).read_bytes()
+            else:
+                r = run([sys.executable, "-m", "kgkit.draft", "--config", config, "--records", records, "--reports",
+                         reports, "--cap", str(cap)], cwd=snap, capture_output=True, text=True,
+                        env={**env, "PYTHONPATH": str(snap)})
+                if r.returncode != 0:
+                    entry["error"] = "drafting failed: " + ((r.stderr or r.stdout or "").strip().splitlines() or ["no detail"])[-1]
+                else:
+                    try:
+                        count = int(json.loads((snap / reports / "proposals.json").read_text(encoding="utf-8")).get("count", 0))
+                    except (OSError, ValueError):
+                        count = 0
+                    entry["drafts"] = count
+                    if count:
+                        files.update({f"{reports}/{n}": (snap / reports / n).read_bytes()
+                                      for n in ("proposals.json", "proposals.md", "draft_run.md") if (snap / reports / n).exists()})
+                        queue = Path(records).parent / "draft_queue.json"
+                        if (snap / queue).exists():
+                            files[str(queue)] = (snap / queue).read_bytes()
+            if files:
                 branch = f"{UPLOAD_PREFIX}{bs}{stamp}"
-                upload(gh, branch, files, f"Drafts from this computer {day} ({count})")
+                upload(gh, branch, files, f"From this computer {day}: {entry.get('drafts', 0)} drafts"
+                       + (", summary check results" if any(k.endswith("summary_checks.json") for k in files) else ""))
                 gh.request("POST", f"/repos/{gh.repo}/actions/workflows/drafting.yml/dispatches",
                            {"ref": "main", "inputs": {"mode": "publish", "upload": branch, "section": sid}})
                 entry["uploaded"] = branch
@@ -156,9 +176,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--url", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--cap", type=int, default=20)
+    ap.add_argument("--checker", default="")
     a = ap.parse_args(argv)
     try:
-        res = drafting(a.repo, a.url, a.model, a.cap)
+        res = drafting(a.repo, a.url, a.model, a.cap, a.checker)
     except Exception as exc:  # the launcher shows the reason; the schedule tries again the next night
         res = {"time": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "repo": a.repo, "error": str(exc)}
     status_file(a.repo).write_text(json.dumps(res, indent=1), encoding="utf-8")

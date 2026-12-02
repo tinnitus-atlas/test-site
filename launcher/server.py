@@ -214,7 +214,7 @@ def act_site_model(body: dict) -> dict:
     key = (body.get("key") or "").strip()
     engine.ask_model('Answer with {"ok": true} and nothing else.', url, name, key)
     log(f"Model answers ({'hosted service' if where == 'hosted' else 'this computer'}).")
-    checker = (body.get("checker") or "").strip() if where == "hosted" else ""
+    checker = engine.check_checker(name, body.get("checker") or "")
     if checker:
         engine.ask_model('Answer with {"ok": true} and nothing else.', url, checker, key)
         log("Checking model answers.")
@@ -247,7 +247,8 @@ def act_site_local_job(_: dict) -> dict:
     d.mkdir(parents=True, exist_ok=True)
     plist = d / f"{label}.plist"
     log_path = str(jobs.status_file(SITE["repo"]).with_suffix(".log"))
-    plist.write_bytes(engine.local_job_plist(start, SITE["repo"], m["url"], m["model"], log_path))
+    plist.write_bytes(engine.local_job_plist(start, SITE["repo"], m["url"], m["model"], log_path,
+                                             checker=m.get("checker", "")))
     if not os.environ.get("LAUNCHER_NO_LAUNCHCTL"):
         dom = f"gui/{os.getuid()}"
         subprocess.run(["launchctl", "bootout", dom, str(plist)], capture_output=True, timeout=30)
@@ -265,7 +266,7 @@ def act_site_local_run(_: dict) -> dict:
     if m.get("where") != "local":
         raise engine.LauncherError("Running here is for a model on this computer (step 5).")
     subprocess.Popen([sys.executable, "-m", "launcher.jobs", "drafting", "--repo", SITE["repo"], "--url", m["url"],
-                      "--model", m["model"]], cwd=str(Path(__file__).resolve().parents[1]),
+                      "--model", m["model"]] + (["--checker", m["checker"]] if m.get("checker") else []), cwd=str(Path(__file__).resolve().parents[1]),
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     SITE["local_started"] = True
     log("Drafting job started on this computer.")
