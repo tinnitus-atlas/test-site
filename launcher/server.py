@@ -266,7 +266,7 @@ def act_site_local_run(_: dict) -> dict:
     if m.get("where") != "local":
         raise engine.LauncherError("Running here is for a model on this computer (step 5).")
     subprocess.Popen([sys.executable, "-m", "launcher.jobs", "drafting", "--repo", SITE["repo"], "--url", m["url"],
-                      "--model", m["model"]] + (["--checker", m["checker"]] if m.get("checker") else []), cwd=str(Path(__file__).resolve().parents[1]),
+                      "--model", m["model"], "--now"] + (["--checker", m["checker"]] if m.get("checker") else []), cwd=str(Path(__file__).resolve().parents[1]),
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     SITE["local_started"] = True
     log("Drafting job started on this computer.")

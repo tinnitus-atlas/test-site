@@ -496,15 +496,17 @@ def job_label(repo: str) -> str:
 
 def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: str, cap: int = 20,
                     checker: str = "") -> bytes:
-    """A macOS schedule (launch agent) that runs the drafting job every night through the app's own starter, so it
-    keeps working when the app is updated. If the computer is asleep at that time the job runs when it wakes; if it
-    is switched off, that night is skipped."""
+    """A macOS schedule (launch agent) that runs the drafting job once a day through the app's own starter, so it
+    keeps working when the app is updated. It is tried at 03:37, when the owner logs in, and every hour after that;
+    the job itself skips when it already ran in the last 20 hours. So a computer that is off at night drafts as soon
+    as it is on."""
     import plistlib
     return plistlib.dumps({
         "Label": job_label(repo),
         "ProgramArguments": [app_start, "--job", "drafting", "--repo", repo, "--url", url, "--model", model,
                              "--cap", str(cap)] + (["--checker", checker] if checker else []),
         "StartCalendarInterval": {"Hour": JOB_TIME[0], "Minute": JOB_TIME[1]},
+        "RunAtLoad": True, "StartInterval": 3600,
         "StandardOutPath": log_path, "StandardErrorPath": log_path, "ProcessType": "Background",
     })
 

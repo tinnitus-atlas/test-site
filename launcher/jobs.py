@@ -48,6 +48,21 @@ def status_file(repo: str) -> Path:
     return d / f"drafting-{slug(repo)}.json"
 
 
+ONCE_A_DAY_HOURS = 20
+
+
+def ran_recently(repo: str, now: dt.datetime | None = None) -> bool:
+    """True when a run finished without error in the last 20 hours (the schedule tries hourly; one run a day)."""
+    st = last_status(repo) or {}
+    if st.get("error") or any(s.get("error") for s in st.get("sections", [])):
+        return False
+    try:
+        t = dt.datetime.fromisoformat(st["time"])
+    except (KeyError, ValueError):
+        return False
+    return ((now or dt.datetime.now(dt.timezone.utc)) - t).total_seconds() < ONCE_A_DAY_HOURS * 3600
+
+
 def last_status(repo: str) -> dict | None:
     try:
         return json.loads(status_file(repo).read_text(encoding="utf-8"))
@@ -177,7 +192,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--cap", type=int, default=20)
     ap.add_argument("--checker", default="")
+    ap.add_argument("--now", action="store_true", help="run even if the job already ran in the last 20 hours")
     a = ap.parse_args(argv)
+    if not a.now and ran_recently(a.repo):
+        print("already ran in the last 20 hours")
+        return 0
     try:
         res = drafting(a.repo, a.url, a.model, a.cap, a.checker)
     except Exception as exc:  # the launcher shows the reason; the schedule tries again the next night

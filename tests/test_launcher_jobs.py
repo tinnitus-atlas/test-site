@@ -136,6 +136,7 @@ def test_nightly_job_on_this_computer_is_installed(tmp_path, monkeypatch):
     import plistlib
     pl = plistlib.loads((tmp_path / "agents" / "org.atlas-launcher.drafting.someone-site.plist").read_bytes())
     assert out["local_job"] and pl["StartCalendarInterval"] == {"Hour": 3, "Minute": 37}
+    assert pl["RunAtLoad"] is True and pl["StartInterval"] == 3600     # a computer off at night drafts once it is on
     assert pl["ProgramArguments"][:3] == ["/Applications/Atlas Launcher.app/Contents/MacOS/start", "--job", "drafting"]
     assert "--repo" in pl["ProgramArguments"] and "someone/site" in pl["ProgramArguments"]
     monkeypatch.setattr(server, "SITE", {"repo": "someone/site", "model": {"where": "hosted", "url": "https://x/v1", "model": "m"}})
@@ -159,3 +160,14 @@ def test_checker_model_is_recorded_for_a_hosted_service():
     calls.clear()
     out = engine.model_setup(gh, "local", "http://localhost:1234/v1", "qwen3-32b", "gemma-3-27b-it")
     assert out["checker"] == "gemma-3-27b-it" and not any(b["name"].startswith("CHECKER") for m, _, b in calls if m == "POST")
+
+
+def test_job_runs_once_a_day(home, monkeypatch):
+    """The schedule tries hourly; the job skips while a good run is less than 20 hours old, and retries after an error."""
+    ran = []
+    monkeypatch.setattr(jobs, "drafting", lambda *a, **k: ran.append(1) or {"time": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "sections": []})
+    args = ["drafting", "--repo", "someone/site", "--url", "http://localhost:1234/v1", "--model", "m"]
+    assert jobs.main(args) == 0 and jobs.main(args) == 0 and len(ran) == 1
+    assert jobs.main(args + ["--now"]) == 0 and len(ran) == 2
+    jobs.status_file("someone/site").write_text(json.dumps({"time": dt.datetime.now(dt.timezone.utc).isoformat(), "error": "x"}))
+    assert jobs.main(args) == 0 and len(ran) == 3

@@ -283,7 +283,7 @@ function viewSiteSteps(p) {
         <p>${model.secret === true ? statusLine(true, "Key saved on GitHub") : model.secret === false ? statusLine(false, "Not saved yet") : statusLine(null, "Could not check; make sure you clicked Add secret")}
           ${site.drafted ? statusLine(true, "Drafting run started") : ""}</p>` : ""}
       ${model && model.where === "local" ? `<h3 class="cn-h3">Nightly drafting on this computer</h3>
-        <p>Every night at ${esc(st.job_time || "03:37")} this computer drafts new summaries with your model and sends them to the site for your review. If the computer is asleep then, it drafts when it wakes; if it is switched off, that night is skipped. Keep the model server running.</p>
+        <p>Once a day this computer drafts new summaries with your model and sends them to the site for your review: at ${esc(st.job_time || "03:37")} if it is on, otherwise as soon as it is on. Keep the model server running.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn ${site.local_job ? "cn-btn--secondary" : "cn-btn--primary"}" id="sitelocaljob" ${S.busy ? "disabled" : ""}>${site.local_job ? "Set up again" : "Set up the nightly job"}</button>
           <button class="cn-btn cn-btn--secondary" id="sitelocalrun" ${S.busy ? "disabled" : ""}>Draft now</button></div>
         <p>${site.local_job ? statusLine(true, "Nightly job set up on this computer") : ""} ${site.local_started ? statusLine(true, "Drafting started; the result shows here when it ends") : ""}</p>
