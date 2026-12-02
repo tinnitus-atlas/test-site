@@ -511,6 +511,22 @@ def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: s
     })
 
 
+def save_secret(gh: "GitHub", name: str, value: str) -> bool:
+    """Save a repository secret from the launcher: the value is encrypted on this computer with the repository's
+    public key (libsodium sealed box, as GitHub requires) and only the encrypted form is sent. False when the
+    encryption package is not available (the owner then uses GitHub's secret page)."""
+    try:
+        from nacl import encoding, public  # type: ignore
+    except ImportError:
+        return False
+    import base64
+    key = gh.request("GET", f"/repos/{gh.repo}/actions/secrets/public-key")
+    box = public.SealedBox(public.PublicKey(key["key"].encode(), encoding.Base64Encoder()))
+    sealed = base64.b64encode(box.encrypt(value.encode())).decode()
+    gh.request("PUT", f"/repos/{gh.repo}/actions/secrets/{name}", {"encrypted_value": sealed, "key_id": key["key_id"]})
+    return True
+
+
 def secret_page(repo: str) -> str:
     return f"https://github.com/{repo}/settings/secrets/actions/new"
 

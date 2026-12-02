@@ -167,7 +167,16 @@ def test_bundler_verifies_prunes_and_adds_pyyaml(tmp_path, monkeypatch):
         bp.bundle(app, cache, str(src), chips=("arm64",))
     # With the archive's real fingerprint pinned, it is unpacked, trimmed and given PyYAML.
     monkeypatch.setitem(bp.BUILDS, "arm64", (bp.BUILDS["arm64"][0], hashlib.sha256(arc.read_bytes()).hexdigest()))
-    rt = bp.bundle(app, cache, str(src), chips=("arm64",))[0]
+    import zipfile
+
+    def fake_download(cmd):
+        d = Path(cmd[cmd.index("--dest") + 1])
+        assert "pynacl==1.6.2" in cmd and "macosx_11_0_arm64" in cmd
+        with zipfile.ZipFile(d / "pynacl-1.6.2-cp38-abi3-macosx_11_0_arm64.whl", "w") as z:
+            z.writestr("nacl/__init__.py", "")
+    rt = bp.bundle(app, cache, str(src), chips=("arm64",), download=fake_download)[0]
+    assert (rt / "lib" / "python3.13" / "site-packages" / "nacl" / "__init__.py").exists()
+    assert "pynacl-1.6.2-cp38-abi3-macosx_11_0_arm64.whl" in (rt / "BUNDLED").read_text()
     assert rt == app / "Contents" / "Resources" / "python-arm64"
     assert (rt / "bin" / "python3").exists() and (rt / "lib" / "libpython3.13.dylib").exists()
     assert not (rt / "lib" / "python3.13" / "test").exists() and not (rt / "lib" / "python3.13" / "tkinter").exists()
@@ -177,7 +186,7 @@ def test_bundler_verifies_prunes_and_adds_pyyaml(tmp_path, monkeypatch):
     # A PyYAML checkout at another commit is refused.
     monkeypatch.setattr(bp, "PYYAML_COMMIT", "0" * 40)
     with pytest.raises(SystemExit, match="pinned commit"):
-        bp.bundle(app, cache, str(src), chips=("arm64",))
+        bp.bundle(app, cache, str(src), chips=("arm64",), download=fake_download)
 
 
 def test_starter_moves_to_a_free_port_when_another_program_holds_the_usual_one(tmp_path, env):

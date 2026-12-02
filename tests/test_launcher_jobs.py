@@ -171,3 +171,31 @@ def test_job_runs_once_a_day(home, monkeypatch):
     assert jobs.main(args + ["--now"]) == 0 and len(ran) == 2
     jobs.status_file("someone/site").write_text(json.dumps({"time": dt.datetime.now(dt.timezone.utc).isoformat(), "error": "x"}))
     assert jobs.main(args) == 0 and len(ran) == 3
+
+
+def test_model_key_is_saved_encrypted_from_the_launcher(monkeypatch):
+    """With PyNaCl (bundled in the app) the key is sealed with the repository's public key and only the sealed form is
+    sent; without it the launcher falls back to GitHub's secret page."""
+    import types
+    sealed_with = {}
+
+    class Box:
+        def __init__(self, pk):
+            sealed_with["pk"] = pk
+
+        def encrypt(self, data):
+            return b"SEALED:" + data[:2]
+    fake = types.ModuleType("nacl")
+    fake.public = types.SimpleNamespace(SealedBox=Box, PublicKey=lambda k, enc: ("pk", k))
+    fake.encoding = types.SimpleNamespace(Base64Encoder=object)
+    monkeypatch.setitem(sys.modules, "nacl", fake)
+    calls = []
+
+    def req(method, path, body=None):
+        calls.append((method, path, body))
+        return {"key": "cHVibGlj", "key_id": "k1"} if path.endswith("/public-key") else {}
+    assert engine.save_secret(engine.GitHub("o/site", "k" * 30, req), "DRAFTER_API_KEY", "sk-secret")
+    put = next(b for m, p, b in calls if m == "PUT")
+    assert put["key_id"] == "k1" and "sk-secret" not in json.dumps(put) and sealed_with["pk"] == ("pk", b"cHVibGlj")
+    monkeypatch.setitem(sys.modules, "nacl", None)
+    assert engine.save_secret(engine.GitHub("o/site", "k" * 30, req), "DRAFTER_API_KEY", "x") is False

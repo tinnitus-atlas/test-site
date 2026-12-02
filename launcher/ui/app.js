@@ -270,14 +270,14 @@ function viewSiteSteps(p) {
         <input class="cn-input" id="mwc" data-f="model_where_checker" value="${esc(val("model_where_checker", model ? model.checker || "" : ""))}" placeholder="${where === "hosted" ? "a second model on the same service" : "a second model on the same model server"}">
         <span class="cn-help">Every night a second model, from another model family (for example Qwen drafts, Gemma checks), compares each published summary with its sources and flags differences for you. ${where === "hosted" ? "It uses the same key." : "Both models run on this computer; the server must have both loaded or able to load them."}</span></div>
       <div class="cn-field"><label class="cn-label" for="mwk">Model key ${where === "hosted" ? "" : "(only if your model server asks for one)"}</label>
-        <input class="cn-input" id="mwk" type="password" data-f="model_where_key" value="${esc(val("model_where_key"))}" placeholder="used for the test only, not kept here">
+        <input class="cn-input" id="mwk" type="password" data-f="model_where_key" value="${esc(val("model_where_key"))}" placeholder="${where === "hosted" ? "sent to GitHub encrypted, not kept here" : "kept in this Mac's Keychain"}">
         ${pl.key_page ? `<span class="cn-help"><a href="${esc(pl.key_page)}" target="_blank" rel="noopener">Create a key on the service</a></span>` : ""}</div>
       <div><button class="cn-btn ${step === 5 ? "cn-btn--primary" : "cn-btn--secondary"}" id="sitemodel" ${S.busy ? "disabled" : ""}>Test and save</button>
         ${model ? statusLine(true, "Model answers; saved on the repository") : ""}</div>
-      ${model && model.where === "hosted" ? `<h3 class="cn-h3">Save the model key on GitHub</h3>
-        <p>GitHub keeps it encrypted; the nightly drafting reads it from there. On GitHub's page paste the name below, paste the key under Secret, then click Add secret.</p>
+      ${model && model.where === "hosted" ? `<h3 class="cn-h3">Model key on GitHub</h3>
+        ${model.secret === true ? "" : `<p>Paste the key above and click Test and save: the launcher sends it to GitHub encrypted. If that does not work on this computer, use GitHub's page: paste the name below, paste the key under Secret, then click Add secret.</p>
         <a class="cn-btn cn-btn--secondary" href="${esc(st.secret_page)}" target="_blank" rel="noopener">Open GitHub's secret page</a>
-        ${copyField("Name", st.secret_name || "DRAFTER_API_KEY")}
+        ${copyField("Name", st.secret_name || "DRAFTER_API_KEY")}`}
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn cn-btn--secondary" id="sitesecret" ${S.busy ? "disabled" : ""}>Check it is saved</button>
           <button class="cn-btn cn-btn--secondary" id="sitedraft" ${S.busy || model.secret === false ? "disabled" : ""}>Draft now</button></div>
         <p>${model.secret === true ? statusLine(true, "Key saved on GitHub") : model.secret === false ? statusLine(false, "Not saved yet") : statusLine(null, "Could not check; make sure you clicked Add secret")}

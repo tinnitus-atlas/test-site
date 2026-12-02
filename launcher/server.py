@@ -220,6 +220,9 @@ def act_site_model(body: dict) -> dict:
         log("Checking model answers.")
     SITE["model"] = {**engine.model_setup(_site_gh(), where, url, name, checker), "tested": True}
     if where == "hosted":
+        # The key goes to GitHub encrypted, from here; GitHub's secret page stays as the fallback.
+        if key and engine.save_secret(_site_gh(), engine.DRAFTER_SECRET, key):
+            log("Model key saved on GitHub (encrypted).")
         SITE["model"]["secret"] = engine.secret_saved(_site_gh())
     elif key:
         store.set_secret("drafter_key", key)
