@@ -31,8 +31,21 @@ if [ "${NO_GIT:-0}" != "1" ]; then
     || { echo "Drafting FAILED: git pull failed (see $LOG)"; exit 2; }
 fi
 
-python3 -m kgkit.draft --config "$CONFIG" --records "$RECORDS" --reports "$REPORTS" $CAP_ARG >>"$LOG" 2>&1 \
-  || { echo "Drafting FAILED: see $LOG"; tail -n 20 "$LOG"; exit 2; }
+if [ -n "${DRAFTS_FROM:-}" ]; then
+  # Drafts made on the owner's computer (launcher/jobs.py) and uploaded to a short-lived branch: publish them like
+  # drafts made here. Only branches under drafts-upload/ are accepted; the branch is deleted once it is read.
+  case "$DRAFTS_FROM" in drafts-upload/*) ;; *) echo "Drafting FAILED: uploads come from drafts-upload/ branches only"; exit 2;; esac
+  git fetch -q origin "$DRAFTS_FROM" >>"$LOG" 2>&1 || { echo "Drafting FAILED: upload branch $DRAFTS_FROM not found"; exit 2; }
+  for f in proposals.json proposals.md draft_run.md; do
+    git show "origin/$DRAFTS_FROM:$REPORTS/$f" > "$REPORTS/$f" 2>>"$LOG" || { echo "Drafting FAILED: $REPORTS/$f missing in the upload"; exit 2; }
+  done
+  QUEUE="$(dirname "$RECORDS")/draft_queue.json"
+  git show "origin/$DRAFTS_FROM:$QUEUE" > "$QUEUE.upload" 2>/dev/null && mv "$QUEUE.upload" "$QUEUE" || rm -f "$QUEUE.upload"
+  git push -q origin --delete "$DRAFTS_FROM" >>"$LOG" 2>&1 || true
+else
+  python3 -m kgkit.draft --config "$CONFIG" --records "$RECORDS" --reports "$REPORTS" $CAP_ARG >>"$LOG" 2>&1 \
+    || { echo "Drafting FAILED: see $LOG"; tail -n 20 "$LOG"; exit 2; }
+fi
 
 cat "$REPORTS/draft_run.md"
 COUNT="$(python3 -c "import json;print(json.load(open('$REPORTS/proposals.json')).get('count',0))" 2>/dev/null || echo 0)"

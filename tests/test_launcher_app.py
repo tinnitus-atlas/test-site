@@ -28,6 +28,9 @@ TERMS = {"UBERON%3A0035818": {"label": "visceral fat", "synonyms": [], "descript
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("LAUNCHER_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("LAUNCHER_NO_KEYCHAIN", "1")
+    monkeypatch.setenv("LAUNCHER_NO_LAUNCHCTL", "1")
+    monkeypatch.setenv("LAUNCHER_LAUNCH_AGENTS", str(tmp_path / "agents"))
+    monkeypatch.setenv("ATLAS_APP_PATH", str(tmp_path / "Atlas Launcher.app"))
     secrets = {}
     monkeypatch.setattr(store, "get_secret", lambda n: secrets.get(n, ""))
     monkeypatch.setattr(store, "set_secret", lambda n, v: secrets.__setitem__(n, v))
@@ -138,9 +141,11 @@ def test_server_refuses_other_hosts_and_missing_token(app):
     assert e.value.code == 403
 
 
-def test_new_site_flow_in_the_browser(app, monkeypatch):
-    """Create a new site: topic, key, repository filled in one commit, hosting values, live check, first run."""
+def test_new_site_flow_in_the_browser(app, monkeypatch, tmp_path):
+    """Create a new site: topic, key, repository filled in one commit, hosting values, live check, editor key, model
+    (hosted, then on this computer with its nightly job), first run."""
     url, state = app
+    agents = tmp_path / "agents"
     made = {"blobs": 0, "tree": None, "ref": None, "repo": None, "dispatch": False, "perm": None, "vars": {},
             "edits": False, "secret": False, "drafting": None}
 
@@ -241,6 +246,16 @@ def test_new_site_flow_in_the_browser(app, monkeypatch):
         page.click("#sitedraft")
         page.wait_for_selector("text=Drafting run started", timeout=15000)
         assert made["drafting"] == {"ref": "main", "inputs": {"mode": "draft"}}
+        # The other option: a model on this computer, with the nightly job installed here.
+        page.click("[data-where=local]")
+        assert page.input_value("#mwu") == "http://localhost:1234/v1" and page.is_visible("#mwc")
+        page.fill("#mwm", "local-model")
+        page.click("#sitemodel")
+        page.wait_for_selector("text=Nightly drafting on this computer", timeout=15000)
+        assert made["vars"]["DRAFTING_ON_GITHUB"] == "false"
+        page.click("#sitelocaljob")
+        page.wait_for_selector("text=Nightly job set up on this computer", timeout=15000)
+        assert any(p.name.endswith("visceral-fat.plist") for p in agents.iterdir())
         page.click("#siterun")
         page.wait_for_selector("#siterunst:not([disabled])", timeout=15000)
         assert made["dispatch"]

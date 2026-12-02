@@ -14,7 +14,8 @@ import subprocess
 from pathlib import Path
 
 SERVICE = "atlas-launcher"
-SECRET_ENV = {"github_key": "LAUNCHER_GITHUB_KEY", "model_key": "LAUNCHER_MODEL_KEY", "site_key": "LAUNCHER_SITE_KEY"}
+SECRET_ENV = {"github_key": "LAUNCHER_GITHUB_KEY", "model_key": "LAUNCHER_MODEL_KEY", "site_key": "LAUNCHER_SITE_KEY",
+              "drafter_key": "LAUNCHER_DRAFTER_KEY"}
 PLAIN = ("model_url", "model_name", "repo")
 
 

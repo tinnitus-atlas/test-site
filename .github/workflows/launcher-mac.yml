@@ -40,7 +40,7 @@ jobs:
       - name: Check the app's own Python (both chip types)
         run: |
           RES="dist/Atlas Launcher.app/Contents/Resources"
-          CHECK='import sys, ssl, sqlite3, json, yaml; print(sys.version.split()[0], sys.platform, yaml.__version__, ssl.OPENSSL_VERSION)'
+          CHECK='import sys, ssl, sqlite3, json, yaml, nacl.public; print(sys.version.split()[0], sys.platform, yaml.__version__, ssl.OPENSSL_VERSION, "nacl ok")'
           "$RES/python-arm64/bin/python3" -c "$CHECK"
           if arch -x86_64 /usr/bin/true 2>/dev/null; then
             arch -x86_64 "$RES/python-x86_64/bin/python3" -c "$CHECK"

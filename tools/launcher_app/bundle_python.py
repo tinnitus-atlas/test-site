@@ -5,7 +5,8 @@ For each Mac chip type (Apple silicon "arm64", Intel "x86_64") it downloads a se
 (python-build-standalone, the builds the uv tool uses), checks it against the fingerprint (SHA-256) pinned below,
 unpacks it into Contents/Resources/python-<chip>/, removes parts the launcher never uses (tests, the Tk desktop
 toolkit, the IDLE editor, C headers), and adds the one library the engine needs (PyYAML, pure-Python part, from its
-pinned release commit). Nothing is fetched when the app is opened.
+pinned release commit) and PyNaCl (compiled wheels, pinned version) for saving keys as GitHub secrets. Nothing is
+fetched when the app is opened.
 
 Usage: python3 tools/launcher_app/bundle_python.py --app "dist/Atlas Launcher.app" [--cache DIR] [--pyyaml DIR]
        --pyyaml takes an existing checkout of PyYAML at the pinned commit (otherwise it is cloned).
@@ -28,6 +29,11 @@ BUILDS = {
     "arm64": ("aarch64-apple-darwin", "296f0903cccda15a5c9d3d8393cd2204718aeffd9b095a00f812d75c7b1c0967"),
     "x86_64": ("x86_64-apple-darwin", "bb16e167ec9e38368118ce3e43ba2c7852fea2cdba16e1852555a8997747f78a"),
 }
+# PyNaCl (owner approved 2 Dec 2026): encrypts a key with GitHub's public key for the repository before the launcher
+# saves it as a GitHub secret. Compiled wheels from PyPI for each chip type, version pinned; pip checks each file
+# against the fingerprint PyPI publishes, and every fingerprint is printed and written to BUNDLED for review.
+PYNACL = "pynacl==1.6.2"
+WHEEL_PLATFORM = {"arm64": "macosx_11_0_arm64", "x86_64": "macosx_10_13_x86_64"}
 PYYAML_URL = "https://github.com/yaml/pyyaml"
 PYYAML_TAG = "6.0.2"
 PYYAML_COMMIT = "41309b0bcb4559edb1d691d47199035ef539d785"
@@ -122,7 +128,36 @@ def add_pyyaml(runtime: Path, src: Path) -> None:
     shutil.copy2(src / "LICENSE", site / "yaml" / "LICENSE")
 
 
-def bundle(app: Path, cache: Path, pyyaml: str | None = None, chips=tuple(BUILDS), archives: dict | None = None) -> list[Path]:
+def add_pynacl(runtime: Path, chip: str, cache: Path, download=None) -> list[str]:
+    """Unpack the PyNaCl wheels (and the ones it needs) for this chip into the bundled Python. Returns 'file sha256'
+    lines for the record."""
+    import zipfile
+    dest = cache / f"wheels-{chip}"
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    cmd = [sys.executable, "-m", "pip", "download", PYNACL, "--dest", str(dest), "--only-binary=:all:",
+           "--platform", WHEEL_PLATFORM[chip], "--python-version", PY_VERSION.rsplit(".", 1)[0],
+           "--implementation", "cp", "--no-cache-dir"]
+    (download or (lambda c: subprocess.run(c, check=True)))(cmd)
+    site = stdlib(runtime) / "site-packages"
+    site.mkdir(exist_ok=True)
+    lines = []
+    for whl in sorted(dest.glob("*.whl")):
+        lines.append(f"{whl.name} {sha256(whl)}")
+        with zipfile.ZipFile(whl) as z:
+            for name in z.namelist():
+                if name.startswith("/") or ".." in Path(name).parts:
+                    raise SystemExit(f"{whl.name}: unsafe path {name}")
+            z.extractall(site)
+    if not any(n.lower().startswith("pynacl") for n in lines):
+        raise SystemExit(f"PyNaCl wheel for {chip} not downloaded")
+    for line in lines:
+        print(f"bundled wheel {chip}: {line}")
+    return lines
+
+
+def bundle(app: Path, cache: Path, pyyaml: str | None = None, chips=tuple(BUILDS), archives: dict | None = None,
+           download=None) -> list[Path]:
     """Add python-<chip>/ to the app's Resources for each chip. `archives` (tests) maps a chip to a local archive."""
     res = app / "Contents" / "Resources"
     if not res.is_dir():
@@ -135,8 +170,10 @@ def bundle(app: Path, cache: Path, pyyaml: str | None = None, chips=tuple(BUILDS
         unpack(archive, target)
         prune(target)
         add_pyyaml(target, src)
+        wheels = add_pynacl(target, chip, cache, download)
         (target / "BUNDLED").write_text(f"python-build-standalone {PBS_RELEASE}, CPython {PY_VERSION}, {chip}; "
-                                        f"PyYAML {PYYAML_TAG} ({PYYAML_COMMIT[:12]})\n", encoding="utf-8")
+                                        f"PyYAML {PYYAML_TAG} ({PYYAML_COMMIT[:12]})\n" + "\n".join(wheels) + "\n",
+                                        encoding="utf-8")
         made.append(target)
         print(f"bundled {target}")
     return made

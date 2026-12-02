@@ -10,7 +10,10 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import secrets
+import subprocess
+import sys
 import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,7 +23,7 @@ from kgkit.common import Http
 
 from . import engine, store
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 UI = Path(__file__).resolve().parent / "ui"
 TOKEN = secrets.token_urlsafe(24)
 CONTROL = secrets.token_urlsafe(24)    # for the app's starter only; written to control.json in the app's folder
@@ -55,7 +58,8 @@ def act_status(_: dict) -> dict:
            "model_key": bool(store.get_secret("model_key")), "site_key": bool(store.get_secret("site_key")),
            "site_key_url": engine.site_key_url(), "model_places": engine.MODEL_PLACES,
            "editor_key_url": engine.editor_key_url((SITE.get("repo") or "/").split("/")[0], SITE.get("repo", "")),
-           "secret_name": engine.DRAFTER_SECRET,
+           "secret_name": engine.DRAFTER_SECRET, "job_time": "%02d:%02d" % engine.JOB_TIME,
+           "local_status": _local_status(),
            "secret_page": engine.secret_page(SITE["repo"]) if SITE.get("repo") else "", "proposal": PROPOSAL or None, "site": SITE or None,
            "hosting": engine.hosting_steps(SITE["repo"], SITE["project"]) if SITE.get("repo") else None,
            "wizard": WIZARD["url"] or None, "control": None, "errors": []}
@@ -182,6 +186,13 @@ def _site_gh() -> engine.GitHub:
     return gh
 
 
+def _local_status() -> dict | None:
+    if not SITE.get("repo"):
+        return None
+    from . import jobs
+    return jobs.last_status(SITE["repo"])
+
+
 def act_site_editor_key(body: dict) -> dict:
     """Step 4: the editor's own key. Makes sure the edits branch exists, then checks the pasted key opens the site's
     repository. The key is not kept: it is pasted again at the editor's sign-in page."""
@@ -195,16 +206,73 @@ def act_site_editor_key(body: dict) -> dict:
 
 
 def act_site_model(body: dict) -> dict:
-    """Step 5: test the drafting model from this computer, then record it on the site's repository. The model key is
-    used for the test only and not kept; for a hosted model it is saved as a repository secret on GitHub's page."""
+    """Step 5: test the drafting model from this computer, then record it on the site's repository. A hosted model's
+    key is used for the test only (the owner saves it as a repository secret on GitHub's page). A model on this
+    computer: its key, if it needs one, goes to the keychain for the nightly job on this computer."""
     where = body.get("where") or ""
     url, name = engine.check_model_settings(where, body.get("url") or "", body.get("model") or "")
-    engine.ask_model('Answer with {"ok": true} and nothing else.', url, name, (body.get("key") or "").strip())
+    key = (body.get("key") or "").strip()
+    engine.ask_model('Answer with {"ok": true} and nothing else.', url, name, key)
     log(f"Model answers ({'hosted service' if where == 'hosted' else 'this computer'}).")
-    SITE["model"] = {**engine.model_setup(_site_gh(), where, url, name), "tested": True}
+    checker = engine.check_checker(name, body.get("checker") or "")
+    if checker:
+        engine.ask_model('Answer with {"ok": true} and nothing else.', url, checker, key)
+        log("Checking model answers.")
+    SITE["model"] = {**engine.model_setup(_site_gh(), where, url, name, checker), "tested": True}
     if where == "hosted":
+        # The key goes to GitHub encrypted, from here; GitHub's secret page stays as the fallback.
+        if key and engine.save_secret(_site_gh(), engine.DRAFTER_SECRET, key):
+            log("Model key saved on GitHub (encrypted).")
         SITE["model"]["secret"] = engine.secret_saved(_site_gh())
+    elif key:
+        store.set_secret("drafter_key", key)
     log("Drafting model recorded on the repository.")
+    return dict(SITE)
+
+
+def launch_agents_dir() -> Path:
+    return Path(os.environ.get("LAUNCHER_LAUNCH_AGENTS") or Path.home() / "Library" / "LaunchAgents")
+
+
+def act_site_local_job(_: dict) -> dict:
+    """Model on this computer: install the nightly drafting job on this computer (a macOS launch agent that runs the
+    app's starter in job mode at 03:37)."""
+    m = SITE.get("model") or {}
+    if m.get("where") != "local":
+        raise engine.LauncherError("The job on this computer is for a model on this computer (step 5).")
+    app = os.environ.get("ATLAS_APP_PATH", "")
+    start = str(Path(app) / "Contents" / "MacOS" / "start") if app else ""
+    if not start or not (Path(start).exists() or os.environ.get("LAUNCHER_NO_LAUNCHCTL")):
+        raise engine.LauncherError("Open the launcher from the Atlas Launcher app to set up the job on this computer.")
+    from . import jobs
+    label = engine.job_label(SITE["repo"])
+    d = launch_agents_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    plist = d / f"{label}.plist"
+    log_path = str(jobs.status_file(SITE["repo"]).with_suffix(".log"))
+    plist.write_bytes(engine.local_job_plist(start, SITE["repo"], m["url"], m["model"], log_path,
+                                             checker=m.get("checker", "")))
+    if not os.environ.get("LAUNCHER_NO_LAUNCHCTL"):
+        dom = f"gui/{os.getuid()}"
+        subprocess.run(["launchctl", "bootout", dom, str(plist)], capture_output=True, timeout=30)
+        r = subprocess.run(["launchctl", "bootstrap", dom, str(plist)], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            raise engine.LauncherError("macOS did not accept the nightly job: " + (r.stderr.strip() or "no reason given"))
+    SITE["local_job"] = True
+    log(f"Nightly drafting job installed on this computer ({label}).")
+    return dict(SITE)
+
+
+def act_site_local_run(_: dict) -> dict:
+    """Run the drafting job on this computer now (in the background); its result shows under step 5."""
+    m = SITE.get("model") or {}
+    if m.get("where") != "local":
+        raise engine.LauncherError("Running here is for a model on this computer (step 5).")
+    subprocess.Popen([sys.executable, "-m", "launcher.jobs", "drafting", "--repo", SITE["repo"], "--url", m["url"],
+                      "--model", m["model"], "--now"] + (["--checker", m["checker"]] if m.get("checker") else []), cwd=str(Path(__file__).resolve().parents[1]),
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    SITE["local_started"] = True
+    log("Drafting job started on this computer.")
     return dict(SITE)
 
 
@@ -265,7 +333,8 @@ ACTIONS = {"settings": act_settings, "check-connections": act_check_connections,
            "check": act_check, "build": act_build, "site-key": act_site_key, "site-github": act_site_github,
            "site-live": act_site_live, "site-approvals": act_site_approvals, "site-first-run": act_site_first_run,
            "site-run-status": act_site_run_status, "site-editor-key": act_site_editor_key, "site-model": act_site_model,
-           "site-model-secret": act_site_model_secret, "site-draft-now": act_site_draft_now}
+           "site-model-secret": act_site_model_secret, "site-draft-now": act_site_draft_now,
+           "site-local-job": act_site_local_job, "site-local-run": act_site_local_run}
 SYNC = {"status": act_status}
 
 

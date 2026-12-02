@@ -12,8 +12,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "sources (no model needed) or draft"
+        description: "sources (no model needed), draft, or publish (drafts uploaded from the owner's computer)"
         default: "sources"
+      upload:
+        description: "publish only: the drafts-upload/ branch to publish (set by the launcher's drafting job)"
+        default: ""
       trials:
         description: "Optional registry numbers to include, separated by spaces (testing; nothing is saved)"
         default: ""
@@ -52,6 +55,7 @@ jobs:
           TRIALS: ${{ inputs.trials }}
           CAP: ${{ inputs.cap }}
           SECTION_IN: ${{ inputs.section }}
+          UPLOAD: ${{ inputs.upload }}
           DRAFTER_BASE_URL: ${{ vars.DRAFTER_BASE_URL }}
           DRAFTER_MODEL: ${{ vars.DRAFTER_MODEL }}
           DRAFTER_API_KEY: ${{ secrets.DRAFTER_API_KEY }}
@@ -61,7 +65,25 @@ jobs:
           case "${CAP:-20}" in ''|*[!0-9]*) echo "cap must be a whole number"; exit 2;; esac
           section_env="$(python3 -m kgkit.hub env --id "${SECTION_IN:-main}")" || { echo "unknown section"; exit 2; }
           eval "$section_env"
-          if [ "${MODE:-sources}" = "draft" ]; then
+          if [ "${MODE:-sources}" = "publish" ]; then
+            case "$UPLOAD" in drafts-upload/*) ;; *) echo "publish needs a drafts-upload/ branch"; exit 2;; esac
+            chmod +x run_drafts.sh
+            git fetch -q origin "$UPLOAD" || { echo "upload branch not found"; exit 2; }
+            DAY="$(date -u +%Y-%m-%d)"
+            # Summary check results made on the owner's computer: published like the nightly summary check.
+            SC="$RECORDS_DIR/summary_checks.json"
+            if git cat-file -e "origin/$UPLOAD:$SC" 2>/dev/null; then
+              git show "origin/$UPLOAD:$SC" > "$SC"
+              if [ -n "$(git status --porcelain -- "$SC")" ]; then
+                tools/publish_via_pr.sh "nightly/${BRANCH_SECTION}summary-checks-$DAY" "Update summary checks ${SECTION_TAG}$DAY" "$SC" >> "$GITHUB_STEP_SUMMARY" || true
+              fi
+            fi
+            if git cat-file -e "origin/$UPLOAD:$REPORTS/proposals.json" 2>/dev/null; then
+              DRAFTS_FROM="$UPLOAD" ./run_drafts.sh >> "$GITHUB_STEP_SUMMARY"
+            else
+              git push -q origin --delete "$UPLOAD" || true
+            fi
+          elif [ "${MODE:-sources}" = "draft" ]; then
             chmod +x run_drafts.sh
             if [ "$EVENT" = "schedule" ]; then
               tools/each_section.sh ./run_drafts.sh "${CAP:-20}" >> "$GITHUB_STEP_SUMMARY"

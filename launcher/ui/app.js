@@ -190,6 +190,15 @@ function copyField(label, value) {
     <button class="cn-btn cn-btn--secondary cn-btn--sm" data-copy="${esc(value)}">Copy</button></div></div>`;
 }
 
+function localLine(r) {
+  if (!r) return "";
+  if (r.error) return `<p>${statusLine(false, "Last run " + esc(r.time) + ": " + esc(r.error))}</p>`;
+  const parts = (r.sections || []).map((x) => x.error ? `${esc(x.id)}: ${esc(x.error)}` : x.note ? `${esc(x.id)}: ${esc(x.note)}`
+    : `${esc(x.id)}: ${x.drafts || 0} drafts${x.uploaded ? " sent for review" : ""}`);
+  const bad = (r.sections || []).some((x) => x.error);
+  return `<p>${statusLine(!bad, "Last run " + esc(r.time) + " — " + (parts.join("; ") || "nothing to draft"))}</p>`;
+}
+
 function viewSiteSteps(p) {
   const st = S.status || {};
   const site = st.site || {};
@@ -257,20 +266,28 @@ function viewSiteSteps(p) {
         <input class="cn-input" id="mwu" data-f="model_where_url" value="${esc(val("model_where_url", model ? model.url : pl.url))}"></div>
       <div class="cn-field"><label class="cn-label" for="mwm">Model name</label>
         <input class="cn-input" id="mwm" data-f="model_where_name" value="${esc(val("model_where_name", model ? model.model : ""))}" placeholder="exactly as the service lists it"></div>
+      <div class="cn-field"><label class="cn-label" for="mwc">Checking model (recommended)</label>
+        <input class="cn-input" id="mwc" data-f="model_where_checker" value="${esc(val("model_where_checker", model ? model.checker || "" : ""))}" placeholder="${where === "hosted" ? "a second model on the same service" : "a second model on the same model server"}">
+        <span class="cn-help">Every night a second model, from another model family (for example Qwen drafts, Gemma checks), compares each published summary with its sources and flags differences for you. ${where === "hosted" ? "It uses the same key." : "Both models run on this computer; the server must have both loaded or able to load them."}</span></div>
       <div class="cn-field"><label class="cn-label" for="mwk">Model key ${where === "hosted" ? "" : "(only if your model server asks for one)"}</label>
-        <input class="cn-input" id="mwk" type="password" data-f="model_where_key" value="${esc(val("model_where_key"))}" placeholder="used for the test only, not kept here">
+        <input class="cn-input" id="mwk" type="password" data-f="model_where_key" value="${esc(val("model_where_key"))}" placeholder="${where === "hosted" ? "sent to GitHub encrypted, not kept here" : "kept in this Mac's Keychain"}">
         ${pl.key_page ? `<span class="cn-help"><a href="${esc(pl.key_page)}" target="_blank" rel="noopener">Create a key on the service</a></span>` : ""}</div>
       <div><button class="cn-btn ${step === 5 ? "cn-btn--primary" : "cn-btn--secondary"}" id="sitemodel" ${S.busy ? "disabled" : ""}>Test and save</button>
         ${model ? statusLine(true, "Model answers; saved on the repository") : ""}</div>
-      ${model && model.where === "hosted" ? `<h3 class="cn-h3">Save the model key on GitHub</h3>
-        <p>GitHub keeps it encrypted; the nightly drafting reads it from there. On GitHub's page paste the name below, paste the key under Secret, then click Add secret.</p>
+      ${model && model.where === "hosted" ? `<h3 class="cn-h3">Model key on GitHub</h3>
+        ${model.secret === true ? "" : `<p>Paste the key above and click Test and save: the launcher sends it to GitHub encrypted. If that does not work on this computer, use GitHub's page: paste the name below, paste the key under Secret, then click Add secret.</p>
         <a class="cn-btn cn-btn--secondary" href="${esc(st.secret_page)}" target="_blank" rel="noopener">Open GitHub's secret page</a>
-        ${copyField("Name", st.secret_name || "DRAFTER_API_KEY")}
+        ${copyField("Name", st.secret_name || "DRAFTER_API_KEY")}`}
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn cn-btn--secondary" id="sitesecret" ${S.busy ? "disabled" : ""}>Check it is saved</button>
           <button class="cn-btn cn-btn--secondary" id="sitedraft" ${S.busy || model.secret === false ? "disabled" : ""}>Draft now</button></div>
         <p>${model.secret === true ? statusLine(true, "Key saved on GitHub") : model.secret === false ? statusLine(false, "Not saved yet") : statusLine(null, "Could not check; make sure you clicked Add secret")}
           ${site.drafted ? statusLine(true, "Drafting run started") : ""}</p>` : ""}
-      ${model && model.where === "local" ? `<p class="cn-help">Next version of the launcher: it sets up the nightly drafting job on this computer. Until then summaries are drafted only where a drafting job is set up.</p>` : ""}
+      ${model && model.where === "local" ? `<h3 class="cn-h3">Nightly drafting on this computer</h3>
+        <p>Once a day this computer drafts new summaries with your model and sends them to the site for your review: at ${esc(st.job_time || "03:37")} if it is on, otherwise as soon as it is on. Keep the model server running.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cn-btn ${site.local_job ? "cn-btn--secondary" : "cn-btn--primary"}" id="sitelocaljob" ${S.busy ? "disabled" : ""}>${site.local_job ? "Set up again" : "Set up the nightly job"}</button>
+          <button class="cn-btn cn-btn--secondary" id="sitelocalrun" ${S.busy ? "disabled" : ""}>Draft now</button></div>
+        <p>${site.local_job ? statusLine(true, "Nightly job set up on this computer") : ""} ${site.local_started ? statusLine(true, "Drafting started; the result shows here when it ends") : ""}</p>
+        ${localLine(st.local_status)}` : ""}
     </section>` : "";
   const appr = site.github ? `<section class="cn-card"><h2 class="cn-h2">6. Approvals (optional)</h2>
       <p>Lets you publish reviewed changes with one tick (the Ship it app). Without it, you merge with GitHub's own Merge button.</p>
@@ -339,11 +356,13 @@ function bind() {
   task("siterunst", "site-run-status");
   task("siteed", "site-editor-key", () => { const k = S.form.editor_key || ""; S.form.editor_key = ""; if ($("#ek")) $("#ek").value = ""; return { key: k }; });
   task("sitemodel", "site-model", () => { const k = S.form.model_where_key || ""; S.form.model_where_key = ""; if ($("#mwk")) $("#mwk").value = "";
-    return { where: S.form.model_where || ((S.status.site || {}).model || {}).where || "hosted", url: S.form.model_where_url || "", model: S.form.model_where_name || "", key: k }; });
+    return { where: S.form.model_where || ((S.status.site || {}).model || {}).where || "hosted", url: S.form.model_where_url || "", model: S.form.model_where_name || "", checker: S.form.model_where_checker || "", key: k }; });
+  task("sitelocaljob", "site-local-job");
+  task("sitelocalrun", "site-local-run");
   task("sitesecret", "site-model-secret");
   task("sitedraft", "site-draft-now");
   document.querySelectorAll("[data-where]").forEach((b) => b.addEventListener("click", () => { keep(); S.form.model_where = b.dataset.where;
-    const pl = ((S.status || {}).model_places || {})[b.dataset.where] || {}; S.form.model_where_url = pl.url || ""; render(); }));
+    const pl = ((S.status || {}).model_places || {})[b.dataset.where] || {}; S.form.model_where_url = pl.url || ""; if ($("#mwu")) $("#mwu").value = pl.url || ""; render(); }));
 }
 
 window.addEventListener("hashchange", () => { S.error = ""; render(); });

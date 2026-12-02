@@ -1,5 +1,6 @@
 """The double-click app: built from the repository, then its starter run like a user opening it: first start,
 opening it again (reuses the running launcher), and a newer version replacing an older one."""
+import json
 import os
 import subprocess
 import sys
@@ -166,7 +167,16 @@ def test_bundler_verifies_prunes_and_adds_pyyaml(tmp_path, monkeypatch):
         bp.bundle(app, cache, str(src), chips=("arm64",))
     # With the archive's real fingerprint pinned, it is unpacked, trimmed and given PyYAML.
     monkeypatch.setitem(bp.BUILDS, "arm64", (bp.BUILDS["arm64"][0], hashlib.sha256(arc.read_bytes()).hexdigest()))
-    rt = bp.bundle(app, cache, str(src), chips=("arm64",))[0]
+    import zipfile
+
+    def fake_download(cmd):
+        d = Path(cmd[cmd.index("--dest") + 1])
+        assert "pynacl==1.6.2" in cmd and "macosx_11_0_arm64" in cmd
+        with zipfile.ZipFile(d / "pynacl-1.6.2-cp38-abi3-macosx_11_0_arm64.whl", "w") as z:
+            z.writestr("nacl/__init__.py", "")
+    rt = bp.bundle(app, cache, str(src), chips=("arm64",), download=fake_download)[0]
+    assert (rt / "lib" / "python3.13" / "site-packages" / "nacl" / "__init__.py").exists()
+    assert "pynacl-1.6.2-cp38-abi3-macosx_11_0_arm64.whl" in (rt / "BUNDLED").read_text()
     assert rt == app / "Contents" / "Resources" / "python-arm64"
     assert (rt / "bin" / "python3").exists() and (rt / "lib" / "libpython3.13.dylib").exists()
     assert not (rt / "lib" / "python3.13" / "test").exists() and not (rt / "lib" / "python3.13" / "tkinter").exists()
@@ -176,7 +186,7 @@ def test_bundler_verifies_prunes_and_adds_pyyaml(tmp_path, monkeypatch):
     # A PyYAML checkout at another commit is refused.
     monkeypatch.setattr(bp, "PYYAML_COMMIT", "0" * 40)
     with pytest.raises(SystemExit, match="pinned commit"):
-        bp.bundle(app, cache, str(src), chips=("arm64",))
+        bp.bundle(app, cache, str(src), chips=("arm64",), download=fake_download)
 
 
 def test_starter_moves_to_a_free_port_when_another_program_holds_the_usual_one(tmp_path, env):
@@ -239,3 +249,20 @@ def test_start_waits_for_a_live_start_and_takes_over_a_dead_ones_lock(tmp_path, 
     r = start(app, e)
     assert r.returncode == 0 and time.time() - t >= 2.5               # it waited for the live one
     assert not lock.exists()                                          # and cleaned up after itself
+
+
+def test_job_mode_runs_the_job_and_never_opens_the_browser(tmp_path, env):
+    """The nightly schedule starts the app in job mode: Python and the engine are prepared, the job runs (here it stops
+    for want of a key and records why), no launcher starts and no browser opens."""
+    e, port, opened, home = env
+    build(tmp_path / "dist")
+    app = tmp_path / "dist" / "Atlas Launcher.app"
+    e = {**e, "LAUNCHER_HOME": str(home), "LAUNCHER_NO_KEYCHAIN": "1"}
+    r = subprocess.run(["bash", str(app / "Contents/MacOS/start"), "--job", "drafting", "--repo", "someone/site",
+                        "--url", "http://localhost:1/v1", "--model", "m"], env=e, capture_output=True, text=True, timeout=120)
+    log = (home / "app.log").read_text()
+    assert r.returncode == 1 and "(job: drafting --repo someone/site" in log and "starting launcher" not in log
+    assert not opened.exists() and ping(port) == ""
+    status = json.loads((home / "jobs" / "drafting-someone-site.json").read_text())
+    assert "No GitHub key" in status["error"]
+    assert not (home / "start.lock").exists()

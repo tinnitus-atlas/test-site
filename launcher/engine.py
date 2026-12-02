@@ -450,16 +450,81 @@ def check_model_settings(where: str, base_url: str, model: str) -> tuple[str, st
     return base_url, model
 
 
-def model_setup(gh: "GitHub", where: str, base_url: str, model: str) -> dict:
+def model_setup(gh: "GitHub", where: str, base_url: str, model: str, checker: str = "") -> dict:
     """Record the drafting model on the site's repository. Hosted: the nightly drafting runs on GitHub's servers with
     this address and model (the key is a repository secret the person saves on GitHub's page). Local: drafting on
     GitHub's servers stays off; drafting runs on the computer that has the model."""
     base_url, model = check_model_settings(where, base_url, model)
+    checker = check_checker(model, checker)
     if where == "hosted":
         set_variable(gh, "DRAFTER_BASE_URL", base_url)
         set_variable(gh, "DRAFTER_MODEL", model)
+        if checker:  # the nightly summary check on GitHub's servers: a second model on the same service, same key
+            set_variable(gh, "CHECKER_BASE_URL", base_url)
+            set_variable(gh, "CHECKER_MODEL", checker)
+    # A model on this computer: the nightly job here drafts and, with a checking model, also runs the summary check.
     set_variable(gh, "DRAFTING_ON_GITHUB", "true" if where == "hosted" else "false")
-    return {"where": where, "url": base_url, "model": model}
+    return {"where": where, "url": base_url, "model": model, "checker": checker}
+
+
+def check_checker(drafter: str, checker: str) -> str:
+    """The checking model must come from another model family than the drafting model, so no model marks its own
+    work (kgkit/summary_check.py skips records otherwise). Refused here so the owner never gets a silent no-op."""
+    checker = (checker or "").strip()
+    if not checker:
+        return ""
+    if any(c.isspace() for c in checker):
+        raise LauncherError("Enter the checking model's name exactly as the service lists it.")
+    from kgkit.summary_check import family
+    fc, fd = family(checker), family(drafter)
+    if fc is None:
+        raise LauncherError(f"The checking model's family is not recognised from its name ({checker}), so its "
+                            "independence cannot be shown. Choose a model whose name says its family, for example "
+                            "a Gemma, Llama, Mistral or Qwen model.")
+    if fc == fd:
+        raise LauncherError(f"The checking model must come from another family than the drafting model (both are "
+                            f"{fc}). For example: Qwen drafts, Gemma checks.")
+    return checker
+
+
+JOB_TIME = (3, 37)   # local time on the owner's computer
+
+
+def job_label(repo: str) -> str:
+    return "org.atlas-launcher.drafting." + re.sub(r"[^a-z0-9-]+", "-", repo.lower().replace("/", "."))
+
+
+def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: str, cap: int = 20,
+                    checker: str = "") -> bytes:
+    """A macOS schedule (launch agent) that runs the drafting job once a day through the app's own starter, so it
+    keeps working when the app is updated. It is tried at 03:37, when the owner logs in, and every hour after that;
+    the job itself skips when it already ran in the last 20 hours. So a computer that is off at night drafts as soon
+    as it is on."""
+    import plistlib
+    return plistlib.dumps({
+        "Label": job_label(repo),
+        "ProgramArguments": [app_start, "--job", "drafting", "--repo", repo, "--url", url, "--model", model,
+                             "--cap", str(cap)] + (["--checker", checker] if checker else []),
+        "StartCalendarInterval": {"Hour": JOB_TIME[0], "Minute": JOB_TIME[1]},
+        "RunAtLoad": True, "StartInterval": 3600,
+        "StandardOutPath": log_path, "StandardErrorPath": log_path, "ProcessType": "Background",
+    })
+
+
+def save_secret(gh: "GitHub", name: str, value: str) -> bool:
+    """Save a repository secret from the launcher: the value is encrypted on this computer with the repository's
+    public key (libsodium sealed box, as GitHub requires) and only the encrypted form is sent. False when the
+    encryption package is not available (the owner then uses GitHub's secret page)."""
+    try:
+        from nacl import encoding, public  # type: ignore
+    except ImportError:
+        return False
+    import base64
+    key = gh.request("GET", f"/repos/{gh.repo}/actions/secrets/public-key")
+    box = public.SealedBox(public.PublicKey(key["key"].encode(), encoding.Base64Encoder()))
+    sealed = base64.b64encode(box.encrypt(value.encode())).decode()
+    gh.request("PUT", f"/repos/{gh.repo}/actions/secrets/{name}", {"encrypted_value": sealed, "key_id": key["key_id"]})
+    return True
 
 
 def secret_page(repo: str) -> str:
