@@ -40,7 +40,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Suggest-an-edit form | done (#57, live): pre-filled public issue, nothing stored | a visitor's suggestion arrives as an issue or review item |
 | What's missing page (/gaps/) | done (#56, live) | lists empty sections and thin evidence |
 | Email digest (newsletter) | partly (#57): page and email text live; sending needs an email service (vetting card first) | weekly email built from the changes feed |
-| Compare, query builder, timeline views | later | |
+| Compare, query builder, timeline views | moved to M4d (2 Dec) | |
 | New content sections like onco.cc (technologies, people, institutions, glossary, roadmaps, bottlenecks, ideas, key papers) | later | added as kinds in the settings file once records exist |
 
 ## M4 Data and API
@@ -117,6 +117,41 @@ The package has two parts that grow together: content (records, checked nightly)
 | Accounts and roles kept separate from content | review rights decided in one place | contributor community (suggest, review, approve) |
 | Model provider set by environment | already true (DRAFTER_*, EXTRACTOR_*) | swap local or hosted models freely |
 
+## M4d Reader features: parity with onco.cc and beyond (owner, 2 Dec: nothing missing once content grows)
+Already live on every Atlas site: in-browser search of everything, filter per list, graph view, open API (static JSON with OpenAPI, /api/ guide), full corpus downloads (records, index, graph, Biolink KGX, CSV, RIS/BibTeX), changes feed, plain-language TL;DR per record, sources on every statement, as-of dates. None of the rows below depend on content size; each is built once in the engine and works for every topic.
+
+| Feature | Status | Done when |
+|---|---|---|
+| Keyboard search anywhere (Cmd+K) with results grouped by kind | planned | search opens from any page |
+| Tags on records, tag pages | planned | every tag has a page listing its records |
+| Browse by kind with sort and switchable views (list, cards, table) | planned | any kind lists sortable by date, evidence, name |
+| Counts by kind and by section on the home page | planned | the home page shows live counts |
+| Query builder (combine fields, kinds, codes, dates; shareable link) | planned (was "later") | a built query has a URL anyone can open |
+| Connection paths between any two records (A to B through shared links), shown with each link's source | planned (shares the connection finder in M4b) | pick two records, see the paths |
+| Graph explorer across the whole hub (zoom, filter by kind, open a record) | planned (extends today's graph view and the M4b map view) | the whole hub opens as an explorable map |
+| Compare two to four records side by side (any kind: treatments, trials, devices) | planned (was "later") | a compare link shows aligned fields |
+| Timeline per record, per section and hub-wide (trials, approvals, papers by date) | planned (was "later") | a timeline page per section |
+| Year-by-year pages (what happened in year N) | planned | one page per year with its records |
+| Rankings with disclosed formulas (shown with the formula and its inputs) | planned | every ranking links its formula |
+| Collections: curated or saved filters, shareable | planned (M4b collections) | a collection has its own page |
+| Saved items for readers (kept in the browser, no account) | planned | a reader's list survives a reload |
+| Glossary: plain-language terms linked from summaries | planned (also a content kind) | terms in summaries link to the glossary |
+| More object kinds: technologies, targets, companies, institutions, people, pathways, roadmaps, ideas, bottlenecks, key papers, journals, care protocols, biomarkers | planned (topic-neutral kinds, M4c) | the editor can add a new kind without code |
+| Regulatory view: approvals by country, regulatory timeline | planned | approvals list per country |
+| Patient guides: plain-language guide pages per condition, built from approved records | planned | a guide page per section |
+| Decision aids and calculators (topic-specific add-ons) | later (add-on mechanism, M4c) | an add-on adds a calculator page |
+| Body map and biomarker matrix (medical add-ons) | later (add-on) | the add-on renders for medical topics only |
+| Visitor contributions: suggest an edit or a source from any page into the review queue; contributors and corrections pages; reviewer roster | planned (review queue exists as pull requests; public form missing) | a visitor's suggestion arrives in the review queue |
+| Re-check dates shown per record and a "recently changed" page | planned (as-of dates exist; page missing) | each record shows when it was last checked |
+| Hub-wide search across all topic sites | later | one search over every Atlas site |
+| Beyond onco.cc: watch a record or a filter and get an email or RSS update when it changes | planned | a reader subscribes to a filter |
+| Beyond onco.cc: summaries in more languages (reviewed machine translation) | planned | a record page switches language |
+| Beyond onco.cc: reading level switch (plain, standard, technical) for every summary | planned | the switch changes every summary on the page |
+| Beyond onco.cc: "ask the atlas" (answers only from approved records, every sentence cited) on the site, using the keyed API | planned (M4b connector) | a reader's question gets a cited answer |
+| Beyond onco.cc: open trials near me (recruiting trials filtered by country and city) | planned | a reader finds recruiting trials by place |
+| Beyond onco.cc: embeddable cards (a record or a collection on another website, always up to date) | planned | a card embeds on any site |
+| Beyond onco.cc: cross-condition connections (links between sections and between atlases, Mondo codes) | planned (connection finder, M4b) | a record shows related records from other conditions |
+
 ## M5 Launcher (paid convenience feature)
 | Feature | Status | Done when |
 | --- | --- | --- |
@@ -135,7 +170,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Editor step in the launcher: a Connect button for the editor's own key (Contents: read and write on the new repository only) and a link to sign in at /admin/ | built, in review (#74, 1 Dec): pre-filled key page, key check (not kept), /admin/ link, edits branch made with the repository | a new site's owner edits a record from the browser on day one |
 | Engine updates for sites made earlier: the engine moves to its own public template repository; each site gets a pull request when the engine changes (its owner ticks it) | decision (owner) | a fix made once reaches every site through one pull request each |
 | Drafting model for new sites: launcher step with two options, a hosted model (any OpenAI-compatible service, e.g. OpenRouter) or a model on the owner's computer (LM Studio, Ollama) | hosted built, in review (#74, 1 Dec): tested from the launcher, DRAFTER_BASE_URL/DRAFTER_MODEL variables, key saved by the owner as secret DRAFTER_API_KEY on GitHub's page (checked), nightly drafting on GitHub's servers where DRAFTING_ON_GITHUB=true, Draft now. Local: tested and recorded only | a new site drafts summaries with no Claude and no own computer |
-| Local drafting for new sites: the launcher installs the nightly drafting job on the owner's computer (model server on that computer) | built, in review (#75, 2 Dec): Mac schedule at 03:37 through the app in job mode; drafts uploaded to drafts-upload/ and published by the site's Drafting workflow as GitHub's automation account; Draft now; last run shown | a new site with a local model drafts overnight with no setup outside the app |
+| Local drafting for new sites: the launcher installs the nightly drafting job on the owner's computer (model server on that computer) | built, in review (#75, 2 Dec): once a day through the app in job mode: 03:37 if the computer is on, otherwise as soon as it is on; drafts uploaded to drafts-upload/ and published by the site's Drafting workflow as GitHub's automation account; Draft now; last run shown | a new site with a local model drafts overnight with no setup outside the app |
 | Save secrets from the app (model key, Ship it setup) with PyNaCl bundled in the launcher app | waiting on the owner's approval of the PyNaCl vetting card (Registry, 24 Nov); until then step 5 sends the owner to GitHub's secret page and step 6 does not work inside the packaged app | the owner pastes every key into the launcher only |
 | Summary-check model for new sites (CHECKER_* settings) in the Model step | built, in review (#75, 2 Dec): recommended for both options, another model family required (refused otherwise). Hosted: same service and key, check on GitHub's servers. On the owner's computer: both models on the same model server, check run by the nightly job there and published by the site | new sites get the nightly summary check |
 | Launcher flow and layout, agreed with the owner (owner, 1 Dec: after the functional test). Points raised: open on "Create a new site" for first-time users; the model is used only to draft a section's settings, so make it optional (type the settings or bring them from elsewhere); one model connection shared by section drafting and the site's summaries, and say so on screen | to discuss (after the soft-launch test) | owner approves the flow on a mockup |
