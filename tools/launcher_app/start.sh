@@ -17,11 +17,16 @@ say() {  # a dialog on a Mac; the log elsewhere
     osascript -e "display dialog \"$1\" with title \"Atlas Launcher\" buttons {\"OK\"} default button 1" >/dev/null 2>&1
   fi
 }
-log "start $VERSION from $APP_PATH"
+# Job mode (the nightly schedule on this computer): "start --job drafting --repo ...". Prepares Python and the engine
+# like a normal start, then runs the job; it never opens the browser or touches a running launcher.
+JOB=""
+if [ "${1:-}" = "--job" ]; then JOB=1; shift; fi
+log "start $VERSION from $APP_PATH${JOB:+ (job: $*)}"
 
 # 1. Apple silicon: macOS may start apps opened from scripts in Intel emulation; run natively instead.
 if [ "$(uname)" = "Darwin" ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = "1" ] && [ -z "${ATLAS_LAUNCHER_NATIVE:-}" ]; then
   log "running under Rosetta: restarting natively"
+  if [ -n "$JOB" ]; then ATLAS_LAUNCHER_NATIVE=1 exec arch -arm64 /bin/bash "$0" --job "$@"; fi
   ATLAS_LAUNCHER_NATIVE=1 exec arch -arm64 /bin/bash "$0" "$@"
 fi
 
@@ -66,24 +71,26 @@ else
 fi
 trap '[ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT
 
-# 3. Already running at this version: just open it. An older version: stop it first.
+# 3. Already running at this version: just open it. An older version: stop it first. (Not for a job.)
 #    The port it runs on is in control.json (another program may hold the usual port, so the launcher moves on).
 CTL_FILE="$SUPPORT/control.json"
 ctl_get() { sed -n "s/.*\"$1\": *\"\{0,1\}\([^\",}]*\).*/\1/p" "$CTL_FILE" 2>/dev/null; }
-SAVED_PORT="$(ctl_get port)"
-case "$SAVED_PORT" in ''|*[!0-9]*) SAVED_PORT="$PORT";; esac
-URL="http://127.0.0.1:$SAVED_PORT/"
-PING="$(/usr/bin/curl -s --max-time 2 "${URL}ping" 2>/dev/null || true)"
-case "$PING" in
-  "atlas-launcher $VERSION "*)
-    ENGINE_DIR="${PING#atlas-launcher $VERSION }"
-    if [ -d "$ENGINE_DIR" ]; then log "already running ($VERSION): opening"; "$OPEN_CMD" "$URL"; exit 0; fi;;
-  "atlas-launcher "*)
-    log "older launcher running ($PING): stopping it"
-    CTL="$(ctl_get token)"
-    /usr/bin/curl -s --max-time 3 -X POST -H "X-Control-Token: $CTL" "${URL}api/quit" >/dev/null 2>&1
-    for _ in $(seq 1 10); do /usr/bin/curl -s --max-time 1 "${URL}ping" >/dev/null 2>&1 || break; sleep 0.5; done;;
-esac
+if [ -z "$JOB" ]; then
+  SAVED_PORT="$(ctl_get port)"
+  case "$SAVED_PORT" in ''|*[!0-9]*) SAVED_PORT="$PORT";; esac
+  URL="http://127.0.0.1:$SAVED_PORT/"
+  PING="$(/usr/bin/curl -s --max-time 2 "${URL}ping" 2>/dev/null || true)"
+  case "$PING" in
+    "atlas-launcher $VERSION "*)
+      ENGINE_DIR="${PING#atlas-launcher $VERSION }"
+      if [ -d "$ENGINE_DIR" ]; then log "already running ($VERSION): opening"; "$OPEN_CMD" "$URL"; exit 0; fi;;
+    "atlas-launcher "*)
+      log "older launcher running ($PING): stopping it"
+      CTL="$(ctl_get token)"
+      /usr/bin/curl -s --max-time 3 -X POST -H "X-Control-Token: $CTL" "${URL}api/quit" >/dev/null 2>&1
+      for _ in $(seq 1 10); do /usr/bin/curl -s --max-time 1 "${URL}ping" >/dev/null 2>&1 || break; sleep 0.5; done;;
+  esac
+fi
 
 # 4. Python: the private copy inside the app (nothing to install). Copied out of the app once per version, with
 #    macOS's "downloaded from the internet" flag cleared (the person already allowed the app with Open Anyway).
@@ -150,11 +157,19 @@ if [ -z "$BUNDLED" ]; then
   fi
 fi
 
+# 6b. Job mode: release the start lock and run the job in the engine folder.
+if [ -n "$JOB" ]; then
+  cd "$ENGINE" || { log "job: the launcher files are missing in $ENGINE"; exit 1; }
+  [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"
+  trap - EXIT
+  exec "$RUN_PY" -m launcher.jobs "$@"
+fi
+
 # 7. Start it (on the next free port if another program holds $PORT) and open the browser once it answers.
 log "starting launcher $VERSION on port $PORT (or the next free one)"
 cd "$ENGINE" || { say "The launcher files are missing in $ENGINE."; exit 1; }
 rm -f "$CTL_FILE"
-nohup "$RUN_PY" -m launcher.server --port "$PORT" --any-port >> "$LOG" 2>&1 < /dev/null &
+ATLAS_APP_PATH="$APP_PATH" nohup "$RUN_PY" -m launcher.server --port "$PORT" --any-port >> "$LOG" 2>&1 < /dev/null &
 for _ in $(seq 1 80); do
   NEW_PORT="$(ctl_get port)"
   if [ -n "$NEW_PORT" ] && [ "$(ctl_get version)" = "$VERSION" ]; then

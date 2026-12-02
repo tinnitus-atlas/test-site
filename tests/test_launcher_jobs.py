@@ -1,0 +1,141 @@
+"""The launcher's drafting job on the owner's computer (launcher/jobs.py) and its publishing on GitHub (run_drafts.sh,
+publish mode of the Drafting workflow)."""
+import datetime as dt
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from launcher import engine, jobs, server, store  # noqa: E402
+
+
+def archive(files: dict[str, str]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        for name, text in files.items():
+            data = text.encode()
+            info = tarfile.TarInfo("someone-site-abc123/" + name)
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+@pytest.fixture()
+def home(tmp_path, monkeypatch):
+    monkeypatch.setenv("LAUNCHER_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(store, "get_secret", lambda n: {"site_key": "k" * 30, "drafter_key": "local-key"}.get(n, ""))
+    return tmp_path
+
+
+def test_drafts_made_here_are_uploaded_and_published_by_the_site(home):
+    """Two sections: one with drafts (uploaded to a drafts-upload/ branch, then the site's Drafting workflow is asked to
+    publish them), one with an open review (skipped tonight). The model settings reach the drafting code."""
+    calls, seen_env = [], {}
+
+    def req(method, path, body=None):
+        calls.append((method, path, body))
+        if path.endswith("/pulls?state=open&per_page=100"):
+            return [{"title": "Nightly proposals [b] 2026-12-01 (3)"}]
+        if path.endswith("/git/ref/heads/main"):
+            return {"object": {"sha": "m1"}}
+        if "/git/commits/m1" in path:
+            return {"tree": {"sha": "t1"}}
+        if path.endswith("/git/blobs"):
+            return {"sha": "b%d" % len(calls)}
+        if path.endswith("/git/trees"):
+            return {"sha": "t2"}
+        if path.endswith("/git/commits"):
+            return {"sha": "c2"}
+        return {}
+    gh = engine.GitHub("someone/site", "k" * 30, req)
+
+    def run(cmd, cwd=None, env=None, **kw):
+        snap = Path(cwd)
+        if cmd[1:4] == ["-m", "kgkit.hub", "ids"]:
+            return subprocess.CompletedProcess(cmd, 0, "a\nb\n", "")
+        if cmd[1:4] == ["-m", "kgkit.hub", "env"]:
+            sid = cmd[-1]
+            return subprocess.CompletedProcess(cmd, 0, f"export SECTION_TAG='[{sid}] '\nexport BRANCH_SECTION={sid}/\n"
+                                               f"export CONFIG=topics/{sid}/kit.yaml\nexport RECORDS=topics/{sid}/records.json\n"
+                                               f"export REPORTS=reports/{sid}\n", "")
+        if cmd[1:3] == ["-m", "kgkit.draft"]:
+            seen_env.update({k: env[k] for k in ("DRAFTER_BASE_URL", "DRAFTER_MODEL", "DRAFTER_API_KEY")})
+            rep = snap / cmd[cmd.index("--reports") + 1]
+            rep.mkdir(parents=True, exist_ok=True)
+            (rep / "proposals.json").write_text(json.dumps({"count": 2}))
+            (rep / "proposals.md").write_text("two drafts")
+            (rep / "draft_run.md").write_text("run")
+            (snap / "topics/a").mkdir(parents=True, exist_ok=True)
+            (snap / "topics/a/draft_queue.json").write_text("[]")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        raise AssertionError(cmd)
+
+    res = jobs.drafting("someone/site", "http://localhost:1234/v1", "local-model", 5, gh=gh, run=run,
+                        fetch=lambda url: archive({"hub.yaml": "x"}), now=dt.datetime(2026, 12, 2, 1, 37, tzinfo=dt.timezone.utc))
+    assert seen_env == {"DRAFTER_BASE_URL": "http://localhost:1234/v1", "DRAFTER_MODEL": "local-model", "DRAFTER_API_KEY": "local-key"}
+    a, b = res["sections"]
+    assert a == {"id": "a", "drafts": 2, "uploaded": "drafts-upload/a/20261202-0137"}
+    assert b["id"] == "b" and b["note"].startswith("waiting for your review")
+    tree = next(body for m, p, body in calls if p.endswith("/git/trees"))
+    assert sorted(e["path"] for e in tree["tree"]) == ["reports/a/draft_run.md", "reports/a/proposals.json",
+                                                        "reports/a/proposals.md", "topics/a/draft_queue.json"]
+    ref = next(body for m, p, body in calls if m == "POST" and p.endswith("/git/refs"))
+    assert ref == {"ref": "refs/heads/drafts-upload/a/20261202-0137", "sha": "c2"}
+    dispatch = next(body for m, p, body in calls if p.endswith("/drafting.yml/dispatches"))
+    assert dispatch == {"ref": "main", "inputs": {"mode": "publish", "upload": "drafts-upload/a/20261202-0137", "section": "a"}}
+
+
+def test_job_status_is_kept_for_the_launcher(home, monkeypatch):
+    monkeypatch.setattr(jobs, "drafting", lambda *a, **k: (_ for _ in ()).throw(engine.LauncherError("model server not answering")))
+    assert jobs.main(["drafting", "--repo", "someone/site", "--url", "http://localhost:1234/v1", "--model", "m"]) == 1
+    assert jobs.last_status("someone/site")["error"] == "model server not answering"
+
+
+def test_publish_accepts_only_upload_branches(tmp_path):
+    r = subprocess.run(["bash", str(ROOT / "run_drafts.sh")], cwd=ROOT, capture_output=True, text=True,
+                       env={**os.environ, "NO_GIT": "1", "DRAFTS_FROM": "main", "REPORTS": str(tmp_path / "rep")})
+    assert r.returncode == 2 and "drafts-upload/" in r.stdout
+
+
+def test_publish_mode_and_checker_key_are_guarded():
+    wf = yaml.safe_load((ROOT / ".github/workflows/drafting.yml").read_text())
+    run = next(s for s in wf["jobs"]["drafting"]["steps"] if s.get("name") == "Drafting")["run"]
+    assert 'case "$UPLOAD" in drafts-upload/*)' in run and 'DRAFTS_FROM="$UPLOAD" ./run_drafts.sh' in run
+    nightly = (ROOT / ".github/workflows/nightly.yml").read_text()
+    # The drafting key goes to the checker only when both are the same service.
+    assert "vars.CHECKER_BASE_URL == vars.DRAFTER_BASE_URL && secrets.DRAFTER_API_KEY" in nightly
+
+
+def test_nightly_job_on_this_computer_is_installed(tmp_path, monkeypatch):
+    monkeypatch.setenv("LAUNCHER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("LAUNCHER_LAUNCH_AGENTS", str(tmp_path / "agents"))
+    monkeypatch.setenv("LAUNCHER_NO_LAUNCHCTL", "1")
+    monkeypatch.setenv("ATLAS_APP_PATH", "/Applications/Atlas Launcher.app")
+    monkeypatch.setattr(server, "SITE", {"repo": "someone/site", "model": {"where": "local", "url": "http://localhost:1234/v1", "model": "m"}})
+    out = server.act_site_local_job({})
+    import plistlib
+    pl = plistlib.loads((tmp_path / "agents" / "org.atlas-launcher.drafting.someone-site.plist").read_bytes())
+    assert out["local_job"] and pl["StartCalendarInterval"] == {"Hour": 3, "Minute": 37}
+    assert pl["ProgramArguments"][:3] == ["/Applications/Atlas Launcher.app/Contents/MacOS/start", "--job", "drafting"]
+    assert "--repo" in pl["ProgramArguments"] and "someone/site" in pl["ProgramArguments"]
+    monkeypatch.setattr(server, "SITE", {"repo": "someone/site", "model": {"where": "hosted", "url": "https://x/v1", "model": "m"}})
+    with pytest.raises(engine.LauncherError, match="model on this computer"):
+        server.act_site_local_job({})
+
+
+def test_checker_model_is_recorded_for_a_hosted_service():
+    calls = []
+    gh = engine.GitHub("o/site", "k" * 30, lambda m, p, b=None: calls.append((m, p, b)))
+    out = engine.model_setup(gh, "hosted", "https://openrouter.ai/api/v1", "a/drafter", "b/checker")
+    posted = {b["name"]: b["value"] for m, _, b in calls if m == "POST"}
+    assert posted["CHECKER_BASE_URL"] == "https://openrouter.ai/api/v1" and posted["CHECKER_MODEL"] == "b/checker"
+    assert out["checker"] == "b/checker"

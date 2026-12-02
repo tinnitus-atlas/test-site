@@ -1,5 +1,6 @@
 """The double-click app: built from the repository, then its starter run like a user opening it: first start,
 opening it again (reuses the running launcher), and a newer version replacing an older one."""
+import json
 import os
 import subprocess
 import sys
@@ -239,3 +240,20 @@ def test_start_waits_for_a_live_start_and_takes_over_a_dead_ones_lock(tmp_path, 
     r = start(app, e)
     assert r.returncode == 0 and time.time() - t >= 2.5               # it waited for the live one
     assert not lock.exists()                                          # and cleaned up after itself
+
+
+def test_job_mode_runs_the_job_and_never_opens_the_browser(tmp_path, env):
+    """The nightly schedule starts the app in job mode: Python and the engine are prepared, the job runs (here it stops
+    for want of a key and records why), no launcher starts and no browser opens."""
+    e, port, opened, home = env
+    build(tmp_path / "dist")
+    app = tmp_path / "dist" / "Atlas Launcher.app"
+    e = {**e, "LAUNCHER_HOME": str(home), "LAUNCHER_NO_KEYCHAIN": "1"}
+    r = subprocess.run(["bash", str(app / "Contents/MacOS/start"), "--job", "drafting", "--repo", "someone/site",
+                        "--url", "http://localhost:1/v1", "--model", "m"], env=e, capture_output=True, text=True, timeout=120)
+    log = (home / "app.log").read_text()
+    assert r.returncode == 1 and "(job: drafting --repo someone/site" in log and "starting launcher" not in log
+    assert not opened.exists() and ping(port) == ""
+    status = json.loads((home / "jobs" / "drafting-someone-site.json").read_text())
+    assert "No GitHub key" in status["error"]
+    assert not (home / "start.lock").exists()

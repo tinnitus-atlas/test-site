@@ -12,9 +12,14 @@ Two things, from one local app:
   key opens the repository (the key is not kept), and the link to sign in at /admin/. 5. Model: where summaries are
   drafted. A hosted service (any OpenAI-compatible one, for example OpenRouter): tested from the launcher, address
   and model saved as repository variables, the key saved by the person as the repository secret `DRAFTER_API_KEY`
-  on GitHub's page (the launcher checks it is there), drafting every night on GitHub's servers, and "Draft now". A
-  model on this computer (for example LM Studio or Ollama): tested and recorded; the nightly job for this computer
-  comes in the next version. 6. Approvals (optional): the Ship it setup for one-tick publishing. 7. First build:
+  on GitHub's page (the launcher checks it is there), drafting every night on GitHub's servers, and "Draft now";
+  optionally a second "checking model" on the same service for the nightly summary check (it reuses the same key).
+  A model on this computer (for example LM Studio or Ollama): tested, its key (if any) kept in the keychain, and a
+  nightly job installed on this computer (a macOS launch agent at 03:37 that runs the app in job mode,
+  `launcher/jobs.py`): it downloads the site's files, drafts with the site's own drafting code and the local model,
+  uploads the drafts to a short-lived `drafts-upload/` branch and asks the site's Drafting workflow to publish them,
+  so the review pull request is opened by GitHub's automation account exactly like drafts made on GitHub's servers.
+  Nothing else is installed on the computer (no git, no command-line tools). "Draft now" runs it at once. 6. Approvals (optional): the Ship it setup for one-tick publishing. 7. First build:
   starts the first nightly run and shows its progress.
 - **Add a section to this hub** in two steps:
 

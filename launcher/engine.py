@@ -450,16 +450,43 @@ def check_model_settings(where: str, base_url: str, model: str) -> tuple[str, st
     return base_url, model
 
 
-def model_setup(gh: "GitHub", where: str, base_url: str, model: str) -> dict:
+def model_setup(gh: "GitHub", where: str, base_url: str, model: str, checker: str = "") -> dict:
     """Record the drafting model on the site's repository. Hosted: the nightly drafting runs on GitHub's servers with
     this address and model (the key is a repository secret the person saves on GitHub's page). Local: drafting on
     GitHub's servers stays off; drafting runs on the computer that has the model."""
     base_url, model = check_model_settings(where, base_url, model)
+    checker = (checker or "").strip()
+    if checker and any(c.isspace() for c in checker):
+        raise LauncherError("Enter the checking model's name exactly as the service lists it.")
     if where == "hosted":
         set_variable(gh, "DRAFTER_BASE_URL", base_url)
         set_variable(gh, "DRAFTER_MODEL", model)
+        if checker:  # the nightly summary check: a second model on the same service, using the same key
+            set_variable(gh, "CHECKER_BASE_URL", base_url)
+            set_variable(gh, "CHECKER_MODEL", checker)
     set_variable(gh, "DRAFTING_ON_GITHUB", "true" if where == "hosted" else "false")
-    return {"where": where, "url": base_url, "model": model}
+    return {"where": where, "url": base_url, "model": model, "checker": checker if where == "hosted" else ""}
+
+
+JOB_TIME = (3, 37)   # local time on the owner's computer
+
+
+def job_label(repo: str) -> str:
+    return "org.atlas-launcher.drafting." + re.sub(r"[^a-z0-9-]+", "-", repo.lower().replace("/", "."))
+
+
+def local_job_plist(app_start: str, repo: str, url: str, model: str, log_path: str, cap: int = 20) -> bytes:
+    """A macOS schedule (launch agent) that runs the drafting job every night through the app's own starter, so it
+    keeps working when the app is updated. If the computer is asleep at that time the job runs when it wakes; if it
+    is switched off, that night is skipped."""
+    import plistlib
+    return plistlib.dumps({
+        "Label": job_label(repo),
+        "ProgramArguments": [app_start, "--job", "drafting", "--repo", repo, "--url", url, "--model", model,
+                             "--cap", str(cap)],
+        "StartCalendarInterval": {"Hour": JOB_TIME[0], "Minute": JOB_TIME[1]},
+        "StandardOutPath": log_path, "StandardErrorPath": log_path, "ProcessType": "Background",
+    })
 
 
 def secret_page(repo: str) -> str:
