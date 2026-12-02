@@ -277,9 +277,10 @@ def test_drafting_workflow_is_manual_unless_switched_on_and_keeps_secrets_in_env
     text = (ROOT / ".github" / "workflows" / "drafting.yml").read_text()
     wf = yaml.safe_load(text)
     on = wf.get("on", wf.get(True))
-    assert set(on) == {"workflow_dispatch", "schedule"}
+    assert set(on) == {"workflow_dispatch", "schedule", "push"}
+    assert on["push"]["branches"] == ["drafts-upload/**"]       # drafts uploaded from the owner's computer
     # The nightly schedule runs only where the owner chose a hosted model (launcher, Model step); elsewhere it is skipped.
-    assert wf["jobs"]["drafting"]["if"] == "github.event_name != 'schedule' || vars.DRAFTING_ON_GITHUB == 'true'"
+    assert "github.event_name != 'schedule' || vars.DRAFTING_ON_GITHUB == 'true'" in wf["jobs"]["drafting"]["if"]
     run = wf["jobs"]["drafting"]["steps"][-1]["run"]
     assert "${{" not in run  # inputs and secrets reach the shell only through env
 

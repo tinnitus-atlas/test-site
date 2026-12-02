@@ -13,6 +13,7 @@ import json
 import os
 import secrets
 import subprocess
+import urllib.parse
 import sys
 import threading
 import traceback
@@ -23,7 +24,7 @@ from kgkit.common import Http
 
 from . import engine, store
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 UI = Path(__file__).resolve().parent / "ui"
 TOKEN = secrets.token_urlsafe(24)
 CONTROL = secrets.token_urlsafe(24)    # for the app's starter only; written to control.json in the app's folder
@@ -60,6 +61,7 @@ def act_status(_: dict) -> dict:
            "editor_key_url": engine.editor_key_url((SITE.get("repo") or "/").split("/")[0], SITE.get("repo", "")),
            "secret_name": engine.DRAFTER_SECRET, "job_time": "%02d:%02d" % engine.JOB_TIME,
            "local_status": _local_status(),
+           "hub_job": _hub_job(s),
            "secret_page": engine.secret_page(SITE["repo"]) if SITE.get("repo") else "", "proposal": PROPOSAL or None, "site": SITE or None,
            "hosting": engine.hosting_steps(SITE["repo"], SITE["project"]) if SITE.get("repo") else None,
            "wizard": WIZARD["url"] or None, "control": None, "errors": []}
@@ -186,6 +188,14 @@ def _site_gh() -> engine.GitHub:
     return gh
 
 
+def _hub_job(s: dict) -> dict | None:
+    if not s.get("repo"):
+        return None
+    from . import jobs
+    return {"installed": (launch_agents_dir() / f"{engine.job_label(s['repo'])}.plist").exists(),
+            "last": jobs.last_status(s["repo"])}
+
+
 def _local_status() -> dict | None:
     if not SITE.get("repo"):
         return None
@@ -240,27 +250,62 @@ def act_site_local_job(_: dict) -> dict:
     m = SITE.get("model") or {}
     if m.get("where") != "local":
         raise engine.LauncherError("The job on this computer is for a model on this computer (step 5).")
+    _install_job(SITE["repo"], m["url"], m["model"], m.get("checker", ""), [])
+    label = engine.job_label(SITE["repo"])
+    SITE["local_job"] = True
+    log(f"Nightly drafting job installed on this computer ({label}).")
+    return dict(SITE)
+
+
+def _install_job(repo: str, url: str, model: str, checker: str, extra: list[str]) -> Path:
     app = os.environ.get("ATLAS_APP_PATH", "")
     start = str(Path(app) / "Contents" / "MacOS" / "start") if app else ""
     if not start or not (Path(start).exists() or os.environ.get("LAUNCHER_NO_LAUNCHCTL")):
         raise engine.LauncherError("Open the launcher from the Atlas Launcher app to set up the job on this computer.")
     from . import jobs
-    label = engine.job_label(SITE["repo"])
+    label = engine.job_label(repo)
     d = launch_agents_dir()
     d.mkdir(parents=True, exist_ok=True)
     plist = d / f"{label}.plist"
-    log_path = str(jobs.status_file(SITE["repo"]).with_suffix(".log"))
-    plist.write_bytes(engine.local_job_plist(start, SITE["repo"], m["url"], m["model"], log_path,
-                                             checker=m.get("checker", "")))
+    log_path = str(jobs.status_file(repo).with_suffix(".log"))
+    plist.write_bytes(engine.local_job_plist(start, repo, url, model, log_path, checker=checker, extra=extra))
     if not os.environ.get("LAUNCHER_NO_LAUNCHCTL"):
         dom = f"gui/{os.getuid()}"
         subprocess.run(["launchctl", "bootout", dom, str(plist)], capture_output=True, timeout=30)
         r = subprocess.run(["launchctl", "bootstrap", dom, str(plist)], capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
             raise engine.LauncherError("macOS did not accept the nightly job: " + (r.stderr.strip() or "no reason given"))
-    SITE["local_job"] = True
-    log(f"Nightly drafting job installed on this computer ({label}).")
-    return dict(SITE)
+    return plist
+
+
+HUB_JOB_ARGS = ["--key", "github_key", "--model-key", "model_key"]
+
+
+def act_hub_local_job(body: dict) -> dict:
+    """This site (Connect screen): install the nightly drafting job on this computer with the saved model and key."""
+    s = store.load()
+    if not s.get("repo") or not store.get_secret("github_key"):
+        raise engine.LauncherError("Save the repository and the GitHub key first (Save and check).")
+    url, name = engine.check_model_settings("local" if urllib.parse.urlparse(s.get("model_url", "")).hostname in
+                                            ("localhost", "127.0.0.1") else "hosted", s.get("model_url", ""),
+                                            s.get("model_name", ""))
+    checker = engine.check_checker(name, body.get("checker") or "")
+    _install_job(s["repo"], url, name, checker, HUB_JOB_ARGS)
+    log(f"Nightly drafting job installed on this computer for {s['repo']}.")
+    return act_status({})
+
+
+def act_hub_local_run(body: dict) -> dict:
+    s = store.load()
+    if not s.get("repo"):
+        raise engine.LauncherError("Save the repository first.")
+    checker = (body.get("checker") or "").strip()
+    subprocess.Popen([sys.executable, "-m", "launcher.jobs", "drafting", "--repo", s["repo"], "--url", s["model_url"],
+                      "--model", s["model_name"], "--now"] + HUB_JOB_ARGS + (["--checker", checker] if checker else []),
+                     cwd=str(Path(__file__).resolve().parents[1]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    log("Drafting job started on this computer.")
+    return act_status({})
 
 
 def act_site_local_run(_: dict) -> dict:
@@ -334,7 +379,8 @@ ACTIONS = {"settings": act_settings, "check-connections": act_check_connections,
            "site-live": act_site_live, "site-approvals": act_site_approvals, "site-first-run": act_site_first_run,
            "site-run-status": act_site_run_status, "site-editor-key": act_site_editor_key, "site-model": act_site_model,
            "site-model-secret": act_site_model_secret, "site-draft-now": act_site_draft_now,
-           "site-local-job": act_site_local_job, "site-local-run": act_site_local_run}
+           "site-local-job": act_site_local_job, "site-local-run": act_site_local_run,
+           "hub-local-job": act_hub_local_job, "hub-local-run": act_hub_local_run}
 SYNC = {"status": act_status}
 
 
