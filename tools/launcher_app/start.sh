@@ -40,7 +40,13 @@ esac
 
 # 2b. One start at a time: opening the app twice quickly must not start two launchers on the same port.
 LOCK="$SUPPORT/start.lock"
-take_lock() { mkdir "$LOCK" 2>/dev/null && echo $$ > "$LOCK/pid"; }
+# Taken only when this start's own number is still in the lock a moment later, so two starts at the same instant
+# can never both go on (seen on some file systems).
+take_lock() {
+  mkdir "$LOCK" 2>/dev/null || return 1
+  echo $$ > "$LOCK/pid"; sleep 0.3
+  [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ]
+}
 if take_lock; then
   log "start lock taken ($$)"
 else
@@ -89,11 +95,13 @@ if [ -x "$RT_SRC/bin/python3" ]; then
   RUNTIME="$SUPPORT/runtime-$VERSION-$CHIP"
   if [ ! -x "$RUNTIME/bin/python3" ]; then
     log "copying the app's own Python to $RUNTIME"
-    rm -rf "$RUNTIME.tmp"
-    if command -v ditto >/dev/null 2>&1; then ditto "$RT_SRC" "$RUNTIME.tmp"; else cp -R "$RT_SRC" "$RUNTIME.tmp"; fi \
-      && { command -v xattr >/dev/null 2>&1 && xattr -dr com.apple.quarantine "$RUNTIME.tmp" 2>/dev/null; true; } \
-      && mv "$RUNTIME.tmp" "$RUNTIME" \
-      || { say "Could not unpack the launcher's own Python. Details: $LOG"; exit 1; }
+    TMP_RT="$RUNTIME.tmp.$$"
+    rm -rf "$TMP_RT"
+    if command -v ditto >/dev/null 2>&1; then ditto "$RT_SRC" "$TMP_RT"; else cp -R "$RT_SRC" "$TMP_RT"; fi \
+      && { command -v xattr >/dev/null 2>&1 && xattr -dr com.apple.quarantine "$TMP_RT" 2>/dev/null; true; } \
+      && { [ -x "$RUNTIME/bin/python3" ] || mv "$TMP_RT" "$RUNTIME"; } \
+      || { rm -rf "$TMP_RT"; say "Could not unpack the launcher's own Python. Details: $LOG"; exit 1; }
+    rm -rf "$TMP_RT"
     for old in "$SUPPORT"/runtime-*; do [ "$old" = "$RUNTIME" ] || rm -rf "$old"; done
   fi
   if "$RUNTIME/bin/python3" -c 'import sys, yaml; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >> "$LOG" 2>&1; then
@@ -123,7 +131,10 @@ log "python: ${BUNDLED:+bundled }$PY ($("$PY" -c 'import sys; print(sys.version.
 ENGINE="$SUPPORT/engine-$VERSION"
 if [ ! -f "$ENGINE/launcher/server.py" ]; then
   log "copying the engine to $ENGINE"
-  rm -rf "$ENGINE.tmp" && cp -R "$HERE/../Resources/engine" "$ENGINE.tmp" && mv "$ENGINE.tmp" "$ENGINE"
+  TMP_EN="$ENGINE.tmp.$$"
+  rm -rf "$TMP_EN" && cp -R "$HERE/../Resources/engine" "$TMP_EN" \
+    && { [ -f "$ENGINE/launcher/server.py" ] || mv "$TMP_EN" "$ENGINE"; }
+  rm -rf "$TMP_EN"
 fi
 
 # 6. Fallback only: a private Python environment with the one library the engine needs (needs the internet once).

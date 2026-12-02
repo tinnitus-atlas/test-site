@@ -1,16 +1,16 @@
 # Builds Atlas Launcher.app and installs it on a real Mac the way a person would (downloaded disk image with the
 # "downloaded from the internet" flag, moved to Applications), then opens it and checks the launcher answers.
-# Runs when the launcher or the app builder changes, and on demand. On main it also publishes a disk image (.dmg)
+# Runs when the launcher, the app builder or this workflow changes, and on demand. On main it also publishes a disk image (.dmg)
 # as a GitHub release ("Atlas Launcher <version>"): the standard Mac download, opened by Finder without Archive Utility.
 # The app carries its own Python (tools/launcher_app/bundle_python.py), so the person installs nothing.
 name: Launcher on a Mac
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**", ".github/workflows/launcher-mac.yml"]
   push:
     branches: [main]
-    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**"]
+    paths: ["launcher/**", "tools/launcher_app/**", "kgkit/**", ".github/workflows/launcher-mac.yml"]
 permissions:
   contents: write      # only to publish the release from main
 jobs:
@@ -90,7 +90,15 @@ jobs:
       - name: The app's own Python reaches GitHub over a verified connection
         run: |
           RT="$HOME/Library/Application Support/Atlas Launcher/runtime-$VERSION-arm64/bin/python3"
-          SSL_CERT_FILE=/etc/ssl/cert.pem "$RT" -c "import urllib.request; print(urllib.request.urlopen('https://api.github.com/zen', timeout=30).status)"
+          # Any answer from GitHub proves the verified connection worked; a certificate problem fails before any answer.
+          # (GitHub may answer 403 "rate limit exceeded" to shared runners: that still counts as connected.)
+          SSL_CERT_FILE=/etc/ssl/cert.pem "$RT" -c "
+          import urllib.request, urllib.error
+          try:
+              print(urllib.request.urlopen('https://api.github.com/zen', timeout=30).status)
+          except urllib.error.HTTPError as e:
+              print('connected; GitHub answered', e.code)
+          "
       - name: Show the app's log
         if: always()
         run: cat ~/Library/Application\ Support/Atlas\ Launcher/app.log || true
@@ -99,7 +107,7 @@ jobs:
           name: atlas-launcher-app
           path: dist/Atlas-Launcher-*.dmg
       - name: Publish the release (main only)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'   # only reviewed code from main is published
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
