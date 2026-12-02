@@ -87,10 +87,15 @@ def test_append_keeps_existing_ticks_and_numbers_new_items_after_them(tmp_path):
 def test_review_sync_runs_only_for_the_owner_on_bot_proposals_from_this_repository():
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "review-sync.yml").read_text())
     on = wf.get("on", wf.get(True))
-    assert on == {"pull_request_target": {"types": ["edited"]}}
+    assert on == {"workflow_run": {"workflows": ["Pull request relay"], "types": ["completed"]}}  # GitHub blocks pull_request_target
+    pre = wf["jobs"]["relay"]["if"]
+    for needle in ("triggering_actor.login == (vars.REVIEW_OWNER", "head_repository.full_name == github.repository"):
+        assert needle in pre
+    assert wf["jobs"]["relay"]["steps"][0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert wf["jobs"]["relay"]["steps"][-1]["run"] == "python3 -I -m kgkit.relay"
     cond = wf["jobs"]["sync"]["if"]
-    for needle in ("github.event.sender.login == (vars.REVIEW_OWNER", "startsWith(github.event.pull_request.title, 'Nightly proposals')",
-                   "head.repo.full_name == github.repository", "pull_request.user.login == (vars.REVIEW_BOT"):
+    for needle in ("needs.relay.outputs.sender == (vars.REVIEW_OWNER", "startsWith(needs.relay.outputs.title, 'Nightly proposals')",
+                   "needs.relay.outputs.ok == 'true'", "needs.relay.outputs.author == (vars.REVIEW_BOT"):
         assert needle in cond
     run = wf["jobs"]["sync"]["steps"][-1]["run"]
     assert "${{" not in run

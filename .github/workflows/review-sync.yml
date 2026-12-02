@@ -2,27 +2,57 @@
 # ticked items are rebuilt on that pull request's branch, so merging it is what puts them live.
 # Runs only for the owner's own edits (repository variable REVIEW_OWNER, default the owner account), only on proposals
 # pull requests opened by the trusted bot (REVIEW_BOT) from this repository. It never touches main: the owner's merge does.
-# Safety: this runs main's copy of the workflow and of the review code (pull_request_target). The pull request's branch
-# is read as data only, in a separate folder; its code is never run. A review that changes anything outside reports/
-# and records/ is refused.
+# Safety: this runs main's copy of the workflow and of the review code. GitHub blocks pull_request_target in public
+# repositories, so the owner's edit arrives through the pull request relay (workflow_run): who edited, which pull
+# request and its branch are read from GitHub itself (kgkit/relay.py), never from the relay's run. The pull request's
+# branch is read as data only, in a separate folder; its code is never run. A review that changes anything outside
+# reports/ and records/ is refused.
 name: Review sync
 on:
-  pull_request_target:
-    types: [edited]
+  workflow_run:
+    workflows: ["Pull request relay"]
+    types: [completed]
 permissions:
   contents: read
   pull-requests: read
 jobs:
+  relay:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.triggering_actor.login == (vars.REVIEW_OWNER || 'varioso') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      ok: ${{ steps.facts.outputs.ok }}
+      number: ${{ steps.facts.outputs.number }}
+      sender: ${{ steps.facts.outputs.sender }}
+      title: ${{ steps.facts.outputs.title }}
+      head_ref: ${{ steps.facts.outputs.head_ref }}
+      author: ${{ steps.facts.outputs.author }}
+      state: ${{ steps.facts.outputs.state }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Read the relayed edit from GitHub
+        id: facts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -m kgkit.relay
   sync:
+    needs: relay
     # At job level, so a skipped run (for example the bot adding drafts) never cancels the owner's sync.
     concurrency:
-      group: review-sync-${{ github.event.pull_request.number }}
+      group: review-sync-${{ needs.relay.outputs.number }}
       cancel-in-progress: false
     if: >-
-      github.event.sender.login == (vars.REVIEW_OWNER || 'varioso') &&
-      startsWith(github.event.pull_request.title, 'Nightly proposals') &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login == (vars.REVIEW_BOT || 'varioso-bot')
+      needs.relay.outputs.ok == 'true' &&
+      needs.relay.outputs.state == 'open' &&
+      needs.relay.outputs.sender == (vars.REVIEW_OWNER || 'varioso') &&
+      startsWith(needs.relay.outputs.title, 'Nightly proposals') &&
+      needs.relay.outputs.author == (vars.REVIEW_BOT || 'varioso-bot')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,9 +70,9 @@ jobs:
         id: sync
         env:
           GH_TOKEN: ${{ secrets.NIGHTLY_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ needs.relay.outputs.number }}
+          HEAD_REF: ${{ needs.relay.outputs.head_ref }}
+          PR_TITLE: ${{ needs.relay.outputs.title }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GIT_CONFIG_NOSYSTEM: "1"
           GIT_LFS_SKIP_SMUDGE: "1"

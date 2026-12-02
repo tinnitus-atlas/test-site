@@ -222,8 +222,9 @@ def test_run_script_rejects_non_numbers():
 def test_workflow_starts_by_hand_or_after_a_merged_review_and_title_matches_the_apply_step():
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "backfill.yml").read_text())
     on = wf.get("on", wf.get(True))
-    assert set(on) == {"workflow_dispatch", "pull_request_target"}  # staged chain, approved 24 Nov
-    assert wf["concurrency"]["group"] == "nightly"
+    assert set(on) == {"workflow_dispatch", "workflow_run"}  # staged chain, approved 24 Nov; merges via the relay
+    assert wf["jobs"]["backfill"]["concurrency"]["group"] == "nightly"
+    assert "concurrency" not in wf, "a workflow-level group would cancel a waiting nightly run on every relayed edit"
     script = (ROOT / "run_backfill.sh").read_text()
     assert 'TITLE="Nightly proposals ${TAG}backfill' in script
     assert "reports/proposals.json" in (ROOT / "kgkit" / "apply.py").read_text()
@@ -258,9 +259,11 @@ def test_backfill_workflow_starts_only_after_a_merged_review_and_never_runs_pull
     import yaml
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "backfill.yml").read_text())
     on = wf.get("on") or wf.get(True)
-    assert on["pull_request_target"]["types"] == ["closed"] and "pull_request" not in on
+    assert on["workflow_run"]["workflows"] == ["Pull request relay"] and "pull_request" not in on
+    assert "pull_request_target" not in on
     job = wf["jobs"]["backfill"]
-    assert "merged == true" in job["if"]
+    assert "needs.relay.outputs.merged == 'true'" in job["if"]
+    assert wf["jobs"]["relay"]["permissions"] == {"contents": "read", "pull-requests": "read"}
     assert job["steps"][0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
     assert not any("${{ inputs" in (s.get("run") or "") for s in job["steps"]), "inputs go through env, not the script"
 

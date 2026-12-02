@@ -5,8 +5,10 @@
 # Repository variable BACKFILL_AUTO=off stops the chain.
 name: Backfill
 on:
-  pull_request_target:
-    types: [closed]
+  # A merged review arrives through the pull request relay (GitHub blocks pull_request_target here): kgkit/relay.py.
+  workflow_run:
+    workflows: ["Pull request relay"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       since_days:
@@ -24,15 +26,43 @@ on:
 permissions:
   contents: write
   pull-requests: write
-concurrency:
-  group: nightly
-  cancel-in-progress: false
 jobs:
+  relay:
+    # Every relayed pull request event starts this workflow; only a merged review goes on. Read from GitHub itself.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ok: ${{ steps.facts.outputs.ok }}
+      number: ${{ steps.facts.outputs.number }}
+      title: ${{ steps.facts.outputs.title }}
+      merged: ${{ steps.facts.outputs.merged }}
+      state: ${{ steps.facts.outputs.state }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Read the relayed event from GitHub
+        id: facts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -m kgkit.relay
   backfill:
+    needs: relay
     # Automatic start: only after a review pull request was merged. Nothing from the pull request is checked out.
+    # Concurrency here, not for the whole workflow: every relayed edit starts this workflow, and a workflow-level group
+    # would cancel a nightly run waiting in the same group.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true && startsWith(github.event.pull_request.title, 'Nightly proposals'))
+      always() && (github.event_name == 'workflow_dispatch' ||
+      (needs.relay.outputs.ok == 'true' && needs.relay.outputs.merged == 'true' &&
+       startsWith(needs.relay.outputs.title, 'Nightly proposals')))
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -51,11 +81,11 @@ jobs:
           GH_TOKEN: ${{ secrets.NIGHTLY_TOKEN || github.token }}
           BACKFILL_AUTO: ${{ vars.BACKFILL_AUTO }}
           EVENT: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ needs.relay.outputs.number }}
           SINCE_IN: ${{ inputs.since_days }}
           UNTIL_IN: ${{ inputs.until_days }}
           SECTION_IN: ${{ inputs.section }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ needs.relay.outputs.title }}
         run: |
           # Each hub section runs its own chain: a merged review starts the next stage of its own section only.
           if [ "$EVENT" = "workflow_dispatch" ]; then

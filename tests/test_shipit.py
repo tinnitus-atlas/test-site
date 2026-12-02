@@ -354,11 +354,13 @@ def test_workflow_token_is_read_only_and_never_runs_pull_request_code():
     assert all(v == "read" for v in WF["permissions"].values())
     on = WF.get("on") or WF.get(True)
     assert "pull_request" not in on, "pull_request would run the pull request's own copy with the app key"
+    assert "pull_request_target" not in on, "GitHub blocks it in public repositories: ticks come through the relay"
+    assert "Pull request relay" in on["workflow_run"]["workflows"]
     steps = WF["jobs"]["ship"]["steps"]
     co = steps[0]["with"]
     assert co["ref"] == "${{ github.event.repository.default_branch }}" and co["persist-credentials"] is False
     assert [s["run"] for s in steps if "pip install" in (s.get("run") or "")] == ["pip install pyyaml==6.0.2"]
-    assert "sender.login" in WF["jobs"]["ship"]["if"]
+    assert "triggering_actor.login" in WF["jobs"]["ship"]["if"]
     assert WF["jobs"]["ship"]["environment"] == "ship-it", "the app key must be an environment secret, main only"
 
 
@@ -517,3 +519,70 @@ def test_update_from_main_keeps_approval_when_main_changed_the_same_file_elsewhe
     assert shipit.fingerprint("main", {"files": [before]}) != shipit.fingerprint("main", {"files": [changed]})
     binary = {"filename": "site/assets/logo.png", "status": "modified", "sha": "ccc"}
     assert shipit.fingerprint("main", {"files": [binary]}) != shipit.fingerprint("main", {"files": [dict(binary, sha="ddd")]})
+
+
+# --- pull request relay (GitHub blocks pull_request_target in public repositories) -------------------------------
+def relay_run(actor="varioso", repo="o/r", numbers=(7,), sha="c" * 40, name="Pull request relay"):
+    return {"name": name, "event": "pull_request", "triggering_actor": {"login": actor}, "head_sha": sha,
+            "head_repository": {"full_name": repo}, "pull_requests": [{"number": n} for n in numbers]}
+
+
+def graphql_fake(body, editor="varioso", state="OPEN", head="o/r"):
+    def fake(method, path, token, payload=None):
+        assert (method, path) == ("POST", "/graphql") and token == "read"
+        return {"data": {"repository": {"pullRequest": {"state": state, "body": body, "editor": {"login": editor},
+                                                        "headRepository": {"nameWithOwner": head}}}}}
+    return fake
+
+
+def test_relay_counts_only_the_owners_own_last_edit(monkeypatch):
+    monkeypatch.setattr(shipit, "call", graphql_fake(TICKED))
+    assert shipit.relay_change(relay_run(), "o/r", "varioso", "read") == (7, "relay", "c" * 40, TICKED, None)
+    assert shipit.relay_change(relay_run(actor=BOT), "o/r", "varioso", "read") is None
+    assert shipit.relay_change(relay_run(repo="fork/r"), "o/r", "varioso", "read") is None
+    assert shipit.relay_change(relay_run(numbers=(7, 8)), "o/r", "varioso", "read") is None
+    assert shipit.relay_change(relay_run(name="Tests"), "o/r", "varioso", "read") is None
+    assert shipit.relay_change(relay_run(sha="nope"), "o/r", "varioso", "read") is None
+    monkeypatch.setattr(shipit, "call", graphql_fake(TICKED, editor=BOT))   # someone else edited after the owner
+    assert shipit.relay_change(relay_run(), "o/r", "varioso", "read") is None
+    monkeypatch.setattr(shipit, "call", graphql_fake(TICKED, state="MERGED"))
+    assert shipit.relay_change(relay_run(), "o/r", "varioso", "read") is None
+
+
+def test_relayed_tick_approves_and_merges(monkeypatch):
+    fake = FakeGH([{"filename": "a.py", "status": "modified", "sha": "1"}])
+    assert "#7: approved" in ship(fake, (7, "relay", HEAD, TICKED, None), monkeypatch)
+    assert merged(fake)
+
+
+def test_relayed_untick_withdraws_only_an_approval_in_force(monkeypatch):
+    fake = FakeGH([{"filename": "a.py", "status": "modified", "sha": "1"}])
+    fake.body = shipit.SHIP_LINE
+    assert ship(fake, (7, "relay", HEAD, shipit.SHIP_LINE, None), monkeypatch) == []
+    assert fake.comments == []                                             # nothing to withdraw: no comment
+    fake.comments.append({"id": 1, "user": {"login": "app[bot]"}, "body": shipit.approval_text(FP, HEAD, None)})
+    assert ship(fake, (7, "relay", HEAD, shipit.SHIP_LINE, None), monkeypatch) == ["#7: approval withdrawn"]
+    assert shipit.REVOKED in fake.comments[0]["body"]
+
+
+def test_relayed_review_edit_follows_ticks_only_when_nothing_else_changed(monkeypatch):
+    fake = review_fake()
+    ship(fake, (7, "relay", HEAD, fake.body, None), monkeypatch)
+    assert shipit.FRAME.search(fake.comments[0]["body"])
+    new = "## 1. claim\n- [ ] Approved\n" + TICKED                       # the owner unticks an item
+    fake.body = new
+    assert "#7: ticks updated" in ship(fake, (7, "relay", HEAD, new, None), monkeypatch)
+    assert shipit.approval_state(fake.comments, True)[2] == shipit.body_hash(new)
+    other = "## 1. claim, reworded\n- [x] Approved\n" + TICKED           # wording changed, not just ticks
+    fake.body = other
+    ship(fake, (7, "relay", HEAD, other, None), monkeypatch)
+    assert shipit.approval_state(fake.comments, True)[2] == shipit.body_hash(new)   # approval not moved
+
+
+def test_frame_hash_ignores_ticks_only():
+    a = "## 1\n- [x] Approved\n- [ ] Rejected\n" + TICKED
+    b = "## 1\n- [ ] Approved\n- [X] Rejected\n" + shipit.SHIP_LINE
+    assert shipit.frame_hash(a) == shipit.frame_hash(b)
+    assert shipit.frame_hash(a) != shipit.frame_hash(a.replace("## 1", "## 2"))
+    with_frame = {"id": 1, "body": shipit.approval_text(FP, HEAD, "b" * 64, "f" * 64)}
+    assert shipit.approval_state([with_frame]) == (with_frame, FP, "b" * 64)

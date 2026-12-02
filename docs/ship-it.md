@@ -8,8 +8,13 @@ hour, and are limited to this repository with contents and pull request access. 
 an environment secret that only workflows running on main can read. The workflow runs main's copy of its own code, never a pull request's.
 
 ## What it will and will not merge
-- Only after the owner's own edit turns the box from unticked to ticked. A tick by anyone else does nothing, and
-  unticking withdraws the approval (nobody else can re-tick it).
+- Only after the owner's own edit ticks the box, and only if the owner is the last person who edited the
+  description. A tick by anyone else does nothing, and unticking withdraws the approval (nobody else can re-tick it).
+- How the tick reaches Ship it: GitHub blocks pull_request_target workflows in public repositories (from 2 December
+  2026), so no Actions policy is needed. A plain "Pull request relay" workflow with no permissions runs on every
+  pull request edit; Ship it, Review sync and Backfill start when it finishes and read who edited, which pull request
+  and which commit from GitHub itself (kgkit/relay.py). A pull request with conflicts gets no relay run, so fix the
+  conflict first. Review ticks are followed only when nothing but ticks changed since the approval.
 - Only the content the owner approved: the approval records a fingerprint of every changed file at the moment of the
   tick. Bringing the branch up to date with main keeps it; any other change voids the approval and the pull request
   says so.
