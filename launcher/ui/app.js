@@ -177,9 +177,9 @@ function viewNew() {
 
 function topicCard(p) {
   return `<section class="cn-card"><h2 class="cn-h2">1. Topic</h2>
-      <div class="cn-field"><label class="cn-label" for="tp">Topic</label><input class="cn-input" id="tp" data-f="topic" value="${esc(val("topic"))}" placeholder="e.g. visceral fat"></div>
+      <div class="cn-field"><label class="cn-label" for="tp">Topic</label><input class="cn-input" id="tp" data-f="topic" value="${esc(val("topic"))}" placeholder="e.g. long COVID"></div>
       <div class="cn-field"><label class="cn-label" for="cd">Standard code, if you know it</label><input class="cn-input" id="cd" data-f="code" value="${esc(val("code"))}" placeholder="e.g. UBERON:0035818"></div>
-      <div class="cn-field"><label class="cn-label" for="sid">Short address name</label><input class="cn-input" id="sid" data-f="section_id" value="${esc(val("section_id"))}" placeholder="e.g. visceral-fat"></div>
+      <div class="cn-field"><label class="cn-label" for="sid">Short address name</label><input class="cn-input" id="sid" data-f="section_id" value="${esc(val("section_id"))}" placeholder="e.g. long COVID"></div>
       <div><button class="cn-btn ${p ? "cn-btn--secondary" : "cn-btn--primary"}" id="propose" ${S.busy ? "disabled" : ""}>${S.busy ? "Working…" : p ? "Propose again" : "Propose"}</button></div>
     </section>`;
 }

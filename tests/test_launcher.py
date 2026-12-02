@@ -247,3 +247,19 @@ def test_scheduled_drafting_runs_only_where_switched_on():
     assert "vars.DRAFTING_ON_GITHUB == 'true'" in job["if"] and "schedule" in wf[True]
     run = next(s for s in job["steps"] if s.get("name") == "Drafting")
     assert "tools/each_section.sh ./run_drafts.sh" in run["run"] and "'draft'" in run["env"]["MODE"]
+
+
+def test_new_sites_carry_nothing_of_this_project():
+    """Everything the launcher puts in a new site is topic- and owner-neutral: no topic of this hub, no account of its
+    owner, no part of its own drafting computer. Generic product examples (LM Studio, Ollama, OpenRouter) are allowed."""
+    import re
+    from launcher import template
+    files = template.own_accounts(template.local_files(), "someone")
+    pat = re.compile(r"tinnitus|visceral|varioso|\bmac studio\b|studio-status|tools/studio|sofia|hermes", re.I)
+    found = []
+    for path, data in files.items():
+        if template.is_text(data):
+            for i, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+                if pat.search(line) and path != "launcher/template.py":
+                    found.append(f"{path}:{i}: {line.strip()[:100]}")
+    assert not found, "\n".join(found)

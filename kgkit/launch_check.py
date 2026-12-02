@@ -3,7 +3,7 @@
 Each line is a blocker (the site must not launch), a warning (launch is allowed, with a reason shown) or done.
 Reads only the config and the records file; changes nothing.
 
-Usage: python3 -m kgkit.launch_check --config kit.tinnitus.yaml --records records/tinnitus.records.json [--report out.md]
+Usage: python3 -m kgkit.launch_check --config kit.yaml --records records/records.json [--report out.md]
 Exit 0 when nothing blocks, 1 when something does, 2 on bad input.
 """
 from __future__ import annotations

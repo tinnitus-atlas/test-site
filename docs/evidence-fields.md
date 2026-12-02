@@ -55,7 +55,7 @@ Shown on record pages, included in the open files and the API, and filterable by
 
 ## Adding fields later (field registry)
 
-Fields are edited in the browser editor at /admin/, screen "Evidence fields" (file `fields.tinnitus.yaml`, named by
+Fields are edited in the browser editor at /admin/, screen "Evidence fields" (file `fields.<topic>.yaml`, named by
 `fields_file` in the settings). A save goes to the edits branch and goes live when the owner ticks Ship it. Ship it
 refuses any editor save that would remove information from a data file (for example a record's facts or evidence).
 

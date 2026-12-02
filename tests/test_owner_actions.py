@@ -25,7 +25,7 @@ def test_pull_requests_waiting_on_the_owner_are_listed_with_links():
 
 
 def test_studio_report_missing_stale_or_not_ready():
-    assert "no readiness report" in oa.studio_lines(None, NOW)[0]
+    assert oa.studio_lines(None, NOW) == []  # no drafting computer: nothing to report
     ok = {"checked_at": "2026-11-29T09:15:00Z", "server": "yes", "model_loaded": "yes", "key_ok": "n/a"}
     assert oa.studio_lines(ok, NOW) == []
     assert "last report" in oa.studio_lines(dict(ok, checked_at="2026-11-20T09:15:00Z"), NOW)[0]

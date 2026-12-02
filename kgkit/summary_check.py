@@ -25,7 +25,7 @@ rolling spot check that reaches every record over the following nights.
 Checker settings (environment): CHECKER_BASE_URL (an OpenAI-compatible endpoint), CHECKER_MODEL, CHECKER_API_KEY
 (optional for local servers). Never stored in the repository.
 
-Usage: python3 -m kgkit.summary_check --config kit.tinnitus.yaml --records records/tinnitus.records.json \
+Usage: python3 -m kgkit.summary_check --config kit.yaml --records records/records.json \
           [--state records/summary_checks.json] [--reports reports] [--cache .cache/http]
 Exit 0 done (also when no checker is configured: it says so and checks nothing), 2 bad input.
 """

@@ -7,36 +7,36 @@ Free-plan limits that matter here: 500 builds a month, 20,000 files per site, 20
 ## 1. Put the project on GitHub (once)
 
 1. Sign in at https://github.com and click **New** (top left, next to "Top repositories").
-2. Repository name: for example `tinnitus-atlas`. Choose **Public** (needed for free GitHub tools and for an open resource). Click **Create repository**.
+2. Repository name: for example `my-atlas`. Choose **Public** (needed for free GitHub tools and for an open resource). Click **Create repository**.
 3. On your computer, open Terminal (Applications > Utilities > Terminal) and run, one line at a time, replacing OWNER with your GitHub username:
    ```
    cd ~/kg-quality-kit
    git init -b main
    git add .
    git commit -m "First version"
-   git remote add origin https://github.com/OWNER/tinnitus-atlas.git
+   git remote add origin https://github.com/OWNER/my-atlas.git
    git push -u origin main
    ```
-4. Open `kit.tinnitus.yaml`, set `site.repo_url` to `https://github.com/OWNER/tinnitus-atlas`, save, then run:
+4. Open `kit.yaml`, set `site.repo_url` to `https://github.com/OWNER/my-atlas`, save, then run:
    `git commit -am "Set repository address" && git push`
 
 ## 2. Connect Cloudflare Pages (once)
 
 1. Sign in at https://dash.cloudflare.com (a free account is enough).
 2. In the left menu click **Workers & Pages**, then **Create application**, then the **Pages** tab (not the default Workers view), then **Import an existing Git repository** ([Cloudflare guide](https://developers.cloudflare.com/pages/framework-guides/deploy-anything)).
-3. Choose GitHub, authorise Cloudflare, and select the `tinnitus-atlas` repository. Click **Begin setup**.
+3. Choose GitHub, authorise Cloudflare, and select the `my-atlas` repository. Click **Begin setup**.
 4. Fill in the build settings exactly:
    - **Production branch:** `main`
    - **Framework preset:** `None`
-   - **Build command:** `pip install pyyaml==6.0.2 && python3 site/build_site.py --config kit.tinnitus.yaml --records records/tinnitus.records.json --out public`
+   - **Build command:** `pip install pyyaml==6.0.2 && python3 site/build_site.py --config kit.yaml --records records/records.json --out public`
    - **Build output directory:** `public`
-5. Deploy. After about a minute the site is live at an address like `tinnitus-atlas.pages.dev`.
+5. Deploy. After about a minute the site is live at an address like `my-atlas.pages.dev`.
 
 The Cloudflare build image includes Python 3.13 ([build image](https://developers.cloudflare.com/pages/configuration/build-image/)). The `_headers` file the builder writes lets other sites and agents read the JSON API ([custom headers](https://developers.cloudflare.com/pages/configuration/headers/)).
 
 ## 3. Set the real address (once)
 
-1. Open `kit.tinnitus.yaml` and set `site.base_url` to the live address, for example `https://tinnitus-atlas.pages.dev` (or your own domain later).
+1. Open `kit.yaml` and set `site.base_url` to the live address, for example `https://my-atlas.pages.dev` (or your own domain later).
 2. Commit and push: `git commit -am "Set site address" && git push`. Cloudflare rebuilds automatically; the sitemap and search-engine data now use the real address.
 
 ## 4. Optional: your own domain

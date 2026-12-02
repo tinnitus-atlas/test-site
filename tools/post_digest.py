@@ -2,7 +2,7 @@
 """
 Build the nightly chat digest from reports/nightly.md and post it to a webhook.
 
-The digest format is fixed by hermes/nightly-job.md. The webhook address is read only from the
+The digest format is fixed by run_nightly.sh. The webhook address is read only from the
 NIGHTLY_WEBHOOK_URL environment variable; when it is unset the digest is printed and nothing is sent.
 The script never fails the run: it always exits 0.
 
@@ -93,7 +93,7 @@ def _normal_digest(report: str) -> str:
     in_top = False
     proposals = 0
     for line in source[1:]:
-        if in_top and line.strip() == "none":  # copied exactly, as the format in hermes/nightly-job.md asks
+        if in_top and line.strip() == "none":  # copied exactly, as the digest format asks
             lines.append(line.strip())
             continue
         if in_top and _is_proposal(line):

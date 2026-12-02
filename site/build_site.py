@@ -10,7 +10,7 @@ Output (default folder public/):
 Records held back by the quality checks are not published: the builder runs the audit itself and also
 reads records/held_records.json (written by the nightly run) when present.
 
-Usage: python3 site/build_site.py --config kit.tinnitus.yaml --records records/tinnitus.records.json --out public
+Usage: python3 site/build_site.py --config kit.yaml --records records/records.json --out public
 Exit codes: 0 built; 2 bad input.
 """
 from __future__ import annotations

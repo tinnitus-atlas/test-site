@@ -14,6 +14,7 @@ from typing import Callable
 ROOT = Path(__file__).resolve().parents[1]
 
 EXCLUDE_PREFIXES = ("records/", "reports/", "topics/", "tests/", "docs/briefs/", "docs/wp/", "hermes/", "examples/",
+                    "tools/studio/",
                     ".pipeline/", ".git/", ".github/workflows/tests.yml", "public/", "exports/", ".cache/", "dist/",
                     "tools/launcher_app/")
 EXCLUDE_FILES = {"hub.yaml", "README.md", "docs/maxo-term-requests.md", "docs/studio-drafting.md"}
@@ -110,7 +111,22 @@ def new_site_files(p: dict, engine_files: dict[str, bytes], section_files: dict[
     files["hub.yaml"] = hub_file(p, site_url).encode("utf-8")
     files["README.md"] = readme(p, repo, site_url).encode("utf-8")
     files[".github/workflows/tests.yml"] = TESTS_WORKFLOW.encode("utf-8")
-    return files
+    return own_accounts(files, repo.split("/")[0])
+
+
+# The engine's fallback account names (used only when the repository variables REVIEW_OWNER and REVIEW_BOT are not
+# set) are this source repository's own; a new site gets its own owner and GitHub's automation account instead.
+SOURCE_OWNER, SOURCE_BOT = "varioso", "varioso-bot"
+
+
+def own_accounts(files: dict[str, bytes], owner: str) -> dict[str, bytes]:
+    out = {}
+    for path, data in files.items():
+        if is_text(data) and SOURCE_OWNER.encode() in data:
+            text = data.decode("utf-8").replace(SOURCE_BOT, "github-actions[bot]").replace(SOURCE_OWNER, owner)
+            data = text.encode("utf-8")
+        out[path] = data
+    return out
 
 
 def is_text(data: bytes) -> bool:
