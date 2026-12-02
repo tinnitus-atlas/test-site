@@ -135,6 +135,25 @@ def main(argv=None) -> int:
     for name, r in newest.items():
         if r.get("conclusion") == "failure":
             red.append(f"- main: latest '{name}' run failed ({r['html_url']}): fix it")
+    # Drafting computer (friction 2 Dec: the Studio drafted nothing and nobody noticed). Once the owner has set up the
+    # nightly job on a computer, write the date into EXPECT_LOCAL_DRAFTING on this branch; from then on, no drafts
+    # arriving for 26 hours is a red flag.
+    marker = Path(__file__).resolve().parents[1] / "EXPECT_LOCAL_DRAFTING"
+    if marker.exists():
+        runs = (gh("api", f"repos/{repo}/actions/workflows/drafting.yml/runs?event=push&per_page=1") or {}).get("workflow_runs", [])
+        last = runs[0]["created_at"] if runs else ""
+        import datetime as _dt
+        age = (_dt.datetime.now(_dt.timezone.utc) - _dt.datetime.fromisoformat(last.replace("Z", "+00:00"))).total_seconds() / 3600 if last else 1e9
+        if age > 26:
+            red.append(f"- No drafts from the drafting computer for {'ever' if not last else f'{age:.0f} hours'}: check the launcher's last run on that computer and fix it")
+    # GitHub automation stopped (seen 2 Dec after an Actions policy change): no workflow run at all for 3 hours while
+    # pull requests are open.
+    allruns = (gh("api", f"repos/{repo}/actions/runs?per_page=1") or {}).get("workflow_runs", [])
+    if allruns and prs:
+        import datetime as _dt
+        lastrun = _dt.datetime.fromisoformat(allruns[0]["created_at"].replace("Z", "+00:00"))
+        if (_dt.datetime.now(_dt.timezone.utc) - lastrun).total_seconds() > 3 * 3600:
+            red.append(f"- No GitHub automation has run since {allruns[0]['created_at']}: checks on open pull requests cannot pass")
     print(f"\nRed flags ({len(red)})")
     print("\n".join(red) or "- none")
     return 1 if red else 0
