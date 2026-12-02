@@ -6,33 +6,24 @@ Board (friction 30 Nov 16:40, "stop dropping things"): every working reply ends 
 
 Access: attach tinnitus-atlas/test-site with push access (main, status and edits branches). Pull requests: create with `gh api repos/tinnitus-atlas/test-site/pulls` (GraphQL is blocked). Every pull request description starts with a plain summary of its content and ends with the Ship it line; never edit a description after opening (it wipes the owner's tick). Only the owner merges: he ticks Ship it.
 
-## Now (2 Dec 2026, 06:50 Sofia [04:50 UTC]; main eca33cb)
+## Now (2 Dec 2026, 16:40 Sofia [14:40 UTC]; main eca33cb)
 - REPLY RULE (owner, STRICT): board-consultant replies of a few lines: what the owner must decide or do, with links. No mechanics. Never repeat PR descriptions: "details: description of #N".
-- Live test site https://tinnitus-atlas-test.pages.dev (test mode). Launch check: 2 blockers, both deliberately last (contact_email, test_site: false).
-- Launcher app: 0.3.1 released and works on the owner's Mac. 0.3.2 (#72) merged, not released (release run waits on #70).
-- #70 (release check fix): its one failing check is a real start race in the app (two starts at the same instant both went on); fixed in #74. The owner can merge #70 now with bypass rules + Squash and merge.
-- #74 (launcher 0.4.0): owner ticked Ship it (1 Dec); its GitHub test runs had timed out on slow runners; re-run 2 Dec 06:12, passed in 6 minutes. Waiting for the owner's bypass + Squash and merge.
-- #75 (launcher 0.5.0, https://github.com/tinnitus-atlas/test-site/pull/75, stacked on #74): nightly drafting on the owner's computer for a local model, checking model for a hosted one. 565 tests pass locally. Merge after #74.
-- Owner created the launcher's GitHub key (1 Dec). Visceral fat launch = owner runs "Add a section" in the launcher (steps in the reply of 1 Dec 14:50 and below in Next 1); then ticks Ship it on the pull request it opens.
-- Owner direction 1 Dec: model options everywhere must cover both a hosted API (OpenRouter or any provider) and a local model. Connect screen accepts both; new-site Model step offers both (local nightly job: next).
-- Gap: PyNaCl (encryption for GitHub secrets) is not in the packaged app: step 6 (Ship it setup) fails inside the app, and the model key is pasted on GitHub's page. Fix waits on the owner's approval of the PyNaCl vetting card (Registry, 24 Nov).
-- Correction to the 13:40 handoff: python-build-standalone HAS a vetting card (Registry tab, added 1 Dec 03:40; approval = the owner's merge of #68, done).
-- Two chats worked this project in parallel on 1 Dec. Keep one chat at a time (owner decision pending).
-- Studio drafting job: never published (no studio/ branch).
-
-## Rules added 29 Nov 17:39 (friction)
-- A run is credited to a machine only by its branch prefix (studio/ = the Studio, nightly/ = GitHub's servers) and the command that showed it. Any Studio claim without a studio/ branch is written "not verified".
-- Times: Sofia time first, UTC in brackets.
-- Every reply after a merge gives the live links to what changed and says which parts stay empty until a job runs.
-- Clash check: the pr-clash-check skill runs before every new pull request and before asking the owner to tick Ship it.
+- RED FLAGS RULE (friction 2 Dec): `tools/board.py` lists Red flags (failed checks on open pull requests, a launcher version on main without a release, a failed latest run on main) and exits 1. Claude fixes every red flag in the same turn; "merge with bypass" is never the fix.
+- Live test site https://tinnitus-atlas-test.pages.dev (test mode). Launch check: 2 blockers, both deliberately last.
+- Releases: latest is 0.3.1. 0.3.2 is on main but never released: the Mac workflow did not run when only its own file changed. Fixed in #70 (now also carries the start race fix); all #70 checks green, including the real Mac. Merging #70 publishes 0.3.2.
+- #74 (0.4.0, editor and model steps): ticked, all checks green. #75 (0.5.0, stacked on #74): nightly drafting and checking model on the owner's computer; checking model for hosted sites; another model family required. 565 tests pass locally.
+- Merge order: #70, #74, #75 (each: bypass rules + Squash and merge); each publishes its release.
+- Visceral fat: no pull request yet; needs the owner's run of "Add a section" in the launcher (Next 2).
+- Owner questions 2 Dec answered in chat: checking model (both on the Mac, different families), new sites' editor setup, onco.cc comparison (10 published records vs about 30,000 objects; 109 drafts waiting in #30 and #49).
+- Gap: PyNaCl not in the packaged app (step 6 and saving secrets in the app); waits on the owner's approval.
 
 ## Next (in order)
-1. Owner (the Mac where the launcher's GitHub key is saved, his own account): Atlas Launcher > Connect: model address and name (hosted with a key, e.g. https://openrouter.ai/api/v1, or the Studio's LM Studio) > Save and check. Then New section > "Add a section to this hub": Topic "visceral fat", Standard code "UBERON:0035818", Short address name "visceral-fat" > Propose > review (central record must say exact) > Create the pull request > tick Ship it on it. Claude: fix anything he hits; after merge, live links.
-2. Owner: merge #70 and #74 (bypass rules + Squash and merge). Claude: confirm release 0.4.0 publishes.
-3. Owner decision: approve PyNaCl (vetting card, Registry 24 Nov) so the app saves keys itself and step 6 works in the app.
-4. Owner: merge #75 after #74 (bypass + Squash and merge). Claude: confirm release 0.5.0.
-5. Next iteration: approve/reject nightly proposals inside the editor; non-secret settings editable in the editor; editor upgrade and self-hosting; agree the launcher flow and layout after the functional test.
-6. Owner decisions pending: Ship it auto-merging bot data PRs; engine template repository timing; one chat per project.
+1. Owner: merge #70, then #74, then #75 (bypass rules + Squash and merge). Claude: confirm releases 0.3.2, 0.4.0, 0.5.0.
+2. Owner (the Mac with the launcher's GitHub key): Atlas Launcher > Connect (model) > New section > Add a section to this hub: "visceral fat", UBERON:0035818, visceral-fat > Propose > Create the pull request > tick Ship it. Claude: check its records and codes, then live links.
+3. Owner: review the 109 waiting drafts (#30: 45, #49: 64) - the fastest way to grow published content.
+4. Owner decision: approve PyNaCl (Registry card, 24 Nov).
+5. Content breadth vs onco.cc (designed, not started): more object kinds per section (people, organisations, technologies, glossary), search and a connections view.
+6. Next iteration: approve/reject nightly proposals inside the editor; non-secret settings editable in the editor; agree the launcher flow and layout after the functional test.
 7. Public launch last: domain, corrections address, test mode off, security check.
 
 ## Open loops (nothing leaves this list without a decision)
@@ -65,6 +56,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 2 Dec 16:40: owner: #70 still failing, 0.3.2 never released, "are you checking this at all?". Cause found and fixed: #70's failing check was the start race (fix added to #70); the release never ran because the Mac workflow skipped changes to its own file (trigger added to #70). All #70 checks green. Mechanism: board.py Red flags (exit 1) + rule. Friction row logged. Built the checking model on the owner's computer into #75 (another model family required). Answered: checking model, editor setup on new sites, onco.cc comparison.
 - 2 Dec 06:50: resumed after the limit reset (scheduled). Nothing merged overnight; no visceral fat pull request yet (needs the owner's launcher run). #74: owner ticked Ship it; both GitHub test runs had timed out (runner slowdown, stopped at 25% and 51%); re-ran, passed in 6 min. Opened #75 (launcher 0.5.0, stacked on #74): local nightly drafting job (Mac schedule, app job mode, drafts published by the Drafting workflow's new publish mode), optional checking model for hosted sites (drafting key reused only for the same service), segment switch fix. 565 tests pass locally. 07:15: #74 and #75 all checks green on GitHub.
 - 1 Dec 14:50: owner: created the launcher's GitHub key; #70 blocked by one check; asked for the editor-key and model-key steps, both hosted and local model options, and to finish unprompted after the limit resets. #70's failing check was a real start race (both starts took the lock); fixed in #74 with the editor and model steps (launcher 0.4.0; 558 tests pass locally). Visceral fat needs the owner's run of "Add a section" (his key lives in his Mac's keychain; this workspace cannot reach the Ontology Lookup Service). Gap found: PyNaCl missing in the packaged app (step 6 and saving secrets); roadmap rows added.
 - 1 Dec 13:40: #73 merged; #70 updated from main. Handoff: Now and Next rewritten from verified facts; carry-on.md refreshed.
