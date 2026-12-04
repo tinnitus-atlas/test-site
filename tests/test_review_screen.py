@@ -1,0 +1,107 @@
+"""Approve drafts screen (site/admin/review/): its box logic agrees with the server side, and it renders safely.
+The page's pure functions run under node; the same review text is then read by kgkit.apply and kgkit.shipit."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from kgkit import apply, shipit
+
+ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "site" / "admin" / "review" / "review-lib.js"
+NODE = shutil.which("node")
+pytestmark = pytest.mark.skipif(not NODE, reason="node is not installed")
+
+BODY = """# Proposed changes
+
+How to review: tick **Approved** to add an item.
+
+# Recommended: tick (2)
+
+## 1. Trial A: phase should be 'na'
+
+- **Screener:** Recommended: tick (0.85)
+- [x] Approved
+- [ ] Maybe later
+
+<details><summary>Details and source</summary>
+
+- **Evidence:** Registry has a phase ([source](https://clinicaltrials.gov/study/NCT1))
+- **Wrong if:** <script>alert(1)</script> [x](javascript:alert(1))
+- [x] Approved
+
+</details>
+
+## 2. Paper B: new entry
+
+- [ ] Approved
+- [ ] Maybe later
+
+<!--
+## 3. Hidden item
+- [x] Approved
+-->
+"""
+
+
+def js(expr: str, body: str = BODY):
+    code = f"const L=require({json.dumps(str(LIB))});const body={json.dumps(body)};process.stdout.write(JSON.stringify({expr}));"
+    return json.loads(subprocess.run([NODE, "-e", code], check=True, capture_output=True, text=True).stdout)
+
+
+def test_reads_the_items_a_reviewer_sees():
+    r = js("L.parseReview(body)")
+    assert [(i["number"], i["choice"], i["group"]) for i in r["items"]] == [(1, "approve", "Recommended: tick"),
+                                                                             (2, "decline", "Recommended: tick")]
+    assert r["shipIt"] is None
+    assert r["items"][0]["details"][0].startswith("**Evidence:**")
+
+
+def test_choices_and_publish_are_what_the_server_reads():
+    text = js('L.applyChoices(body, {1: "decline", 2: "approve"}, true)')
+    assert set(apply.approved_numbers(text)) == {2}
+    assert shipit.ticked(text)
+    assert "## 3. Hidden item\n- [x] Approved" in text, "hidden text is never changed"
+    assert "[source](https://clinicaltrials.gov/study/NCT1))\n- **Wrong if:** <script>alert(1)</script> [x](javascript:alert(1))\n- [x] Approved" in text
+    later = js('L.applyChoices(body, {1: "later"}, false)')
+    assert set(apply.approved_numbers(later)) == set() and not shipit.ticked(later)
+    assert "- [x] Maybe later" in later
+    again = js('L.applyChoices(body, {}, true)', text)
+    assert again.count("**Ship it**") == 1, "an existing Ship it box is ticked, never added twice"
+
+
+def test_unreadable_text_changes_nothing():
+    bad = BODY + "\n<!-- never closed\n"
+    assert js("L.parseReview(body)", bad) is None
+    assert js('L.applyChoices(body, {1: "decline"}, true)', bad) is None
+
+
+def test_details_render_safely():
+    html = js('L.renderLine("**Wrong if:** <script>x</script> [a](https://ok.example/p) [b](javascript:alert(1))")')
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert '<a href="https://ok.example/p" target="_blank" rel="noopener noreferrer">a</a>' in html
+    assert "javascript:" not in html.split("[b]")[0] and 'href="javascript' not in html
+
+
+def test_titles_and_repository():
+    assert js('L.parseTitle("Nightly proposals [sleep] backfill 183-30 days 2026-11-28 (64)")') == \
+        {"section": "sleep", "tag": "backfill 183-30 days", "date": "2026-11-28", "count": 64}
+    assert js('L.parseTitle("Nightly proposals 2026-11-24-1830 (45)")')["section"] == "main"
+    assert js('L.parseTitle("Launcher 0.5.1")') is None
+    assert js('L.repoFromConfig("backend:\\n  name: github\\n  repo: someone/site\\n")') == "someone/site"
+    assert js('L.repoFromConfig("  repo: OWNER/REPO   # filled in")') is None
+
+
+def test_ship_text_matches_ship_it():
+    assert js("L.SHIP_TEXT") == shipit.SHIP_TEXT
+
+
+def test_page_sends_the_key_only_to_github_and_keeps_it_out_of_long_term_storage():
+    page = (ROOT / "site" / "admin" / "review" / "review.js").read_text()
+    assert 'API = "https://api.github.com"' in page
+    assert "sessionStorage.setItem" in page and "localStorage.setItem" not in page
+    assert "fetch(" in page and page.count("fetch(") == 2, "only GitHub's API and the editor's own settings"
+    html = (ROOT / "site" / "admin" / "review" / "index.html").read_text()
+    assert "<script>" not in html, "no inline script: the editor's content policy allows only files from the site"

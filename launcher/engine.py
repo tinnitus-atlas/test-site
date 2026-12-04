@@ -359,7 +359,7 @@ SITE_KEY_PERMISSIONS = {"administration": "write", "contents": "write", "workflo
                         "pull_requests": "write", "actions": "write", "variables": "write", "secrets": "read"}
 # The editor's own key: it only reads and writes the site's files (the editor saves to the edits branch). Chosen under
 # "Only select repositories" with just the site's repository, so a lost key cannot touch anything else.
-EDITOR_KEY_PERMISSIONS = {"contents": "write"}
+EDITOR_KEY_PERMISSIONS = {"contents": "write", "pull_requests": "write"}   # pull requests: Approve drafts (/admin/review/)
 # Where drafting runs. "hosted": a model service reached with a key (for example OpenRouter), drafting runs every
 # night on GitHub's servers. "local": a model server on this computer (for example LM Studio or Ollama).
 MODEL_PLACES = {
@@ -396,7 +396,7 @@ def site_files(p: dict, engine_files: dict, read: Callable[[str], str | None], r
 
 
 def editor_key_url(owner: str = "", repo: str = "", days: int = 90) -> str:
-    """GitHub's page for the editor's key, filled in: name, 90 days, Contents read and write. The person chooses
+    """GitHub's page for the editor's key, filled in: name, 90 days, Contents and Pull requests read and write. The person chooses
     'Only select repositories' and picks the site's repository (GitHub's page cannot preselect it)."""
     name = "Atlas editor" + (f" ({repo.split('/')[-1]})" if repo else "")
     params = {"name": name, "description": "Signs in to the site's editor at /admin/; only this site's repository",
