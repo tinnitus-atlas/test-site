@@ -3,10 +3,9 @@
 # this repository only); this workflow's own token can only read. Workflow changes are always merged by the owner.
 name: Ship it
 on:
-  pull_request_target:
-    types: [edited]
+  # The owner's tick arrives through the pull request relay (GitHub blocks pull_request_target here): see kgkit/relay.py.
   workflow_run:
-    workflows: ["Tests", "Review sync"]
+    workflows: ["Tests", "Review sync", "Pull request relay"]
     types: [completed]
   push:
     branches: [main]
@@ -20,11 +19,12 @@ permissions:
   actions: read
 concurrency:
   # Each owner edit runs on its own (so a tick is never dropped); the other triggers queue as one sweep.
-  group: ship-it-${{ github.event_name == 'pull_request_target' && github.run_id || 'sweep' }}
+  group: ship-it-${{ github.event.workflow_run.name == 'Pull request relay' && github.run_id || 'sweep' }}
   cancel-in-progress: false
 jobs:
   ship:
-    if: github.event_name != 'pull_request_target' || github.event.sender.login == (vars.REVIEW_OWNER || 'varioso')
+    # Relay runs: only the owner's events can approve; kgkit/shipit.py checks again with GitHub's own records.
+    if: github.event.workflow_run.name != 'Pull request relay' || github.event.workflow_run.triggering_actor.login == (vars.REVIEW_OWNER || 'varioso')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The app key is an environment secret: the "ship-it" environment only allows main, so a workflow on any other

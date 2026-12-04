@@ -3,7 +3,9 @@
 The owner ticks one box and walks away. This module then keeps the pull request up to date with main, waits for the
 tests and merges it. It never merges anything the owner has not approved:
 
-- Approval is the owner's own edit that turns the box from unticked to ticked (read from the event, not from the box).
+- Approval is the owner's own edit that ticks the box: read from the event, not from the box. Since GitHub blocks
+  pull_request_target in public repositories, the event arrives through the pull request relay (relay_change):
+  the owner must have caused it and must be the last person who edited the text.
   What is approved is the pull request's net change against main at the moment of the tick: a fingerprint of every
   changed file's content. The fingerprint is recorded in a comment that only the Ship it app can write.
 - The pull request is merged only while its net change still has exactly that fingerprint. Bringing it up to date with
@@ -45,7 +47,8 @@ SHIP_TEXT = ("**Ship it**: tick when you are done here. The pull request is then
 SHIP_LINE = f"- [ ] {SHIP_TEXT}"
 BOX = re.compile(r"^- \[([ xX])\] " + re.escape(SHIP_TEXT) + r"\s*$", re.M)
 APPROVED = re.compile(r"<!-- ship-it approved=([0-9a-f]{64}) head=([0-9a-f]{40})(?: body=([0-9a-f]{64}))?"
-                      r"(?: mode=(review|code))? -->")
+                      r"(?: mode=(review|code))?(?: frame=[0-9a-f]{64})? -->")
+FRAME = re.compile(r" frame=([0-9a-f]{64}) -->")   # the approved review text with every tick cleared (see frame_hash)
 REVOKED = "<!-- ship-it revoked -->"
 NOTE = re.compile(r"<!-- ship-it note=([\w-]+) -->")
 MAX_FILES = 300          # GitHub's compare lists at most 300 files; more fails closed
@@ -55,6 +58,13 @@ def _visible(body: str) -> str:
     """The body without HTML comments and code blocks, so a box hidden there does not count."""
     body = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
     return re.sub(r"^```.*?^```", "", body, flags=re.S | re.M)
+
+
+def frame_hash(body: str | None) -> str:
+    """Hash of a review pull request's text with every tick mark cleared: two texts with the same frame differ only in
+    which items are ticked. Lets Ship it follow the owner's tick changes without seeing the text before the edit."""
+    text = re.sub(r"^(\s*- )\[[xX]\]", r"\1[ ]", (body or "").replace("\r\n", "\n"), flags=re.M)
+    return hashlib.sha256(BOX.sub(SHIP_LINE, text).strip().encode()).hexdigest()
 
 
 def ticked(body: str | None) -> bool:
@@ -247,6 +257,50 @@ def tick_change(event: dict, owner: str) -> tuple | None:
     return pr["number"], ("tick" if now else "untick"), pr["head"]["sha"], pr.get("body"), before
 
 
+RELAY_FOLLOW = "relay: ticks only"   # stands in for "the text before" when the frame proves only ticks changed
+
+
+def relay_change(run: dict, repo: str, owner: str, read: str) -> tuple | None:
+    """The owner's edit, from a finished run of the pull request relay (GitHub blocks pull_request_target in public
+    repositories). Trusted facts only (kgkit/relay.py): GitHub sets the run's triggering actor and head commit, and
+    the pull request's last body editor comes from GitHub's own record. None unless the owner caused the event AND is
+    the last person who edited the text, so a box someone else ticked is never read as the owner's. Kind "relay":
+    ship_one turns it into tick, untick or edit from the text as it is now and the approval on record."""
+    from kgkit import relay
+    base = relay.run_facts(run, repo)
+    if not base or base[1] != owner:
+        return None
+    number, _, sha = base
+    o, r = repo.split("/", 1)
+    q = ("query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n)"
+         "{state body editor{login} headRepository{nameWithOwner}}}}")
+    got = call("POST", "/graphql", read, {"query": q, "variables": {"o": o, "r": r, "n": number}})
+    p = ((got.get("data") or {}).get("repository") or {}).get("pullRequest") or {}
+    if p.get("state") != "OPEN" or (p.get("headRepository") or {}).get("nameWithOwner") != repo:
+        return None
+    if (p.get("editor") or {}).get("login") != owner:
+        return None
+    return number, "relay", sha, p.get("body"), None
+
+
+def resolve_relay(change: tuple, review: bool, approval_c: dict | None, approved: str | None,
+                  approved_body: str | None) -> tuple | None:
+    """A relay change as tick, untick or edit. Untick only withdraws an approval that is in force (an owner editing an
+    unticked review is not a withdrawal); a tick approves only when nothing is approved; a ticked review whose text
+    changed only in its ticks since the approval follows the new ticks (edit). Anything else changes nothing."""
+    n, _, sha, text = change[:4]
+    if not ticked(text):
+        active = approval_c is not None and REVOKED not in (approval_c.get("body") or "")
+        return (n, "untick", sha, text, None) if active else None
+    if approved is None:
+        return n, "tick", sha, text, None
+    if review and approved_body and body_hash(text) != approved_body:
+        m = FRAME.search((approval_c or {}).get("body") or "")
+        if m and m.group(1) == frame_hash(text):
+            return n, "edit", sha, text, RELAY_FOLLOW
+    return None
+
+
 EDITOR_BRANCH = "edits"     # the browser editor (/admin/) saves here; see site/admin/config.yml
 
 
@@ -328,8 +382,8 @@ def approval_state(comments: list[dict], review: bool | None = None) -> tuple[di
     return last, m.group(1), m.group(3)
 
 
-def approval_text(fp: str, head: str, body: str | None) -> str:
-    extra = f" body={body} mode=review" if body else " mode=code"
+def approval_text(fp: str, head: str, body: str | None, frame: str | None = None) -> str:
+    extra = (f" body={body} mode=review" + (f" frame={frame}" if frame else "")) if body else " mode=code"
     return (f"<!-- ship-it approved={fp} head={head}{extra} -->\nShip it: approved version `{head[:7]}`. It will be "
             "brought up to date, tested and merged without further clicks.")
 
@@ -461,6 +515,8 @@ def ship_one(gh: Repo, n: int, default_branch: str, bot: str, change: tuple | No
     skip = (sec["records_dir"] if sec else True) if review else False
     comments = gh.app_comments(n)
     approval_c, approved, approved_body = approval_state(comments, review)
+    if change and change[0] == n and change[1] == "relay":
+        change = resolve_relay(change, review, approval_c, approved, approved_body)
     if change and change[0] == n:
         kind, sha, text, before = change[1], change[2], change[3], (change[4] if len(change) > 4 else None)
         if kind == "untick":
@@ -478,15 +534,15 @@ def ship_one(gh: Repo, n: int, default_branch: str, bot: str, change: tuple | No
                 fp = None                     # the box is no longer ticked
             if fp:
                 approved, approved_body = fp, (body_hash(text) if review else None)
-                gh.comment(n, approval_text(fp, sha, approved_body), approval_c)
+                gh.comment(n, approval_text(fp, sha, approved_body, frame_hash(text) if review else None), approval_c)
                 summary.append(f"#{n}: approved")
         elif kind == "edit" and review and approved and approved_body and before is not None \
-                and body_hash(before) == approved_body:
+                and (before == RELAY_FOLLOW or body_hash(before) == approved_body):
             # The owner changed ticks after Ship it, starting from the approved text: follow the new ticks, keep the
             # approved content. An edit that starts from text someone else changed keeps the approval void.
             m = APPROVED.search(approval_c["body"])
             approved_body = body_hash(text)
-            gh.comment(n, approval_text(approved, m.group(2), approved_body), approval_c)
+            gh.comment(n, approval_text(approved, m.group(2), approved_body, frame_hash(text)), approval_c)
             summary.append(f"#{n}: ticks updated")
         if review:
             return      # the review sync started by this same edit triggers the next check when it finishes
@@ -576,7 +632,15 @@ def run() -> int:
         print("Ship it is not set up yet (SHIPIT_APP_ID or SHIPIT_APP_KEY missing); nothing done.")
         return 0
     event = json.load(open(os.environ["GITHUB_EVENT_PATH"])) if os.environ.get("GITHUB_EVENT_PATH") else {}
-    change = tick_change(event, owner) if os.environ.get("GITHUB_EVENT_NAME") == "pull_request_target" else None
+    name = os.environ.get("GITHUB_EVENT_NAME")
+    change = None
+    if name == "pull_request_target":
+        change = tick_change(event, owner)
+    elif name == "workflow_run":
+        try:
+            change = relay_change(event.get("workflow_run") or {}, repo, owner, read)
+        except Exception as e:                 # fail closed: no approval, the next owner edit tries again
+            print(f"Could not read the relayed edit ({e}); nothing approved from it.")
     write, app_login = app_token(repo, os.environ["SHIPIT_APP_ID"], os.environ["SHIPIT_APP_KEY"])
     gh = Repo(repo, read, write, app_login)
     default_branch = call("GET", f"/repos/{repo}", read)["default_branch"]
