@@ -94,6 +94,10 @@ ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com"
 ANALYTICS_CONNECT = "https://cloudflareinsights.com"
 
 
+# Hosted AI connector (functions/mcp/): only these addresses run code; everything else stays a free static file.
+ROUTES = json.dumps({"version": 1, "include": ["/mcp", "/mcp/*"], "exclude": []})
+
+
 def security_headers(analytics: bool = False) -> str:
     script = "'self'" + (f" {ANALYTICS_SCRIPT}" if analytics else "")
     connect = "'self'" + (f" {ANALYTICS_CONNECT}" if analytics else "")
@@ -935,6 +939,7 @@ Data {e(self.s.get('licence_data', ''))} · code {e(self.s.get('licence_code', '
         else:
             (out / "robots.txt").write_text("User-agent: *\nAllow: /\nDisallow: /admin/\n" + (f"Sitemap: {self.base}/sitemap.xml\n" if self.base else ""), encoding="utf-8")
             (out / "_headers").write_text(security_headers(bool(self.analytics)) + CORS + ADMIN_HEADERS, encoding="utf-8")
+        (out / "_routes.json").write_text(ROUTES + "\n", encoding="utf-8")
         return {"pages": len(urls), "records": len(self.records), "withheld": sorted(self.held)}
 
 
@@ -1085,6 +1090,7 @@ def build_hub(hub_data: dict, out: Path, exports: Path | None, today: str) -> di
         sm = "".join(f"Sitemap: {base}/{b['id']}/sitemap.xml\n" for b in built) if base else ""
         (out / "robots.txt").write_text("User-agent: *\nAllow: /\nDisallow: /admin/\n" + sm, encoding="utf-8")
         (out / "_headers").write_text(security_headers(analytics) + cors, encoding="utf-8")
+    (out / "_routes.json").write_text(ROUTES + "\n", encoding="utf-8")
     # One editor for the whole hub at /admin/, with screens for every section (the per-section copies were removed).
     admin_src = Path(__file__).resolve().parent / "admin"
     if admin_src.is_dir():
