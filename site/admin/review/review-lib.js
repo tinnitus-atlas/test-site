@@ -86,7 +86,10 @@
       }
       item.details = detailsOf(lines, i + 1, end);
       if (item.approved === null) { continue; }
-      item.choice = item.approved ? "approve" : (item.later ? "later" : "decline");
+      // Left unticked, an "On the fence" item stays open for a later run (kgkit/decisions.left_open); any other
+      // unticked item is declined.
+      item.fence = /^On the fence/i.test(group);
+      item.choice = item.approved ? "approve" : (item.later ? "later" : (item.fence ? "open" : "decline"));
       items.push(item);
       i = end - 1;
     }
@@ -121,6 +124,16 @@
     var text = lines.join("\n");
     if (publish && !hasShip) { text = text.replace(/\s*$/, "") + "\n\n- [x] " + SHIP_TEXT + "\n"; }
     return text;
+  }
+
+  // A correction reads as the change first, then the record: "Set enrollment to 326 (now empty)" and
+  // "Treatment Evaluation of ... (TENT-A)", so several corrections to one record no longer look identical.
+  function displayTitle(title) {
+    var m = String(title || "").match(/^(.*): ([A-Za-z0-9_.]+) should be '(.*)' \(currently '(.*)'\)$/);
+    if (!m) { return { main: String(title || ""), record: "" }; }
+    var field = m[2].replace(/^facts\./, "").replace(/_/g, " ");
+    var now = m[4] === "None" || m[4] === "" ? "empty" : m[4];
+    return { main: "Set " + field + " to " + m[3] + " (now " + now + ")", record: m[1] };
   }
 
   // "Nightly proposals [sleep] backfill 183-30 days 2026-11-28 (64)" -> section, kind, date, count.
@@ -198,7 +211,7 @@
   }
 
   var api = { parseArchive: parseArchive, openRequests: openRequests, filterEntries: filterEntries, addRequest: addRequest,
-              toBase64: toBase64, parseReview: parseReview, applyChoices: applyChoices, parseTitle: parseTitle, renderLine: renderLine,
+              toBase64: toBase64, displayTitle: displayTitle, parseReview: parseReview, applyChoices: applyChoices, parseTitle: parseTitle, renderLine: renderLine,
               escapeHtml: escapeHtml, repoFromConfig: repoFromConfig, SHIP_TEXT: SHIP_TEXT };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; } else { root.ReviewLib = api; }
 })(typeof self !== "undefined" ? self : this);

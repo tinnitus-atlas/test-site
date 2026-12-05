@@ -143,18 +143,21 @@
     var name = "c" + number + "-" + it.number;
     var details = it.details.length ? '<ul class="details">' + it.details.map(function (d) {
       return "<li>" + L.renderLine(d) + "</li>"; }).join("") + "</ul>" : "";
-    var row = el('<div class="item"><div class="item-title">' + it.number + ". " + esc(it.title) + "</div>" +
+    var t = L.displayTitle(it.title);
+    var row = el('<div class="item"><div class="item-title">' + it.number + ". " + esc(t.main) + "</div>" +
+      (t.record ? '<div class="item-record">' + esc(t.record) + "</div>" : "") +
       (it.note ? '<div class="note">' + esc(it.note) + "</div>" : "") + details +
       '<div class="choices" role="radiogroup" aria-label="Decision">' +
-      ["approve:Approve", "later:Maybe later", "decline:Decline"].map(function (o) {
+      (it.fence ? ["approve:Approve", "later:Maybe later", "open:Undecided"] : ["approve:Approve", "later:Maybe later", "decline:Decline"]).map(function (o) {
         var v = o.split(":")[0];
         return '<label><input type="radio" name="' + name + '" value="' + v + '"' + (it.choice === v ? " checked" : "") +
-          "><span>" + o.split(":")[1] + "</span></label>";
+          "><span>" + (it.choice === v && v === "approve" ? "✓ " : "") + o.split(":")[1] + "</span></label>";
       }).join("") + "</div></div>");
     function paint() {
       row.querySelectorAll(".choices label").forEach(function (lab) {
         var inp = lab.querySelector("input");
         lab.className = inp.checked ? "on-" + inp.value : "";
+        lab.querySelector("span").textContent = (inp.checked ? "✓ " : "") + lab.querySelector("span").textContent.replace(/^✓ /, "");
       });
     }
     row.querySelectorAll("input").forEach(function (inp) {
@@ -176,10 +179,10 @@
   }
 
   function counts(number) {
-    var c = { approve: 0, later: 0, decline: 0 }, ch = state.runs[number].choices;
+    var c = { approve: 0, later: 0, decline: 0, open: 0 }, ch = state.runs[number].choices;
     Object.keys(ch).forEach(function (k) { c[ch[k]]++; });
     var node = document.getElementById("count-" + number);
-    if (node) { node.textContent = c.approve + " approved · " + c.later + " later · " + c.decline + " declined"; }
+    if (node) { node.textContent = c.approve + " approved · " + c.later + " later · " + c.decline + " declined · " + c.open + " undecided (stay open)"; }
   }
 
   function save(number, publish, bar) {

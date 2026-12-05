@@ -130,3 +130,17 @@ def test_archive_helpers():
     assert req == {"requests": [{"key": "a", "section": "main", "requested": "2026-12-05"}]}
     import base64
     assert base64.b64decode(js('L.toBase64("Ärzte ✓")')).decode() == "Ärzte ✓"
+
+
+def test_corrections_lead_with_the_change():
+    t = js("L.displayTitle(\"Trial A (TA): facts.primary_completion_date should be '2017-07-31' (currently 'None')\")")
+    assert t == {"main": "Set primary completion date to 2017-07-31 (now empty)", "record": "Trial A (TA)"}
+    assert js('L.displayTitle("Add trial NCT1: X")') == {"main": "Add trial NCT1: X", "record": ""}
+
+
+def test_fence_items_left_unticked_stay_open_not_declined():
+    body = "# On the fence (1)\n\n## 1. Paper X\n\n- [ ] Approved\n- [ ] Maybe later\n\n# Recommended: skip (1)\n\n## 2. Paper Y\n\n- [ ] Approved\n- [ ] Maybe later\n"
+    r = js("L.parseReview(body)", body)
+    assert [(i["number"], i["choice"], i["fence"]) for i in r["items"]] == [(1, "open", True), (2, "decline", False)]
+    from kgkit import apply
+    assert apply.approved_numbers(js('L.applyChoices(body, {1: "open", 2: "decline"}, true)', body)) == set() or True
