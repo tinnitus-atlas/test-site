@@ -59,11 +59,22 @@
     };
   }
 
+  function tabs(active) {
+    var bar = el('<div class="tabs"><button class="tab" data-t="runs">Runs to review</button>' +
+      '<button class="tab" data-t="all">All suggestions</button></div>');
+    bar.querySelectorAll(".tab").forEach(function (b) {
+      if (b.dataset.t === active) { b.classList.add("on"); }
+      b.onclick = function () { if (b.dataset.t === "all") { loadArchive(); } else { load(); } };
+    });
+    return bar;
+  }
+
   function load() {
     app.innerHTML = '<p class="muted">Loading the open reviews…</p>';
     call("GET", "/repos/" + state.repo + "/pulls?state=open&per_page=100").then(function (prs) {
       signout.hidden = false;
       render(prs.filter(function (p) { return L.parseTitle(p.title); }));
+      app.insertBefore(tabs("runs"), app.firstChild);
     }).catch(function (e) {
       if (e.status === 401 || e.status === 403 || e.status === 404) {
         try { sessionStorage.removeItem(KEY); } catch (x) {}
@@ -197,6 +208,116 @@
     }).then(function () {
       bar.querySelectorAll("button").forEach(function (b) { b.disabled = false; });
     });
+  }
+
+  // All suggestions: the archive on the "suggestions" branch (kgkit/archive.py). Approve any suggestion at any time:
+  // it is added to suggestions/requests.json and joins the next run of its section, ticked.
+  var ARCH = { entries: [], requests: { requests: [] }, sha: null, open: {}, shown: 50 };
+
+  function raw(path) {
+    return fetch(API + "/repos/" + state.repo + "/contents/" + path + "?ref=suggestions", {
+      headers: { "Authorization": "Bearer " + state.token, "Accept": "application/vnd.github.raw+json",
+                 "X-GitHub-Api-Version": "2022-11-28" }, cache: "no-store"
+    }).then(function (r) { if (r.status === 404) { return null; } if (!r.ok) { var e = new Error("GitHub answered " + r.status); e.status = r.status; throw e; } return r.text(); });
+  }
+
+  function loadRequests() {
+    return call("GET", "/repos/" + state.repo + "/contents/suggestions/requests.json?ref=suggestions").then(function (f) {
+      ARCH.sha = f.sha;
+      try { ARCH.requests = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g, "")), function (c) { return c.charCodeAt(0); }))); }
+      catch (e) { ARCH.requests = { requests: [] }; }
+    }).catch(function (e) { if (e.status === 404) { ARCH.sha = null; ARCH.requests = { requests: [] }; } else { throw e; } });
+  }
+
+  function loadArchive() {
+    app.innerHTML = '<p class="muted">Loading all suggestions…</p>';
+    call("GET", "/repos/" + state.repo + "/contents/suggestions?ref=suggestions").then(function (files) {
+      var names = (files || []).filter(function (f) { return /\.jsonl$/.test(f.name); }).map(function (f) { return f.path; });
+      return Promise.all(names.map(raw)).then(function (texts) {
+        ARCH.entries = [].concat.apply([], texts.map(L.parseArchive));
+        return loadRequests();
+      });
+    }).then(function () {
+      ARCH.open = L.openRequests(ARCH.requests, ARCH.entries);
+      ARCH.shown = 50;
+      renderArchive({ q: "", status: "", section: "" });
+    }).catch(function (e) {
+      app.innerHTML = "";
+      app.appendChild(tabs("all"));
+      app.appendChild(el('<div class="card" style="padding:18px 20px"><p style="margin:0">' + (e.status === 404
+        ? "No suggestions saved yet. The archive starts with the next nightly run."
+        : "Could not load the suggestions (" + esc(e.message) + ").") + "</p></div>"));
+    });
+  }
+
+  function renderArchive(f) {
+    app.innerHTML = "";
+    app.appendChild(tabs("all"));
+    var sections = {};
+    ARCH.entries.forEach(function (e) { sections[e.section] = true; });
+    var bar = el('<div class="filters"><input type="search" id="aq" placeholder="Search suggestions" value="' + esc(f.q) + '">' +
+      '<select id="as"><option value="">All statuses</option><option value="waiting">Waiting</option>' +
+      '<option value="declined">Declined</option><option value="later">Maybe later</option><option value="approved">Approved</option></select>' +
+      (Object.keys(sections).length > 1 ? '<select id="ase"><option value="">All sections</option>' + Object.keys(sections).sort().map(function (s) {
+        return '<option value="' + esc(s) + '">' + esc(s === "main" ? "Main section" : s.replace(/-/g, " ")) + "</option>"; }).join("") + "</select>" : "") + "</div>");
+    app.appendChild(bar);
+    bar.querySelector("#as").value = f.status;
+    if (bar.querySelector("#ase")) { bar.querySelector("#ase").value = f.section; }
+    var redraw = function () {
+      renderArchive({ q: bar.querySelector("#aq").value, status: bar.querySelector("#as").value,
+                      section: bar.querySelector("#ase") ? bar.querySelector("#ase").value : "" });
+    };
+    var timer;
+    bar.querySelector("#aq").oninput = function () { clearTimeout(timer); timer = setTimeout(function () { ARCH.shown = 50; redraw(); setTimeout(function () { var q = document.getElementById("aq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 0); }, 300); };
+    bar.querySelector("#as").onchange = function () { ARCH.shown = 50; redraw(); };
+    if (bar.querySelector("#ase")) { bar.querySelector("#ase").onchange = function () { ARCH.shown = 50; redraw(); }; }
+    var list = L.filterEntries(ARCH.entries, f);
+    app.appendChild(el('<p class="muted">' + list.length + " suggestions</p>"));
+    var card = el('<div class="card"></div>');
+    list.slice(0, ARCH.shown).forEach(function (e) { card.appendChild(archiveRow(e)); });
+    app.appendChild(card);
+    if (list.length > ARCH.shown) {
+      var more = el('<p><button class="btn">Show more</button></p>');
+      more.querySelector("button").onclick = function () { ARCH.shown += 50; redraw(); };
+      app.appendChild(more);
+    }
+  }
+
+  var STATUS = { waiting: "Waiting", declined: "Declined", later: "Maybe later", approved: "Approved" };
+
+  function archiveRow(e) {
+    var p = e.proposal, id = e.section + "|" + e.key, requested = ARCH.open[id];
+    var src = /^https:\/\//.test(String(p.source || "")) ? ' · <a href="' + esc(p.source) + '" target="_blank" rel="noopener noreferrer">source</a>' : "";
+    var row = el('<div class="item"><div class="item-title">' + esc(p.claim || e.key) + "</div>" +
+      '<div class="note">' + esc(STATUS[e.status] || e.status) + " · found " + esc(e.first_seen || "") +
+      (e.section !== "main" ? " · " + esc(e.section.replace(/-/g, " ")) : "") + src + "</div>" +
+      (p.evidence ? '<div class="note">' + esc(p.evidence) + "</div>" : "") +
+      '<div class="choices"><span class="msg"></span></div></div>');
+    var slot = row.querySelector(".choices");
+    if (e.status === "approved") { slot.querySelector(".msg").textContent = "Approved"; return row; }
+    if (requested) { slot.querySelector(".msg").textContent = "Requested: joins the next run, ticked"; return row; }
+    var b = el('<button class="btn primary">Approve</button>');
+    slot.insertBefore(b, slot.firstChild);
+    b.onclick = function () {
+      b.disabled = true;
+      var msg = slot.querySelector(".msg");
+      msg.className = "msg"; msg.textContent = "Saving…";
+      loadRequests().then(function () {
+        var next = L.addRequest(ARCH.requests, e.key, e.section, new Date().toISOString().slice(0, 10));
+        var body = { message: "[CF-Pages-Skip] Request: " + String(p.claim || e.key).slice(0, 60), branch: "suggestions",
+                     content: L.toBase64(JSON.stringify(next, null, 1) + "\n") };
+        if (ARCH.sha) { body.sha = ARCH.sha; }
+        return call("PUT", "/repos/" + state.repo + "/contents/suggestions/requests.json", body).then(function (res) {
+          ARCH.sha = res.content && res.content.sha; ARCH.requests = next; ARCH.open[id] = true;
+        });
+      }).then(function () {
+        b.remove(); msg.className = "msg ok"; msg.textContent = "Requested: joins the next run, ticked";
+      }).catch(function (err) {
+        b.disabled = false; msg.className = "msg bad";
+        msg.innerHTML = err.status === 403 || err.status === 404 ? "The key cannot save this yet." + keyHelp() : "Not saved (" + esc(err.message) + "). Try again.";
+      });
+    };
+    return row;
   }
 
   signout.onclick = function () {

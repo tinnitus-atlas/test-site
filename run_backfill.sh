@@ -33,6 +33,8 @@ python3 -m kgkit.backfill --config "$CONFIG" --records "$RECORDS" --reports "$RE
   || { echo "Backfill FAILED: see $LOG"; tail -n 20 "$LOG"; exit 2; }
 
 cat "$REPORTS/backfill_pilot.md"
+# Every backfill suggestion is kept for good on the "suggestions" branch (kgkit/archive.py).
+LOG="$LOG" RECORDS="$RECORDS" REPORTS="$REPORTS" tools/suggestions_archive.sh save
 COUNT="$(python3 -c "import json;print(json.load(open('$REPORTS/proposals.json')).get('count',0))" 2>/dev/null || echo 0)"
 
 if [ "${NO_GIT:-0}" = "1" ]; then

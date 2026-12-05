@@ -77,7 +77,11 @@ if [ "${NO_GIT:-0}" != "1" ]; then
   fi
 fi
 
+# Suggestions archive: the editor's requests ("Approve drafts" > "All suggestions") join this run, ticked.
+REQ_LINE="$(LOG="$LOG" RECORDS="$RECORDS" REPORTS="$REPORTS" tools/suggestions_archive.sh requested)"
 python3 -m kgkit --config "$CONFIG" --records "$RECORDS" --reports "$REPORTS" >>"$LOG" 2>&1
+# Every suggestion of this run is kept for good on the "suggestions" branch.
+ARCHIVE_LINE="$(LOG="$LOG" RECORDS="$RECORDS" REPORTS="$REPORTS" tools/suggestions_archive.sh save)"
 CHECKS=$?
 [ "$CHECKS" -eq 2 ] && fail "checks could not read the configuration or records"
 
@@ -201,6 +205,7 @@ fi
 
 [ "${NO_GIT:-0}" = "1" ] && [ "$COUNT" -gt 0 ] && PR_LINE="No pull request (git disabled for this run)"
 echo "$PR_LINE" >> "$REPORTS/nightly.md"
+{ [ -n "$ARCHIVE_LINE" ] && echo "$ARCHIVE_LINE"; [ -n "$REQ_LINE" ] && echo "$REQ_LINE"; } >> "$REPORTS/nightly.md" || true
 
 cat "$REPORTS/nightly.md"
 if [ "$CHECKS" -eq 1 ] || [ "$EXPORT" -eq 1 ]; then exit 1; fi

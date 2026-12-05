@@ -102,7 +102,8 @@ def test_page_sends_the_key_only_to_github_and_keeps_it_out_of_long_term_storage
     page = (ROOT / "site" / "admin" / "review" / "review.js").read_text()
     assert 'API = "https://api.github.com"' in page
     assert "sessionStorage.setItem" in page and "localStorage.setItem" not in page
-    assert "fetch(" in page and page.count("fetch(") == 2, "only GitHub's API and the editor's own settings"
+    assert page.count("fetch(") == 3, "only GitHub's API (twice) and the editor's own settings"
+    assert page.count('fetch(API + ') == 2 and 'fetch("../config.yml"' in page
     html = (ROOT / "site" / "admin" / "review" / "index.html").read_text()
     assert "<script>" not in html, "no inline script: the editor's content policy allows only files from the site"
 
@@ -113,3 +114,19 @@ def test_editor_links_to_approve_drafts():
     js_ = (ROOT / "site" / "admin" / "review-link.js").read_text()
     assert 'a.href = "review/"' in js_ and "localStorage.setItem" not in js_
     assert js_.count("fetch(") == 2 and "https://api.github.com/repos/" in js_
+
+
+def test_archive_helpers():
+    text = "\n".join(json.dumps(e) for e in [
+        {"key": "a", "section": "main", "first_seen": "2026-11-01", "status": "declined", "decided": "2026-11-10",
+         "proposal": {"claim": "Add trial Alpha", "evidence": "registry", "source": "https://x.example/a"}},
+        {"key": "b", "section": "sleep", "first_seen": "2026-12-01", "status": "waiting", "decided": None,
+         "proposal": {"claim": "Review paper Beta"}}]) + "\nnot json\n"
+    got = js("(() => { const e = L.parseArchive(body); return {n: e.length, f: L.filterEntries(e, {q: 'alpha'}).map(x => x.key), "
+             "s: L.filterEntries(e, {status: 'waiting'}).map(x => x.key), order: L.filterEntries(e, {}).map(x => x.key), "
+             "open: L.openRequests({requests: [{key: 'a', section: 'main', requested: '2026-12-05'}, {key: 'b', section: 'sleep', requested: '2026-11-01'}]}, e) }; })()", text)
+    assert got == {"n": 2, "f": ["a"], "s": ["b"], "order": ["b", "a"], "open": {"main|a": True, "sleep|b": True}}
+    req = js("L.addRequest({requests: [{key: 'a', section: 'main', requested: '2026-01-01'}]}, 'a', 'main', '2026-12-05')")
+    assert req == {"requests": [{"key": "a", "section": "main", "requested": "2026-12-05"}]}
+    import base64
+    assert base64.b64decode(js('L.toBase64("Ärzte ✓")')).decode() == "Ärzte ✓"

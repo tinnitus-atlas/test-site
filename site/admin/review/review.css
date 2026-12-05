@@ -35,3 +35,9 @@ nav a,.link{color:var(--accent);text-decoration:none;margin-left:16px;font:inher
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 input[type=password]{width:100%;max-width:460px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
 code{background:#f1f3f6;border-radius:4px;padding:0 4px;font-size:12px}
+.tabs{display:flex;gap:6px;margin:18px 0 6px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font:inherit;cursor:pointer}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.filters input,.filters select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card)}
+.filters input{flex:1;min-width:220px}
