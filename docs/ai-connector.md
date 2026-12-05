@@ -18,6 +18,16 @@ record links and the attribution line, so every answer can be checked.
 | `filter_records` | any field: `{"facts.phase": "3"}`, `{"evidence.subgroups": "*"}` (has the field), `{"kind": "=trial"}` (exact) |
 | `get_record` | one record in full: relationships, quotes, evidence, sources |
 | `related_records` | links to and from a record, including into other sections |
+| `find_paths` | how two records connect: the shortest chains of relationships (up to 4 steps), with evidence levels |
+| `shared_links` | what 2 to 6 records have in common (records linked to all of them) |
+| `neighbourhood` | everything within 1 or 2 steps of a record, to explore around it |
+
+## Which apps
+
+Any app that can add a remote MCP server by its address: for example Claude (custom connector), LM Studio with a
+model on your own computer (remote servers in its mcp.json), Cursor, OpenCode, or MCP chat apps that use any
+OpenRouter model. The app supplies the model; the connector supplies the atlas. Small local models call tools less
+reliably than large ones.
 
 Good questions combine sections: "which interventions appear in more than one section, and what evidence level do
 they have in each?"

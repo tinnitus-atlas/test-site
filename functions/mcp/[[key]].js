@@ -4,7 +4,7 @@
 // Keys: functions/_connector_keys.js holds SHA-256 hashes; a key that is not listed gets 401.
 import KEYS from "../_connector_keys.js";
 
-const SERVER = { name: "knowledge-graph", version: "1.0.0" };
+const SERVER = { name: "knowledge-graph", version: "1.1.0" };
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_TEXT = 120000;
 const CACHE_MS = 10 * 60 * 1000;
@@ -30,9 +30,46 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
   { name: "related_records", description: "List records linked to or from a record, with the relationship and its evidence level, including links into other sections.",
     inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
+  { name: "find_paths", description: "How two records are connected: the shortest chains of relationships between them (up to 4 steps), in either direction, across sections. Each step names the relationship and its evidence level.",
+    inputSchema: { type: "object", properties: { from: { type: "string" }, to: { type: "string" }, max_steps: { type: "integer", minimum: 1, maximum: 4 },
+      limit: { type: "integer", minimum: 1, maximum: 10 } }, required: ["from", "to"] } },
+  { name: "shared_links", description: "Records linked to every one of the given records (2 to 6 ids), for example what two treatments or two conditions have in common, with the relationships on each side.",
+    inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 6 } }, required: ["ids"] } },
+  { name: "neighbourhood", description: "Everything within 1 or 2 steps of a record, grouped by distance, with the relationship that reaches each one. Use it to explore around a record and spot unexpected links.",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, steps: { type: "integer", minimum: 1, maximum: 2 }, limit: { type: "integer", minimum: 1, maximum: 200 } }, required: ["id"] } },
 ];
 
 let cache = null;
+
+// Both directions of every relationship, as an adjacency list: id -> [{id, predicate, direction, level}].
+function edges(data) {
+  if (data.edges) return data.edges;
+  const adj = new Map();
+  const add = (a, e) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(e); };
+  for (const r of data.records) {
+    for (const rel of r.relations || []) {
+      if (!rel || !rel.object) continue;
+      add(r.id, { id: rel.object, predicate: rel.predicate, direction: "outgoing", level: rel.knowledgeLevel || null });
+      add(rel.object, { id: r.id, predicate: rel.predicate, direction: "incoming", level: rel.knowledgeLevel || null });
+    }
+  }
+  for (const [k, list] of adj) {
+    const seen = new Set();
+    adj.set(k, list.filter((e) => { const key = `${e.id}|${e.predicate}|${e.direction}`; if (seen.has(key)) return false; seen.add(key); return true; }));
+  }
+  data.edges = adj;
+  return adj;
+}
+
+function label(data, id) {
+  const r = data.byId.get(id);
+  return r ? { id, name: r.name, kind: r.kind, section: r.section, url: r.url } : { id, name: null };
+}
+
+function need(data, id) {
+  if (!data.byId.has(String(id || ""))) throw new Error(`No record with id ${id}`);
+  return String(id);
+}
 
 async function sha256(text) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -174,6 +211,57 @@ function runTool(data, name, a) {
     }
     return out;
   }
+  if (name === "find_paths") {
+    const from = need(data, a.from), to = need(data, a.to);
+    const max = Math.min(Math.max(parseInt(a.max_steps || 4, 10) || 4, 1), 4);
+    const limit = Math.min(Math.max(parseInt(a.limit || 5, 10) || 5, 1), 10);
+    const adj = edges(data), paths = [];
+    let frontier = [[{ id: from }]];
+    for (let depth = 0; depth < max && !paths.length && frontier.length; depth++) {
+      const next = [];
+      for (const path of frontier) {
+        const onPath = new Set(path.map((p) => p.id));
+        for (const e of adj.get(path[path.length - 1].id) || []) {
+          if (onPath.has(e.id)) continue;
+          const p2 = path.concat([e]);
+          if (e.id === to) { if (paths.length < limit) paths.push(p2); } else if (next.length < 20000) next.push(p2);
+        }
+      }
+      frontier = next;
+    }
+    return { from: label(data, from), to: label(data, to), steps: paths.length ? paths[0].length - 1 : null,
+      paths: paths.map((p) => p.slice(1).map((e, i) => Object.assign({ from: p[i].id, predicate: e.predicate, direction: e.direction,
+        evidenceLevel: e.level }, label(data, e.id)))), note: paths.length ? undefined : `No connection within ${max} steps` };
+  }
+  if (name === "shared_links") {
+    const ids = Array.isArray(a.ids) ? [...new Set(a.ids.map(String))] : [];
+    if (ids.length < 2 || ids.length > 6) throw new Error("Give 2 to 6 record ids");
+    ids.forEach((id) => need(data, id));
+    const adj = edges(data);
+    const per = ids.map((id) => { const m = new Map(); for (const e of adj.get(id) || []) { if (!m.has(e.id)) m.set(e.id, []); m.get(e.id).push(e); } return m; });
+    const common = [...per[0].keys()].filter((k) => !ids.includes(k) && per.every((m) => m.has(k)));
+    return { records: ids.map((id) => label(data, id)), shared: common.map((k) => Object.assign(label(data, k), {
+      links: Object.fromEntries(ids.map((id, i) => [id, per[i].get(k).map((e) => ({ predicate: e.predicate, direction: e.direction, evidenceLevel: e.level }))])) })) };
+  }
+  if (name === "neighbourhood") {
+    const start = need(data, a.id);
+    const steps = Math.min(Math.max(parseInt(a.steps || 1, 10) || 1, 1), 2);
+    const limit = Math.min(Math.max(parseInt(a.limit || 100, 10) || 100, 1), 200);
+    const adj = edges(data), seen = new Set([start]), out = { 1: [], 2: [] };
+    let frontier = [start], total = 0;
+    for (let d = 1; d <= steps; d++) {
+      const next = [];
+      for (const id of frontier) {
+        for (const e of adj.get(id) || []) {
+          if (seen.has(e.id)) continue;
+          seen.add(e.id); next.push(e.id); total++;
+          if (out[1].length + out[2].length < limit) out[d].push(Object.assign({ via: id, predicate: e.predicate, direction: e.direction, evidenceLevel: e.level }, label(data, e.id)));
+        }
+      }
+      frontier = next;
+    }
+    return { record: label(data, start), total, oneStep: out[1], twoSteps: steps > 1 ? out[2] : undefined };
+  }
   const e = new Error(`Unknown tool ${name}`);
   e.unknown = true;
   throw e;
@@ -188,7 +276,7 @@ async function handle(msg, env, base) {
   if (method === "initialize") {
     const asked = (msg.params || {}).protocolVersion;
     return ok({ protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: {} }, serverInfo: SERVER,
-      instructions: "Open, cited knowledge graph across several topics. Read-only. Not medical advice. Cite each record's url and the attribution line. Use filter_records and related_records to find links across sections." });
+      instructions: "Open, cited knowledge graph across several topics. Read-only. Not medical advice. Cite each record's url and the attribution line. Use find_paths, shared_links and neighbourhood to see how records connect, across sections." });
   }
   if (method === "ping") return ok({});
   if (method === "tools/list") return ok({ tools: TOOLS });

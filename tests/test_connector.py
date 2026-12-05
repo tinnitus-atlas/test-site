@@ -92,7 +92,8 @@ def test_handshake_and_tool_list(site):
     assert init["body"]["result"]["capabilities"] == {"tools": {}}
     assert note["status"] == 202
     names = {t["name"] for t in tools["body"]["result"]["tools"]}
-    assert names == {"list_sections", "list_kinds", "search_records", "filter_records", "get_record", "related_records"}
+    assert names == {"list_sections", "list_kinds", "search_records", "filter_records", "get_record", "related_records",
+                     "find_paths", "shared_links", "neighbourhood"}
     assert get["status"] == 405
     assert init["headers"]["access-control-allow-origin"] == "*"
 
@@ -125,3 +126,35 @@ def test_new_sites_start_without_keys():
     from launcher import template
     assert "functions/_connector_keys.js" in template.EXCLUDE_FILES
     assert "functions/mcp/[[key]].js" in template.local_files()
+
+
+def test_connection_tools_follow_the_published_relationships(site):
+    records = json.loads((site / "public" / "api" / "v1" / "records.json").read_text())["records"]
+    ids = {r["id"] for r in records}
+    pairs = [(r["id"], rel["object"]) for r in records for rel in r.get("relations") or [] if rel.get("object") in ids]
+    assert pairs, "the test build has relationships"
+    a, b = pairs[0]
+    two_hop = None
+    for x, y in pairs:
+        for y2, z in pairs:
+            if y2 == y and z not in (x, y) and (x, z) not in pairs and (z, x) not in pairs:
+                two_hop = (x, z)
+                break
+        if two_hop:
+            break
+    steps = [tool("find_paths", {"from": a, "to": b}), tool("neighbourhood", {"id": a, "steps": 2}),
+             tool("find_paths", {"from": a, "to": "nope:none"})]
+    if two_hop:
+        steps.append(tool("find_paths", {"from": two_hop[0], "to": two_hop[1]}))
+        steps.append(tool("shared_links", {"ids": list(two_hop)}))
+    out = run(site, steps)
+    direct = text(out[0])["result"]
+    assert direct["steps"] == 1 and direct["paths"][0][0]["id"] == b
+    near = text(out[1])["result"]
+    assert b in {n["id"] for n in near["oneStep"]}
+    assert out[2]["body"]["result"]["isError"] is True
+    if two_hop:
+        p = text(out[3])["result"]
+        assert p["steps"] == 2 and p["paths"][0][-1]["id"] == two_hop[1]
+        shared = text(out[4])["result"]["shared"]
+        assert shared and all(set(s["links"]) == set(two_hop) for s in shared)
