@@ -62,7 +62,7 @@ The package has two parts that grow together: content (records, checked nightly)
 | Field registry: add a new evidence field from the editor (name, plain description, type); the nightly extractor reads the registry | done (#63, live) | owner adds one field in /admin/ and the next nightly fills it |
 | Collections: saved filters across hub sections (by mechanism, body system, audience, any field including facts keys) | planned | one collection page built from a saved filter |
 | Cross-condition page: same treatment or same mechanism across sections | planned | page lists shared links once a second section exists |
-| Hosted MCP connector plus a natural-language query tool (read-only, rate-limited, behind the keyed API); local mcp/server.py exists today | planned (moved next to the keyed API) | an AI tool connects with a URL and a key and answers with record links |
+| Hosted MCP connector plus a natural-language query tool (read-only, rate-limited, behind the keyed API); local mcp/server.py exists today | built, in review (#81, 5 Dec; moved up by the owner): /mcp/<key>, read-only, all sections, filter by any field; owner-issued keys (hashes in functions/_connector_keys.js); self-serve keys and usage limits come with the keyed API | an AI tool connects with a URL and a key and answers with record links |
 
 ## M4b Reader tools and AI access (envisaged 28 Nov; order after M4a and the keyed API)
 | Feature | Status | Done when |
