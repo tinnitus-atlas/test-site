@@ -17,7 +17,8 @@ EXCLUDE_PREFIXES = ("records/", "reports/", "topics/", "tests/", "docs/briefs/",
                     "tools/studio/",
                     ".pipeline/", ".git/", ".github/workflows/tests.yml", "public/", "exports/", ".cache/", "dist/",
                     "tools/launcher_app/")
-EXCLUDE_FILES = {"hub.yaml", "README.md", "docs/maxo-term-requests.md", "docs/studio-drafting.md"}
+EXCLUDE_FILES = {"hub.yaml", "README.md", "docs/maxo-term-requests.md", "docs/studio-drafting.md",
+                 "functions/_connector_keys.js"}   # this site's connector keys; new sites start with none
 EXCLUDE_SUFFIXES = (".pyc",)
 EXCLUDE_PARTS = ("__pycache__", ".pytest_cache")
 # Topic files of this repository's own main section: listed in its hub.yaml, never copied.
@@ -111,6 +112,10 @@ def new_site_files(p: dict, engine_files: dict[str, bytes], section_files: dict[
     files["hub.yaml"] = hub_file(p, site_url).encode("utf-8")
     files["README.md"] = readme(p, repo, site_url).encode("utf-8")
     files[".github/workflows/tests.yml"] = TESTS_WORKFLOW.encode("utf-8")
+    files["functions/_connector_keys.js"] = (
+        "// Access keys for the hosted AI connector (/mcp/<key>): SHA-256 hashes only, never the keys themselves.\n"
+        "// Add one with `python3 tools/connector_key.py new`; remove a line to switch that key off. New sites start empty.\n"
+        "export default [\n];\n").encode("utf-8")
     return own_accounts(files, repo.split("/")[0])
 
 
