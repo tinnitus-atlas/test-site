@@ -105,3 +105,11 @@ def test_page_sends_the_key_only_to_github_and_keeps_it_out_of_long_term_storage
     assert "fetch(" in page and page.count("fetch(") == 2, "only GitHub's API and the editor's own settings"
     html = (ROOT / "site" / "admin" / "review" / "index.html").read_text()
     assert "<script>" not in html, "no inline script: the editor's content policy allows only files from the site"
+
+
+def test_editor_links_to_approve_drafts():
+    html = (ROOT / "site" / "admin" / "index.html").read_text()
+    assert '<script src="review-link.js"></script>' in html
+    js_ = (ROOT / "site" / "admin" / "review-link.js").read_text()
+    assert 'a.href = "review/"' in js_ and "localStorage.setItem" not in js_
+    assert js_.count("fetch(") == 2 and "https://api.github.com/repos/" in js_
