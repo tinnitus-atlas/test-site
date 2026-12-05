@@ -356,3 +356,24 @@ def test_merged_re_review_settles_the_pull_request_it_replaces(tmp_path):
     rec.write_text((ROOT / "tests" / "fixtures" / "tinnitus.records.json").read_text())
     assert ap.main(["--config", str(ROOT / "kit.tinnitus.yaml"), "--records", str(rec), "--from-github"], runner=runner) == 0
     assert json.loads((tmp_path / "applied_prs.json").read_text()) == [30, 12]
+
+
+def _device(k, name, company, date):
+    return {"type": "new_record", "record": None, "claim": f"Add device {k}: {name} ({company})", "confidence": "medium",
+            "apply": {"new_record": {"kind": "device", "name": name, "key": k,
+                                     "facts": {"fda_decision_date": {"value": date}}}}}
+
+
+def test_devices_named_for_the_topic_are_recommended_and_repeat_clearances_are_one_device():
+    from kgkit import screener
+    cfg = {"feeds": {"trials": {"condition": "tinnitus"}}, "screener": {"pre_tick": True}}
+    props = [_device("K193303", "Tinnitus Sound Generator Module", "GN Hearing A/S", "2020-02-20"),
+             _device("K180495", "Tinnitus Sound Generator Module", "GN Hearing A/S", "2018-11-30"),
+             _device("K171243", "audifon Tinnitus-Module", "Audiofon USA, Inc.", "2017-10-19"),
+             _device("K999999", "Hearing Aid Fitting Software", "Example Co", "2021-01-01")]
+    screener.screen(props, cfg)
+    by = {p["apply"]["new_record"]["key"]: p["screen"] for p in props}
+    assert by["K193303"]["recommendation"] == "tick" and by["K193303"]["pre_ticked"] is False  # devices: never pre-ticked
+    assert by["K171243"]["recommendation"] == "tick"
+    assert by["K180495"]["recommendation"] == "skip" and "K193303" in by["K180495"]["reason"]
+    assert by["K999999"]["recommendation"] == "fence"
