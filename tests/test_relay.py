@@ -61,3 +61,17 @@ def test_no_workflow_relies_on_pull_request_target():
     for p in (ROOT / ".github" / "workflows").glob("*.yml"):
         on = yaml.safe_load(p.read_text()).get(True) or yaml.safe_load(p.read_text()).get("on") or {}
         assert "pull_request_target" not in on, p.name
+
+
+def test_workflow_commands_find_the_module_from_the_checkout():
+    """The relay jobs run their command from main's checkout (friction 4 Dec: `python3 -I` dropped the checkout from
+    the import path and both jobs failed). Run each command as written, with no event: it must fail on the missing
+    event, not on a missing module."""
+    import os
+    import subprocess
+    for name in ("review-sync.yml", "backfill.yml"):
+        wf = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
+        cmd = wf["jobs"]["relay"]["steps"][-1]["run"]
+        env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_EVENT_PATH", "PYTHONPATH")}
+        out = subprocess.run(cmd, shell=True, cwd=ROOT, env=env, capture_output=True, text=True)
+        assert "No module named" not in out.stderr, (name, out.stderr)

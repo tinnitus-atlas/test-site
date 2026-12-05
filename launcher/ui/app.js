@@ -253,12 +253,12 @@ function viewSiteSteps(p) {
   const editor = site.github ? `<section class="cn-card ${step === 4 ? "cn-card--current" : ""}"><h2 class="cn-h2">4. Editor</h2>
       <p>The editor at <strong>/admin/</strong> is where you change records and texts in the browser. It signs in with its own GitHub key that can only touch this site's repository.</p>
       <a class="cn-btn cn-btn--secondary" href="${esc(st.editor_key_url || "#")}" target="_blank" rel="noopener">Create the editor key on GitHub</a>
-      <p class="cn-help">On GitHub's page: under Repository access choose <strong>Only select repositories</strong> and pick <strong>${esc((site.repo || "").split("/")[1] || "")}</strong>. Contents is already set to Read and write. Click Generate token and copy it. Keep it in your password manager: you paste it again when the editor asks you to sign in.</p>
+      <p class="cn-help">On GitHub's page: under Repository access choose <strong>Only select repositories</strong> and pick <strong>${esc((site.repo || "").split("/")[1] || "")}</strong>. Contents and Pull requests are already set to Read and write (Pull requests lets the editor approve drafts). Click Generate token and copy it. Keep it in your password manager: you paste it again when the editor asks you to sign in.</p>
       <div class="cn-field"><label class="cn-label" for="ek">Paste the editor key to check it (not kept here)</label>
         <input class="cn-input" id="ek" type="password" data-f="editor_key" value="${esc(val("editor_key"))}" placeholder="paste the key here"></div>
       <div><button class="cn-btn ${step === 4 ? "cn-btn--primary" : "cn-btn--secondary"}" id="siteed" ${S.busy ? "disabled" : ""}>Check the editor key</button>
         ${site.editor ? statusLine(true, "Key opens the repository; the editor saves to the edits branch") : ""}</div>
-      ${site.editor && site.address ? `<p>Open the editor: <a href="${esc(site.address)}/admin/" target="_blank" rel="noopener">${esc(site.address)}/admin/</a>, choose Sign in with token and paste the key.</p>` : ""}
+      ${site.editor && site.address ? `<p>Open the editor: <a href="${esc(site.address)}/admin/" target="_blank" rel="noopener">${esc(site.address)}/admin/</a>, choose Sign in with token and paste the key. Approve the nightly drafts at <a href="${esc(site.address)}/admin/review/" target="_blank" rel="noopener">${esc(site.address)}/admin/review/</a>.</p>` : ""}
     </section>` : "";
   const places = st.model_places || {};
   const where = val("model_where", model ? model.where : "hosted");

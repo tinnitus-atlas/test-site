@@ -227,7 +227,7 @@ def test_model_step_hosted_or_local():
 def test_editor_key_link_and_check():
     from launcher import engine
     url = engine.editor_key_url("someone", "someone/visceral-fat")
-    assert "contents=write" in url and "target_name=someone" in url and "administration" not in url
+    assert "contents=write" in url and "pull_requests=write" in url and "target_name=someone" in url and "administration" not in url
     seen = {"repo": None}
     gh_ok = lambda m, p, b=None: {"full_name": "someone/visceral-fat"} if p == "/repos/someone/visceral-fat" else ({"object": {}} if p.endswith("/edits") else None)  # noqa: E731
     assert engine.check_editor_key("someone/visceral-fat", "github_pat_" + "x" * 40, gh_ok) == {"repo": "someone/visceral-fat", "edits": True}

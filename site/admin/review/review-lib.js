@@ -1,0 +1,160 @@
+// Approve drafts: pure functions shared by the page (review.js) and the tests (tests/test_review_screen.py runs
+// them with node). They read and change only the boxes a reviewer can see in a review pull request's text, the same
+// way the server side does (kgkit/apply.py approved_numbers, kgkit/common.py visible, kgkit/shipit.py BOX).
+(function (root) {
+  "use strict";
+
+  var SHIP_TEXT = "**Ship it**: tick when you are done here. The pull request is then brought up to date, tested and " +
+    "merged for you.";
+  var HEADING = /^## (\d+)\. (.+)$/;
+  var GROUP = /^# (.+)$/;
+  var APPROVED = /^- \[([ xX])\] Approved\s*$/;
+  var LATER = /^- \[([ xX])\] Maybe later\s*$/;
+  var SHIP = /^- \[([ xX])\] \*\*Ship it\*\*: /;
+  var TITLE = /^Nightly proposals (?:\[([a-z0-9-]+)\] )?(.*?)(\d{4}-\d{2}-\d{2})(?:-\d{4})? \((\d+)\)\s*$/;
+
+  // Lines the reviewer cannot see on GitHub (HTML comments, fenced code, folded details) are marked hidden; boxes are
+  // read and changed only on visible lines. An unclosed comment or fence makes the whole text unusable (null), as on
+  // the server side, so hidden text can never tick anything.
+  function visibility(body) {
+    var lines = String(body || "").replace(/\r\n/g, "\n").split("\n");
+    var hidden = [], inComment = false, fence = null, inDetails = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], hide = inComment || fence !== null || inDetails;
+      if (!inComment && fence === null && !inDetails) {
+        var f = line.match(/^[ \t]*(```|~~~)/);
+        if (f) { fence = f[1]; hide = true; }
+        else if (/^[ \t]*<details\b/i.test(line)) { inDetails = !/<\/details>/i.test(line); hide = true; }
+        else if (line.indexOf("<!--") !== -1) {
+          var rest = line.slice(line.indexOf("<!--"));
+          if (rest.indexOf("-->") === -1) { inComment = true; }
+          hide = true;
+        }
+      } else if (inComment) {
+        if (line.indexOf("-->") !== -1) { inComment = false; }
+      } else if (fence !== null) {
+        if (new RegExp("^[ \\t]*" + fence.replace(/([`~])/g, "\\$1") + "[ \\t]*$").test(line)) { fence = null; }
+      } else if (inDetails) {
+        if (/<\/details>/i.test(line)) { inDetails = false; }
+      }
+      hidden.push(hide);
+    }
+    if (inComment || fence !== null) { return null; }
+    return { lines: lines, hidden: hidden };
+  }
+
+  function detailsOf(lines, start, end) {
+    var out = [], inside = false;
+    for (var i = start; i < end; i++) {
+      if (/^[ \t]*<details\b/i.test(lines[i])) { inside = true; continue; }
+      if (/<\/details>/i.test(lines[i])) { inside = false; continue; }
+      // "To apply" is the machine form of the change, kept in the review for the checks; not shown here.
+      if (inside && /^\s*- /.test(lines[i]) && !/^\s*- \*\*To apply:\*\*/.test(lines[i])) {
+        out.push(lines[i].replace(/^\s*- /, ""));
+      }
+    }
+    return out;
+  }
+
+  // The review as items: number, title, group, screener note, details lines, and the current choice
+  // ("approve", "later" or "decline"). Numbers shown twice are ambiguous and left out, as on the server side.
+  function parseReview(body) {
+    var v = visibility(body);
+    if (!v) { return null; }
+    var lines = v.lines, items = [], group = "", counts = {}, shipped = null, i;
+    for (i = 0; i < lines.length; i++) {
+      if (v.hidden[i]) { continue; }
+      var hm = lines[i].trim().match(HEADING), sm = lines[i].trim().match(SHIP);
+      if (hm) { counts[hm[1]] = (counts[hm[1]] || 0) + 1; }
+      if (sm) { shipped = sm[1].toLowerCase() === "x"; }
+    }
+    for (i = 0; i < lines.length; i++) {
+      if (v.hidden[i]) { continue; }
+      var t = lines[i].trim(), g = t.match(GROUP), h = t.match(HEADING), s = t.match(SHIP);
+      if (s) { continue; }
+      if (g && !h) { group = g[1].replace(/\s*\(\d+\)\s*$/, ""); continue; }
+      if (!h || counts[h[1]] !== 1) { continue; }
+      var end = i + 1;
+      while (end < lines.length && !(!v.hidden[end] && /^#{1,2} /.test(lines[end]))) { end++; }
+      var item = { number: Number(h[1]), title: h[2].trim(), group: group, note: "", details: [], approved: null, later: null };
+      for (var j = i + 1; j < end; j++) {
+        if (v.hidden[j]) { continue; }
+        var line = lines[j].trim(), a = line.match(APPROVED), l = line.match(LATER);
+        if (a && item.approved === null) { item.approved = a[1].toLowerCase() === "x"; }
+        else if (l && item.later === null) { item.later = l[1].toLowerCase() === "x"; }
+        else if (/^- \*\*Screener:\*\*/.test(line)) { item.note = line.replace(/^- \*\*Screener:\*\*\s*/, ""); }
+      }
+      item.details = detailsOf(lines, i + 1, end);
+      if (item.approved === null) { continue; }
+      item.choice = item.approved ? "approve" : (item.later ? "later" : "decline");
+      items.push(item);
+      i = end - 1;
+    }
+    return { items: items, shipIt: shipped };
+  }
+
+  // The text with each item's boxes set from choices ({number: "approve"|"later"|"decline"}) and, when publish is
+  // true, the Ship it box ticked (added at the end when the review has none). Nothing else in the text changes.
+  function applyChoices(body, choices, publish) {
+    var v = visibility(body);
+    if (!v) { return null; }
+    var lines = v.lines.slice(), current = null, doneA = {}, doneL = {}, hasShip = false;
+    for (var i = 0; i < lines.length; i++) {
+      if (v.hidden[i]) { continue; }
+      var t = lines[i].trim(), h = t.match(HEADING);
+      if (h) { current = Number(h[1]); continue; }
+      if (/^# /.test(t)) { current = null; continue; }
+      if (SHIP.test(t)) {
+        hasShip = true;
+        if (publish) { lines[i] = lines[i].replace(/\[[ xX]\]/, "[x]"); }
+        continue;
+      }
+      if (current === null || !(current in choices)) { continue; }
+      if (APPROVED.test(t) && !doneA[current]) {
+        lines[i] = lines[i].replace(/\[[ xX]\]/, choices[current] === "approve" ? "[x]" : "[ ]");
+        doneA[current] = true;
+      } else if (LATER.test(t) && !doneL[current]) {
+        lines[i] = lines[i].replace(/\[[ xX]\]/, choices[current] === "later" ? "[x]" : "[ ]");
+        doneL[current] = true;
+      }
+    }
+    var text = lines.join("\n");
+    if (publish && !hasShip) { text = text.replace(/\s*$/, "") + "\n\n- [x] " + SHIP_TEXT + "\n"; }
+    return text;
+  }
+
+  // "Nightly proposals [sleep] backfill 183-30 days 2026-11-28 (64)" -> section, kind, date, count.
+  function parseTitle(title) {
+    var m = String(title || "").match(TITLE);
+    if (!m) { return null; }
+    return { section: m[1] || "main", tag: m[2].trim(), date: m[3], count: Number(m[4]) };
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // One details line as safe HTML: everything escaped first; then **bold**, `code` and [text](https://...) links.
+  // Only https links become links.
+  function renderLine(line) {
+    var s = escapeHtml(line);
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\[([^\]]+)\]\((https:\/\/[^\s)"<>]+)\)/g, function (_, text, url) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + text + "</a>";
+    });
+    return s;
+  }
+
+  // The repository from the editor's own generated settings (/admin/config.yml): "  repo: owner/name".
+  function repoFromConfig(text) {
+    var m = String(text || "").match(/^\s*repo:\s*["']?([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)["']?\s*(?:#.*)?$/m);
+    return m && m[1] !== "OWNER/REPO" ? m[1] : null;
+  }
+
+  var api = { parseReview: parseReview, applyChoices: applyChoices, parseTitle: parseTitle, renderLine: renderLine,
+              escapeHtml: escapeHtml, repoFromConfig: repoFromConfig, SHIP_TEXT: SHIP_TEXT };
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; } else { root.ReviewLib = api; }
+})(typeof self !== "undefined" ? self : this);

@@ -92,7 +92,7 @@ def test_review_sync_runs_only_for_the_owner_on_bot_proposals_from_this_reposito
     for needle in ("triggering_actor.login == (vars.REVIEW_OWNER", "head_repository.full_name == github.repository"):
         assert needle in pre
     assert wf["jobs"]["relay"]["steps"][0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
-    assert wf["jobs"]["relay"]["steps"][-1]["run"] == "python3 -I -m kgkit.relay"
+    assert wf["jobs"]["relay"]["steps"][-1]["run"] == "python3 -m kgkit.relay"  # -I would drop the checkout from the import path
     cond = wf["jobs"]["sync"]["if"]
     for needle in ("needs.relay.outputs.sender == (vars.REVIEW_OWNER", "startsWith(needs.relay.outputs.title, 'Nightly proposals')",
                    "needs.relay.outputs.ok == 'true'", "needs.relay.outputs.author == (vars.REVIEW_BOT"):
