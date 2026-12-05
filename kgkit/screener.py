@@ -95,7 +95,11 @@ def rules(p: dict, cfg: dict) -> tuple[float, str]:
                 pass
         return 0.85, "registry update to an entry already in the graph (the registry is the source for its own trials)"
     if kind == "new_record:device":
-        return 0.6, "FDA decision under a related product code"
+        # An FDA-cleared device named for the topic is plainly in scope; anything else (a broader product code, a
+        # device that lists the topic among many uses) is a judgement call.
+        if on_topic:
+            return 0.85, "FDA-cleared device named for the topic"
+        return 0.6, "FDA decision under a related product code; the device name does not mention the topic"
     if p["type"] == "draft":
         return (0.5, "drafted entry, read it closely (tier B)") if p.get("tier") == "B" else (0.7, "drafted entry that passed the automatic checks")
     if kind.startswith("new_record"):
@@ -235,8 +239,31 @@ def screen(props: list[dict], cfg: dict, history: list[dict] | None = None, ai: 
                    and not regulatory(p, cfg))
         p["screen"] = {"score": round(final, 2), "rules_learning": round(score, 2), "recommendation": rec,
                        "reason": clean("; ".join(reasons), 320), "pre_ticked": pre, "bucket": bucket(p)}
+    repeat_clearances(props)
     props.sort(key=lambda p: -p["screen"]["score"])
     return props
+
+
+def repeat_clearances(props: list[dict]) -> None:
+    """Several FDA clearances of the same device (same name and company) are one device: the newest stays as
+    proposed, the earlier ones are marked as repeats so they are not added as separate devices."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for p in props:
+        if bucket(p) != "new_record:device":
+            continue
+        nr = (p.get("apply") or {}).get("new_record") or {}
+        company = (re.search(r"\(([^()]*)\)\s*$", p.get("claim") or "") or [None, ""])[1]
+        groups.setdefault((str(nr.get("name") or "").strip().lower(), company.strip().lower()), []).append(p)
+    for (name, _), same in groups.items():
+        if not name or len(same) < 2:
+            continue
+        date = lambda p: str(((((p.get("apply") or {}).get("new_record") or {}).get("facts") or {})
+                              .get("fda_decision_date") or {}).get("value") or "")
+        same.sort(key=date, reverse=True)
+        newest = ((same[0].get("apply") or {}).get("new_record") or {}).get("key")
+        for p in same[1:]:
+            p["screen"].update({"score": 0.3, "recommendation": "skip", "pre_ticked": False,
+                                "reason": clean(f"earlier clearance of the same device as {newest}: one record is enough", 320)})
 
 
 def line(p: dict) -> str | None:
