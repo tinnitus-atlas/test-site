@@ -1,0 +1,2582 @@
+{
+  "generated": "2026-12-05T13:58:09+00:00",
+  "papers": [],
+  "proposals": [
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K130937: WAVE 2G, SOUL (Hansaton Akustik GmbH)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2014-01-03, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130937",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "WAVE 2G, SOUL",
+          "key": "K130937",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K130937",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130937"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130937"
+            },
+            "fda_decision_date": {
+              "value": "2014-01-03",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130937"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130937"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K130514: AUDIFON ARRIVA CIC, IS, IS+, M, S, S+, X TRT, AUDIFON VICO, AUDIFON PRADO, AUDIFON ELIA, CIC, IS, IS+, M, S TRT (Audifon-USA, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2013-11-21, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130514",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "AUDIFON ARRIVA CIC, IS, IS+, M, S, S+, X TRT, AUDIFON VICO, AUDIFON PRADO, AUDIFON ELIA, CIC, IS, IS+, M, S TRT",
+          "key": "K130514",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K130514",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130514"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130514"
+            },
+            "fda_decision_date": {
+              "value": "2013-11-21",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130514"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130514"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K130417: AUDIFON SUENO CIC, AUDIFON SUENO S, AUDIFON SUENO T CIC, AUDIFON SUENO T S (Audifon-USA, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2013-09-12, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130417",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "AUDIFON SUENO CIC, AUDIFON SUENO S, AUDIFON SUENO T CIC, AUDIFON SUENO T S",
+          "key": "K130417",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K130417",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130417"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130417"
+            },
+            "fda_decision_date": {
+              "value": "2013-09-12",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130417"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130417"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K130494: UNITRON TINNITUS MASKER FEATURE (Unitron Hearing)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2013-05-07, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130494",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "UNITRON TINNITUS MASKER FEATURE",
+          "key": "K130494",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K130494",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130494"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130494"
+            },
+            "fda_decision_date": {
+              "value": "2013-05-07",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130494"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK130494"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K123450: PHONAK TINNITUS BALANCE (Phonak, LLC)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2013-02-11, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK123450",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "PHONAK TINNITUS BALANCE",
+          "key": "K123450",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K123450",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK123450"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK123450"
+            },
+            "fda_decision_date": {
+              "value": "2013-02-11",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK123450"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK123450"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K122876: MULTIFLEX TINNITUS TECHNOLOGY (Starkey Laboratories)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2012-10-31, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK122876",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "MULTIFLEX TINNITUS TECHNOLOGY",
+          "key": "K122876",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K122876",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK122876"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK122876"
+            },
+            "fda_decision_date": {
+              "value": "2012-10-31",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK122876"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK122876"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K112752: TINNITUS THERAPY SYSTEM ANM T30 CR (Anm Adaptive Neuromodulation GmbH)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2011-12-16, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK112752",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS THERAPY SYSTEM ANM T30 CR",
+          "key": "K112752",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K112752",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK112752"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK112752"
+            },
+            "fda_decision_date": {
+              "value": "2011-12-16",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK112752"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK112752"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K111293: SOUNDCURE SERENADE TINNITUS TREATMENT SYSTEM (Soundcure, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2011-08-24, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK111293",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "SOUNDCURE SERENADE TINNITUS TREATMENT SYSTEM",
+          "key": "K111293",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K111293",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK111293"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK111293"
+            },
+            "fda_decision_date": {
+              "value": "2011-08-24",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK111293"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK111293"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K110973: IE-ZEN (IN CLEAR SERIES HEARING AID) (Widex USA)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2011-05-05, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110973",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "IE-ZEN (IN CLEAR SERIES HEARING AID)",
+          "key": "K110973",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K110973",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110973"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110973"
+            },
+            "fda_decision_date": {
+              "value": "2011-05-05",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110973"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110973"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K110932: TINNITUS SOUND GENERATOR MODULE (Gn Resound A/S)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2011-05-03, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110932",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS SOUND GENERATOR MODULE",
+          "key": "K110932",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K110932",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110932"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110932"
+            },
+            "fda_decision_date": {
+              "value": "2011-05-03",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110932"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK110932"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K093715: EVOK 900 SERIES HEARING AID/TINNITUS MASKER OPTION DEVICE (Magnatone Hearing Aid Corp. Dba Persona Medical)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2010-12-22, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK093715",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "EVOK 900 SERIES HEARING AID/TINNITUS MASKER OPTION DEVICE",
+          "key": "K093715",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K093715",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK093715"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK093715"
+            },
+            "fda_decision_date": {
+              "value": "2010-12-22",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK093715"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK093715"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K091552: SWITCH TRT (Audifon GmbH & Co. KG)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2009-08-12, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK091552",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "SWITCH TRT",
+          "key": "K091552",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K091552",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK091552"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK091552"
+            },
+            "fda_decision_date": {
+              "value": "2009-08-12",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK091552"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK091552"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K083488: JUMP S+ TRT, JUMP CIC TRT, JUMP S TRT, JUMP C TRT (Audifon-USA, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2009-02-19, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK083488",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "JUMP S+ TRT, JUMP CIC TRT, JUMP S TRT, JUMP C TRT",
+          "key": "K083488",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K083488",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK083488"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK083488"
+            },
+            "fda_decision_date": {
+              "value": "2009-02-19",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK083488"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK083488"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K080955: ZEN PROGRAM (MIND 440 HEARING AID) (Widex Hearing Aid Co., Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2008-06-27, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK080955",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "ZEN PROGRAM (MIND 440 HEARING AID)",
+          "key": "K080955",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K080955",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK080955"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK080955"
+            },
+            "fda_decision_date": {
+              "value": "2008-06-27",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK080955"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK080955"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K073636: TINNITUS SOUND GENERATOR MODULE (Gn Resound A/S)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2008-03-13, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK073636",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS SOUND GENERATOR MODULE",
+          "key": "K073636",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K073636",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK073636"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK073636"
+            },
+            "fda_decision_date": {
+              "value": "2008-03-13",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK073636"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK073636"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K070599: CUSTOMIZED SOUND THERAPY (CST) (Tinnitus Otosound Products, LLC)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2007-07-13, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070599",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "CUSTOMIZED SOUND THERAPY (CST)",
+          "key": "K070599",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K070599",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070599"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070599"
+            },
+            "fda_decision_date": {
+              "value": "2007-07-13",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070599"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070599"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K070648: THE INHIBITOR, MODEL 001 (Melmedtronics, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2007-06-29, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070648",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "THE INHIBITOR, MODEL 001",
+          "key": "K070648",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K070648",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070648"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070648"
+            },
+            "fda_decision_date": {
+              "value": "2007-06-29",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070648"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK070648"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K061459: TRANQUIL TRI-BTE (General Hearing Instruments, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2006-06-30, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061459",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TRANQUIL TRI-BTE",
+          "key": "K061459",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K061459",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061459"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061459"
+            },
+            "fda_decision_date": {
+              "value": "2006-06-30",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061459"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061459"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K061111: TINNITUS PHASE-OUT (Tinnitus Control, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2006-05-16, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061111",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS PHASE-OUT",
+          "key": "K061111",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K061111",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061111"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061111"
+            },
+            "fda_decision_date": {
+              "value": "2006-05-16",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061111"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK061111"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K043274: NEUROMONICS TINNITUS TREATMENT (Neuromonics Pty, Ltd.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2005-01-28, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK043274",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "NEUROMONICS TINNITUS TREATMENT",
+          "key": "K043274",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K043274",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK043274"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK043274"
+            },
+            "fda_decision_date": {
+              "value": "2005-01-28",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK043274"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK043274"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K041302: REFUGE SOUND GENERATOR (Micro-Ear Technology, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2004-07-01, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK041302",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "REFUGE SOUND GENERATOR",
+          "key": "K041302",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K041302",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK041302"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK041302"
+            },
+            "fda_decision_date": {
+              "value": "2004-07-01",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK041302"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK041302"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K040330: QUIESCENCE (Spectral Visualization & Development, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2004-04-12, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK040330",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "QUIESCENCE",
+          "key": "K040330",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K040330",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK040330"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK040330"
+            },
+            "fda_decision_date": {
+              "value": "2004-04-12",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK040330"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK040330"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K030180: CRESCENT TINNITUS RETAINING SOUND GENERATOR (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2003-09-17, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030180",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "CRESCENT TINNITUS RETAINING SOUND GENERATOR",
+          "key": "K030180",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K030180",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030180"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030180"
+            },
+            "fda_decision_date": {
+              "value": "2003-09-17",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030180"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030180"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K031624: TINNITUS RX (Tinnitus Control, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2003-07-24, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK031624",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS RX",
+          "key": "K031624",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K031624",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK031624"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK031624"
+            },
+            "fda_decision_date": {
+              "value": "2003-07-24",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK031624"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK031624"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K030791: ANMP (ACOUSTIC NEURO MODULATION PROTOCOL) (Tinnitech, Ltd.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2003-04-17, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030791",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "ANMP (ACOUSTIC NEURO MODULATION PROTOCOL)",
+          "key": "K030791",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K030791",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030791"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030791"
+            },
+            "fda_decision_date": {
+              "value": "2003-04-17",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030791"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK030791"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K021202: ULTRAQUIET (Sound Technique System, LLC)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2002-07-13, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK021202",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "ULTRAQUIET",
+          "key": "K021202",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K021202",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK021202"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK021202"
+            },
+            "fda_decision_date": {
+              "value": "2002-07-13",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK021202"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK021202"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K013827: TST - SUPPRESSOR MODEL #1000 (Neurosim Limited)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2002-05-21, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013827",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TST - SUPPRESSOR MODEL #1000",
+          "key": "K013827",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K013827",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013827"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013827"
+            },
+            "fda_decision_date": {
+              "value": "2002-05-21",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013827"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013827"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K013253: HISONIC-TRD TINNITUS RELIEF DEVICE (Hearing Innovations, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2002-04-05, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013253",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "HISONIC-TRD TINNITUS RELIEF DEVICE",
+          "key": "K013253",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K013253",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013253"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013253"
+            },
+            "fda_decision_date": {
+              "value": "2002-04-05",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013253"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK013253"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K011364: CUSTOM TCI (TINNITUS CONTROL INSTRUMENT) (Siemens Hearing Instruments, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2001-06-07, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011364",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "CUSTOM TCI (TINNITUS CONTROL INSTRUMENT)",
+          "key": "K011364",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K011364",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011364"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011364"
+            },
+            "fda_decision_date": {
+              "value": "2001-06-07",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011364"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011364"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K011366: CUSTOM TCI-COMBI (TINNITUS CONTROL INSTRUMENT COMBINATION) (Siemens Hearing Instruments, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2001-06-01, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011366",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "CUSTOM TCI-COMBI (TINNITUS CONTROL INSTRUMENT COMBINATION)",
+          "key": "K011366",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K011366",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011366"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011366"
+            },
+            "fda_decision_date": {
+              "value": "2001-06-01",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011366"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK011366"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K003559: TCI (TINNITUS CONTROL INSTRUMENT) (Siemens Hearing Instruments, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 2001-04-26, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK003559",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TCI (TINNITUS CONTROL INSTRUMENT)",
+          "key": "K003559",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K003559",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK003559"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK003559"
+            },
+            "fda_decision_date": {
+              "value": "2001-04-26",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK003559"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK003559"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K982451: TTCGHI-T AND TTCTN3-T-T (Tinnitus Treatment Centers, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1999-05-07, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982451",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TTCGHI-T AND TTCTN3-T-T",
+          "key": "K982451",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K982451",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982451"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982451"
+            },
+            "fda_decision_date": {
+              "value": "1999-05-07",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982451"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982451"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K982432: PILLOW MASKER, C2007M, C2008M,CE2000, WONDER EAR, MINI WONDER EAR, PT-2SM, PT-3SM, PT-3LFM, PT-3HFM, PT3CM, PT5-SM, PT5- (Tinnitus Treatment Centers, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1999-01-25, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982432",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "PILLOW MASKER, C2007M, C2008M,CE2000, WONDER EAR, MINI WONDER EAR, PT-2SM, PT-3SM, PT-3LFM, PT-3HFM, PT3CM, PT5-SM, PT5-",
+          "key": "K982432",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K982432",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982432"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982432"
+            },
+            "fda_decision_date": {
+              "value": "1999-01-25",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982432"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK982432"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K984243: TELEX TINNITUS-COMPANION (Telex Communications, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1999-01-21, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK984243",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TELEX TINNITUS-COMPANION",
+          "key": "K984243",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K984243",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK984243"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK984243"
+            },
+            "fda_decision_date": {
+              "value": "1999-01-21",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK984243"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK984243"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K981704: AUREX-3 (Adm Tronics Unltd, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1998-08-05, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK981704",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "AUREX-3",
+          "key": "K981704",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K981704",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK981704"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK981704"
+            },
+            "fda_decision_date": {
+              "value": "1998-08-05",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK981704"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK981704"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K974501: DIGITAL TINNITUS MASKING SYSTEM (Petroff Audio Technologies)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1998-01-20, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK974501",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "DIGITAL TINNITUS MASKING SYSTEM",
+          "key": "K974501",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K974501",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK974501"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK974501"
+            },
+            "fda_decision_date": {
+              "value": "1998-01-20",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK974501"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK974501"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K964216: STARKEY TM-3, TM-5 HIGH FREQUENCY TINNITUS MASKER (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1996-12-06, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK964216",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "STARKEY TM-3, TM-5 HIGH FREQUENCY TINNITUS MASKER",
+          "key": "K964216",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K964216",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK964216"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK964216"
+            },
+            "fda_decision_date": {
+              "value": "1996-12-06",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK964216"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK964216"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K963995: STARKEY MA-3 AIR CONDUCTION COMBINATION HEARING AID/TINNITUS MASKER (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1996-11-26, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963995",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "STARKEY MA-3 AIR CONDUCTION COMBINATION HEARING AID/TINNITUS MASKER",
+          "key": "K963995",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K963995",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963995"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963995"
+            },
+            "fda_decision_date": {
+              "value": "1996-11-26",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963995"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963995"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K963838: STARKEY TM AIR CONDUCTION TINNITUS MASKER (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1996-11-26, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963838",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "STARKEY TM AIR CONDUCTION TINNITUS MASKER",
+          "key": "K963838",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K963838",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963838"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963838"
+            },
+            "fda_decision_date": {
+              "value": "1996-11-26",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963838"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK963838"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K941834: AUDITORY CASSETTE (Ltmlt, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1994-10-31, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK941834",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "AUDITORY CASSETTE",
+          "key": "K941834",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K941834",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK941834"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK941834"
+            },
+            "fda_decision_date": {
+              "value": "1994-10-31",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK941834"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK941834"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K940567: MODEL#1550 MARSONA(R) TINNITUS MASKER (Marpac, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1994-07-06, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK940567",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "MODEL#1550 MARSONA(R) TINNITUS MASKER",
+          "key": "K940567",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K940567",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK940567"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK940567"
+            },
+            "fda_decision_date": {
+              "value": "1994-07-06",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK940567"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK940567"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K924991: MICRO MASKER (Associated Hearing Instruments)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1993-06-14, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK924991",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "MICRO MASKER",
+          "key": "K924991",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K924991",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK924991"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK924991"
+            },
+            "fda_decision_date": {
+              "value": "1993-06-14",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK924991"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK924991"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K922572: 321Q MINIMUM ENERGY TINNITUS SUPPRESSOR (Microbio-Medics, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1992-11-02, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK922572",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "321Q MINIMUM ENERGY TINNITUS SUPPRESSOR",
+          "key": "K922572",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K922572",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK922572"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK922572"
+            },
+            "fda_decision_date": {
+              "value": "1992-11-02",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK922572"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK922572"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K802750: NUVOX BEDSIDE TINNITUS MASKER (Hal-Hen Co., Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1980-12-31, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802750",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "NUVOX BEDSIDE TINNITUS MASKER",
+          "key": "K802750",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K802750",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802750"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802750"
+            },
+            "fda_decision_date": {
+              "value": "1980-12-31",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802750"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802750"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K802234: BEDSIDE TINNITUS MASKER #1500 (Marpac, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1980-10-10, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802234",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "BEDSIDE TINNITUS MASKER #1500",
+          "key": "K802234",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K802234",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802234"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802234"
+            },
+            "fda_decision_date": {
+              "value": "1980-10-10",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802234"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK802234"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K800702: TA-641 TINNITUS INSTRUMENT (Audiotrone)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1980-05-08, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800702",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TA-641 TINNITUS INSTRUMENT",
+          "key": "K800702",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K800702",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800702"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800702"
+            },
+            "fda_decision_date": {
+              "value": "1980-05-08",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800702"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800702"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K800784: MINUET MASKER; JUBILEE MASKER (Beltone Electronics Corp.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1980-04-29, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800784",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "MINUET MASKER; JUBILEE MASKER",
+          "key": "K800784",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K800784",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800784"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800784"
+            },
+            "fda_decision_date": {
+              "value": "1980-04-29",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800784"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800784"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K800701: T-570 TINNITUS MASKER (Audiotrone)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1980-04-10, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800701",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "T-570 TINNITUS MASKER",
+          "key": "K800701",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K800701",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800701"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800701"
+            },
+            "fda_decision_date": {
+              "value": "1980-04-10",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800701"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK800701"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K791790: MODEL TM5 BEHIND EAR TINNITUS MASKER (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1979-10-26, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791790",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "MODEL TM5 BEHIND EAR TINNITUS MASKER",
+          "key": "K791790",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K791790",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791790"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791790"
+            },
+            "fda_decision_date": {
+              "value": "1979-10-26",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791790"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791790"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K791142: HEARING AID, MODEL MA-1 (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1979-09-28, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791142",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "HEARING AID, MODEL MA-1",
+          "key": "K791142",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K791142",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791142"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791142"
+            },
+            "fda_decision_date": {
+              "value": "1979-09-28",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791142"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791142"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K791071: MODEL MA3 BEHIND-THE-EAR MASKER/HEARING (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1979-07-03, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791071",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "MODEL MA3 BEHIND-THE-EAR MASKER/HEARING",
+          "key": "K791071",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K791071",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791071"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791071"
+            },
+            "fda_decision_date": {
+              "value": "1979-07-03",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791071"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK791071"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K790190: TINNITUS MASKERS MODEL S584 (Vican Instrument Co.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1979-02-12, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK790190",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS MASKERS MODEL S584",
+          "key": "K790190",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K790190",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK790190"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK790190"
+            },
+            "fda_decision_date": {
+              "value": "1979-02-12",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK790190"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK790190"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K781798: TINNITUS MASKER (Starkey Laboratories, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1978-11-03, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK781798",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS MASKER",
+          "key": "K781798",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K781798",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK781798"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK781798"
+            },
+            "fda_decision_date": {
+              "value": "1978-11-03",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK781798"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK781798"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K780546: BEHIND-THE-EAR MASKING AMPLIFIER,735S (Danavox, Inc.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1978-04-10, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK780546",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "BEHIND-THE-EAR MASKING AMPLIFIER,735S",
+          "key": "K780546",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K780546",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK780546"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK780546"
+            },
+            "fda_decision_date": {
+              "value": "1978-04-10",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK780546"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK780546"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K771769: TINNITUS MASKERS, MODELS S564&S574 (Vicon Instrument Co.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1978-01-03, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK771769",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS MASKERS, MODELS S564&S574",
+          "key": "K771769",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K771769",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK771769"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK771769"
+            },
+            "fda_decision_date": {
+              "value": "1978-01-03",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK771769"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK771769"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    },
+    {
+      "type": "new_record",
+      "record": null,
+      "claim": "Add device K770938: TINNITUS AID, MODEL S244 (Vicon Instrument Co.)",
+      "why": "An FDA device decision under a product code related to tinnitus and related conditions is not in the knowledge graph yet",
+      "evidence": "FDA decision 'Substantially Equivalent' on 1977-06-28, product code KLW",
+      "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK770938",
+      "wrong_if": "the device only lists tinnitus and related conditions among many uses, or the record duplicates an existing device under another name",
+      "confidence": "medium",
+      "apply": {
+        "new_record": {
+          "kind": "device",
+          "name": "TINNITUS AID, MODEL S244",
+          "key": "K770938",
+          "key_fact": "fda_submission_number",
+          "link_predicate": "related_to",
+          "facts": {
+            "fda_submission_number": {
+              "value": "K770938",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK770938"
+            },
+            "fda_decision": {
+              "value": "Substantially Equivalent",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK770938"
+            },
+            "fda_decision_date": {
+              "value": "1977-06-28",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK770938"
+            },
+            "fda_product_code": {
+              "value": "KLW",
+              "source": "https://api.fda.gov/device/510k.json?search=k_number%3AK770938"
+            }
+          }
+        }
+      },
+      "origin": "openfda_device",
+      "screen": {
+        "score": 0.6,
+        "rules_learning": 0.6,
+        "recommendation": "fence",
+        "reason": "FDA decision under a related product code",
+        "pre_ticked": false,
+        "bucket": "new_record:device"
+      }
+    }
+  ]
+}
