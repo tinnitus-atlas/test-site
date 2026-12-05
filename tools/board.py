@@ -154,6 +154,14 @@ def main(argv=None) -> int:
         lastrun = _dt.datetime.fromisoformat(allruns[0]["created_at"].replace("Z", "+00:00"))
         if (_dt.datetime.now(_dt.timezone.utc) - lastrun).total_seconds() > 3 * 3600:
             red.append(f"- No GitHub automation has run since {allruns[0]['created_at']}: checks on open pull requests cannot pass")
+    # Reviews waiting (friction 5 Dec: new nightly items queued behind a review for 10 days and nobody said so). The
+    # nightly opens a new review only when none is open, so an old open review holds everything back.
+    import datetime as _dt
+    for p in prs:
+        if (p.get("title") or "").startswith("Nightly proposals"):
+            age = (_dt.datetime.now(_dt.timezone.utc) - _dt.datetime.fromisoformat(p["created_at"].replace("Z", "+00:00"))).days
+            if age >= 7:
+                red.append(f"- Review #{p['number']} open for {age} days: new nightly items wait behind it. Tell the owner (Approve drafts screen) in one line")
     print(f"\nRed flags ({len(red)})")
     print("\n".join(red) or "- none")
     return 1 if red else 0
