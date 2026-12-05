@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+import os
 import re
 import time
 import urllib.error
@@ -123,6 +124,8 @@ class Http:
         if self.fetcher:
             self.calls += 1
             return self.fetcher(url)
+        if os.environ.get("KGKIT_OFFLINE") == "1":       # tests of whole runs: behave as if every service is down, at once
+            raise FetchError(f"Offline (KGKIT_OFFLINE=1): {url}")
         cached = self._cache_path(url)
         if cached and cached.exists() and time.time() - cached.stat().st_mtime < self.max_age:
             return json.loads(cached.read_text(encoding="utf-8"))

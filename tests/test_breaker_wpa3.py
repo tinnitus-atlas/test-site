@@ -546,6 +546,7 @@ def run_nightly(nightly, extra_env=None):
     env["HOME"] = str(nightly["tmp"])
     env["GH_LOG"] = str(nightly["tmp"] / "gh.log")
     env.pop("NO_GIT", None)
+    env["KGKIT_OFFLINE"] = "1"   # no real services: same result everywhere, seconds instead of minutes
     if extra_env:
         env.update(extra_env)
     r = subprocess.run(["bash", str(nightly["run"] / "run_nightly.sh")],
