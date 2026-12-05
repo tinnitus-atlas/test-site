@@ -18,6 +18,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 - Owner decisions on record 2 Dec: PyNaCl approved and bundled; policy A chosen; threads chosen (inflammation, fatigue, stress response, anxiety and depression, oxidative stress, gut microbiome; maybe sleep, autonomic nervous system); next section candidate ME/CFS; AI team screen with roles incl. project manager; serendipity as an on/off setting. All in ROADMAP.
 
 ## Next (in order)
+0. Claude, right after #83 merges: catch-up backfill 60 to 0 days (Backfill workflow) so suggestions that aged out of the 30-day paper window are archived.
 1. Owner: merge #78 (bypass + Squash and merge). Claude: watch the first relayed tick.
 2. Owner: set up the Studio's nightly job in the launcher. Claude: create EXPECT_LOCAL_DRAFTING; watch the first run.
 3. Owner: create visceral fat in the launcher. Claude: check it, start its backfill.
@@ -56,6 +57,7 @@ Access: attach tinnitus-atlas/test-site with push access (main, status and edits
 | Launcher mockup: https://claude.ai/artifact/BsaYTqzgXp6tMrcWi6mCSM | reference for layer 1 | 27 Nov |
 
 ## Log
+- 5 Dec 17:10: #83 extended: fence items shown as Undecided (were labelled Decline: 30 of 109 drafts in #30/#49), corrections lead with the change, filled selection. Claude wrongly called merged #82 outstanding (friction). Lost window: papers found 28 Oct to ~5 Nov aged out of the nightly search; after #83 merges Claude runs one catch-up backfill (60 days back) so the archive has them. Owner's "duplicates" in #30 are 4 different corrections to one trial (TENT-A); "old" items are trials and devices missing from the atlas (registry dates), expected.
 - 5 Dec 16:45: owner shouted again about verbosity: rule 0 (project-only yes/no answers, no mechanics) in carry-on and memory. #83 Suggestions archive (owner yes): suggestions branch (CF-Pages-Skip commits) seeded with 231 past suggestions; All suggestions + Approve any time; requested items join the next run ticked. Public Ask with visitor's own model: design yes, on roadmap. #82 waiting for Ship it.
 - 5 Dec 16:10: #81 merged (hosted connector live). #82: connection tools (paths, shared links, neighbourhood). Owner wants every suggestion reachable forever: gap found (queued papers fall out of the 30-day search window behind an open review; decisions.jsonl only logs reviewed items); Suggestions archive proposed, awaiting yes; weekly cadence stays. Editor key expiry explained (nothing lost; editor and approval screen stop until renewed).
 - 5 Dec 15:20: #80 merged (editor button). #81 opened: hosted AI connector (owner moved it up): Pages Function /mcp/<key>, six read-only tools across sections, _routes.json keeps everything else static; one owner key made (given in chat). Owner told: pre-ticked items publish, Decline is final, Maybe later returns in 90 days, publish one run at a time. Waiting on owner: "A+B" (new run the night after one is cleared; Past runs on the approval screen), Studio Set up the nightly job, decide #30/#49, visceral fat.
