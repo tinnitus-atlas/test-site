@@ -183,7 +183,8 @@ def item_lines(i: int, p: dict) -> list[str]:
 
 
 def run(records: list[dict], cfg: dict, reports_dir, seen: set[str] | None = None,
-        parked: list[dict] | None = None, history: list[dict] | None = None, today: str | None = None) -> dict:
+        parked: list[dict] | None = None, history: list[dict] | None = None, today: str | None = None,
+        requested: list[dict] | None = None) -> dict:
     import datetime as dt
     from .decisions import due_parked
     from .screener import screen
@@ -206,16 +207,30 @@ def run(records: list[dict], cfg: dict, reports_dir, seen: set[str] | None = Non
         k = proposal_key(p)
         if not (k and (k in keys or (seen and k in seen))):
             kept.append(p)
+    # Requested from the suggestions archive (Approve drafts > All suggestions): always included, even if declined
+    # before or no longer listed by the sources, and ticked (kgkit/archive.py).
+    from .decisions import key_of as decision_key
+    wanted = {decision_key(p): p for p in requested or []}
+    for p in kept:
+        if decision_key(p) in wanted:
+            p["requested"] = True
+    have = {decision_key(p) for p in kept}
+    kept += [dict(p, requested=True) for k, p in wanted.items() if k not in have]
     props = kept
     order = {"high": 0, "medium": 1, "low": 2}
     props.sort(key=lambda p: (order.get(p["confidence"], 3), p["type"], p["claim"]))
     screen(props, cfg, history)
+    for p in props:
+        if p.get("requested"):
+            sc = p.setdefault("screen", {})
+            sc.update({"pre_ticked": True, "recommendation": "tick", "reason": "Requested from the suggestions archive"})
     auto = set((cfg.get("proposals") or {}).get("auto_apply_sources") or [])
     for p in props:
         p["auto_apply"] = p["origin"] in auto and p["type"] == "update"
     report = {"check": "proposals", "count": len(props), "auto_apply": sum(p["auto_apply"] for p in props),
               "already_reviewed_skipped": suppressed, "parked_waiting": parked_waiting, "parked_due": len(due),
-              "pre_ticked": sum(1 for p in props if (p.get("screen") or {}).get("pre_ticked")), "proposals": props}
+              "pre_ticked": sum(1 for p in props if (p.get("screen") or {}).get("pre_ticked")),
+              "requested": sum(1 for p in props if p.get("requested")), "proposals": props}
     write_report(reports_dir, "proposals", report)
     from pathlib import Path
     (Path(reports_dir) / "proposals.md").write_text(to_markdown(props), encoding="utf-8")

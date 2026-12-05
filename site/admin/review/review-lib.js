@@ -154,7 +154,51 @@
     return m && m[1] !== "OWNER/REPO" ? m[1] : null;
   }
 
-  var api = { parseReview: parseReview, applyChoices: applyChoices, parseTitle: parseTitle, renderLine: renderLine,
+  // Suggestions archive (kgkit/archive.py): one JSON object per line.
+  function parseArchive(text) {
+    return String(text || "").split("\n").map(function (l) { l = l.trim(); if (!l) { return null; }
+      try { return JSON.parse(l); } catch (e) { return null; } }).filter(function (e) { return e && e.key && e.proposal; });
+  }
+
+  // Requests still open: a request counts until the suggestion is decided again after it.
+  function openRequests(requests, entries) {
+    var byKey = {};
+    (entries || []).forEach(function (e) { byKey[e.section + "|" + e.key] = e; });
+    var out = {};
+    ((requests && requests.requests) || []).forEach(function (r) {
+      var e = byKey[(r.section || "main") + "|" + r.key];
+      if (!e || (e.decided && String(e.decided) >= String(r.requested || ""))) { return; }
+      out[(r.section || "main") + "|" + r.key] = true;
+    });
+    return out;
+  }
+
+  function filterEntries(entries, f) {
+    var q = String(f.q || "").toLowerCase().trim();
+    return entries.filter(function (e) {
+      if (f.section && e.section !== f.section) { return false; }
+      if (f.status && e.status !== f.status) { return false; }
+      if (!q) { return true; }
+      var p = e.proposal;
+      return (String(p.claim || "") + " " + String(p.evidence || "") + " " + String(p.source || "")).toLowerCase().indexOf(q) !== -1;
+    }).sort(function (a, b) { return String(b.first_seen).localeCompare(String(a.first_seen)) || a.key.localeCompare(b.key); });
+  }
+
+  function addRequest(requests, key, section, day) {
+    var list = ((requests && requests.requests) || []).filter(function (r) {
+      return !(r.key === key && (r.section || "main") === section); });
+    list.push({ key: key, section: section, requested: day });
+    return { requests: list };
+  }
+
+  function toBase64(text) {
+    var bytes = new TextEncoder().encode(text), bin = "";
+    for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+    return typeof btoa === "function" ? btoa(bin) : Buffer.from(bin, "binary").toString("base64");
+  }
+
+  var api = { parseArchive: parseArchive, openRequests: openRequests, filterEntries: filterEntries, addRequest: addRequest,
+              toBase64: toBase64, parseReview: parseReview, applyChoices: applyChoices, parseTitle: parseTitle, renderLine: renderLine,
               escapeHtml: escapeHtml, repoFromConfig: repoFromConfig, SHIP_TEXT: SHIP_TEXT };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; } else { root.ReviewLib = api; }
 })(typeof self !== "undefined" ? self : this);

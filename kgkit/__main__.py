@@ -138,7 +138,13 @@ def main(argv: list[str] | None = None) -> int:
             seen_file = Path(args.records).parent / "seen_proposals.json"
             seen = {e["key"] for e in json.loads(seen_file.read_text())} if seen_file.exists() else set()
             from .decisions import load_history, load_parked
-            results[check] = proposals.run(records, cfg, reports, seen, load_parked(args.records), load_history(args.records))
+            req_file = reports / "requested.json"   # written by run_nightly.sh from the suggestions archive
+            try:
+                req = json.loads(req_file.read_text()).get("requested") or [] if req_file.exists() else []
+            except (OSError, ValueError):
+                req = []
+            results[check] = proposals.run(records, cfg, reports, seen, load_parked(args.records), load_history(args.records),
+                                           requested=req)
         print(f"ran {check}")
 
     summary, text = summarise(results)
